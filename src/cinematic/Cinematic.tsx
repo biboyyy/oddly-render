@@ -39,7 +39,7 @@ export type CineObject =
   | { type: 'puff'; id: string; pos: number[]; at: number; dur?: number; dir?: number[]; count?: number; size?: number; opacity?: number; color?: string }
   | { type: 'steam'; id: string; pos: number[]; count?: number; height?: number; size?: number; opacity?: number }
   | { type: 'sign'; id: string; text: string; size: number[]; bg?: string; fg?: string; glow?: number; keys?: Key[]; font?: string }
-  | { type: 'box'; id: string; size: number[]; shape?: 'box' | 'sphere' | 'cylinder' | 'capsule'; opacity?: number; color?: string; emissive?: string; emissiveIntensity?: number; roughness?: number; metalness?: number; keys?: Key[]; shadow?: boolean };
+  | { type: 'box'; id: string; size: number[]; shape?: 'box' | 'sphere' | 'dome' | 'cylinder' | 'capsule'; opacity?: number; color?: string; emissive?: string; emissiveIntensity?: number; roughness?: number; metalness?: number; keys?: Key[]; shadow?: boolean };
 
 export type CinematicSpec = {
   env?: { hdri?: string; background?: boolean; intensity?: number; rotation?: number; blur?: number };
