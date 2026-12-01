@@ -53,6 +53,14 @@ export const LOOKS: Record<string, Look> = {
   bapak: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#8B5E3C', topDark: '#6B4529', legs: '#3B3F4A', mustache: '#3A3A3A' },
   // SW05: Nisa (adik Dimas, 18-19) — lilac hijab, cream top; Dimas muda (flashback, seragam putih abu-abu)
   nisa: { skin: '#EDBC96', hair: '#B49AD8', hairStyle: 'hijab', outfit: 'tee', top: '#F3E7D3', topDark: '#D8C7AC', legs: '#6E5E92' },
+  // SW15: site / klinik / kos cast — Dimas in his orange safety vest, Agus (lime vest), Pak Darman the mandor,
+  // the klinik doctor (bob hair, labcoat), Bu Sumi the kos owner (deep-green khimar, clearly apart from skin + mustard top)
+  dimas_rompi: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F28C28', topDark: '#D06F17', legs: '#3B4660' },
+  dimas_sakit: { skin: '#E6B896', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#9FB3C8', topDark: '#7E93A8', legs: '#4A4F5E' },
+  agus: { skin: '#C68A5E', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#B8D432', topDark: '#94AD22', legs: '#2B2F3A' },
+  mandor: { skin: '#B98060', hair: '#3A3A3A', hairStyle: 'round', outfit: 'tee', top: '#2F5E9E', topDark: '#244A7E', legs: '#3B3F4A', mustache: '#2A2A2A' },
+  dokter_klinik: { skin: '#EBBE98', hair: '#2A1C14', hairStyle: 'bob', outfit: 'labcoat', glasses: true },
+  bu_sumi: { skin: '#D6A07A', hair: '#2F6B4F', hairStyle: 'hijab', outfit: 'tee', top: '#D9AE5A', topDark: '#B88E3E', legs: '#5A4632' },
   dimas_muda: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F6F6F3', topDark: '#C8CCD3', legs: '#6A707C' },
   raka_futsal: { skin: '#F7CBA6', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#E5484D', topDark: '#B8363A', legs: '#1B1E2B' },
   teman1: { skin: '#C98E66', hair: '#2A1C14', hairStyle: 'round', outfit: 'tee', top: '#2E7BD0', topDark: '#1F5C9E', legs: '#1B1E2B' },

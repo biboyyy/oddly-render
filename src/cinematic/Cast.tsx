@@ -42,7 +42,7 @@ export const Cast: React.FC<{ o: CastSpec }> = ({ o }) => {
           const pv = (at as any).pivot as number[] | undefined;
           if (rk || pv) {
             const inner = at.src ? <GLBModel spec={{ id: at.id, src: at.src, fit: at.fit ?? { size: 0.3, ground: false }, keys: [{ at: 0, rot: at.rot ?? [0, 0, 0] }] }} />
-              : <mesh rotation={[(at.rot?.[0] ?? 0) * DEG, (at.rot?.[1] ?? 0) * DEG, (at.rot?.[2] ?? 0) * DEG]} castShadow><boxGeometry args={(at.box?.size ?? [0.05, 0.05, 0.2]) as any} /><meshStandardMaterial color={at.box?.color ?? '#333'} emissive={at.box?.emissive ?? '#000'} /></mesh>;
+              : <mesh rotation={[(at.rot?.[0] ?? 0) * DEG, (at.rot?.[1] ?? 0) * DEG, (at.rot?.[2] ?? 0) * DEG]} scale={(at.box as any)?.shape ? ((at.box?.size ?? [0.05, 0.05, 0.2]) as any) : [1, 1, 1]} castShadow>{(at.box as any)?.shape === 'sphere' ? <sphereGeometry args={[0.5, 28, 18]} /> : (at.box as any)?.shape === 'cylinder' ? <cylinderGeometry args={[0.5, 0.5, 1, 28]} /> : <boxGeometry args={((at.box as any)?.shape ? [1, 1, 1] : (at.box?.size ?? [0.05, 0.05, 0.2])) as any} />}<meshStandardMaterial color={at.box?.color ?? '#333'} emissive={at.box?.emissive ?? '#000'} /></mesh>;
             const r = rk ?? [0, 0, 0];
             return (
               <group key={at.id} position={[p.x + off[0], p.y + off[1], p.z + off[2]]} rotation={[Math.PI / 2, 0, 0]} visible={vis > 0.5}>
@@ -54,7 +54,7 @@ export const Cast: React.FC<{ o: CastSpec }> = ({ o }) => {
             <group key={at.id} position={[p.x + off[0], p.y + off[1], p.z + off[2]]} rotation={[Math.PI / 2, 0, 0]} visible={vis > 0.5}>
               {(at as any).obj ? <group rotation={[(at.rot?.[0] ?? 0) * DEG, (at.rot?.[1] ?? 0) * DEG, (at.rot?.[2] ?? 0) * DEG]}><AttachObj o={(at as any).obj} /></group>
                 : at.src ? <GLBModel spec={{ id: at.id, src: at.src, fit: at.fit ?? { size: 0.3, ground: false }, keys: [{ at: 0, rot: at.rot ?? [0, 0, 0] }] }} />
-                : <mesh rotation={[(at.rot?.[0] ?? 0) * DEG, (at.rot?.[1] ?? 0) * DEG, (at.rot?.[2] ?? 0) * DEG]} castShadow><boxGeometry args={(at.box?.size ?? [0.05, 0.05, 0.2]) as any} /><meshStandardMaterial color={at.box?.color ?? '#333'} emissive={at.box?.emissive ?? '#000'} /></mesh>}
+                : <mesh rotation={[(at.rot?.[0] ?? 0) * DEG, (at.rot?.[1] ?? 0) * DEG, (at.rot?.[2] ?? 0) * DEG]} scale={(at.box as any)?.shape ? ((at.box?.size ?? [0.05, 0.05, 0.2]) as any) : [1, 1, 1]} castShadow>{(at.box as any)?.shape === 'sphere' ? <sphereGeometry args={[0.5, 28, 18]} /> : (at.box as any)?.shape === 'cylinder' ? <cylinderGeometry args={[0.5, 0.5, 1, 28]} /> : <boxGeometry args={((at.box as any)?.shape ? [1, 1, 1] : (at.box?.size ?? [0.05, 0.05, 0.2])) as any} />}<meshStandardMaterial color={at.box?.color ?? '#333'} emissive={at.box?.emissive ?? '#000'} /></mesh>}
             </group>
           );
         })}
