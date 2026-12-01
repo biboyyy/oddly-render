@@ -22,11 +22,11 @@ export const OutroComponent: React.FC<{ lines: string[] }> = ({ lines }) => {
           <OddlyLogo size={170} />
         </div>
         <div style={{ height: 8, width: 300 * tag, background: COLORS.yellow, borderRadius: 4, margin: '36px 0 30px' }} />
-        <div style={{ color: COLORS.yellow, fontWeight: 900, fontSize: 70, letterSpacing: 10, transform: `translateY(${(1 - tag) * 40}px)`, opacity: tag }}>
+        <div style={{ color: COLORS.yellow, fontWeight: 900, fontSize: Math.min(70, Math.floor(1500 / Math.max(1, (lines[1] ?? 'STAY CURIOUS.').length))), letterSpacing: 10, transform: `translateY(${(1 - tag) * 40}px)`, opacity: tag }}>
           {lines[1] ?? 'STAY CURIOUS.'}
         </div>
         <div style={{ color: COLORS.lightBlue, fontWeight: 700, fontSize: 30, letterSpacing: 4, marginTop: 28, opacity: interpolate(frame, [26, 36], [0, 1], clamp) }}>
-          FOLLOW FOR MORE HUMAN FACTS
+          {lines[2] ?? 'FOLLOW FOR MORE HUMAN FACTS'}
         </div>
       </AbsoluteFill>
     </AbsoluteFill>

@@ -368,12 +368,13 @@ export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> 
             // warm faded flashback look: sepia/soft backdrop, glowing white edges, drifting light leak, grain
             const k = Math.min(1, local / 8) * out;
             const leak = 0.5 + 0.5 * Math.sin(local / 23);
+            const am = e.opacity ?? 1; // st01: <1 = lighter flashback (less sepia/haze, readable faces); default unchanged
             return (
               <AbsoluteFill key={i} style={{ opacity: k }}>
-                <AbsoluteFill style={{ backdropFilter: 'sepia(0.55) saturate(0.85) brightness(1.06) contrast(0.92) blur(0.8px)' }} />
-                <AbsoluteFill style={{ background: 'rgba(255,190,120,0.16)', mixBlendMode: 'soft-light' }} />
-                <AbsoluteFill style={{ background: `radial-gradient(circle at ${20 + 60 * leak}% 15%, rgba(255,210,150,0.45), rgba(255,210,150,0) 45%)` }} />
-                <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0) 55%, rgba(255,246,230,0.85) 100%)' }} />
+                <AbsoluteFill style={{ backdropFilter: am < 1 ? `sepia(${0.55 * am}) saturate(${1 - 0.15 * am}) brightness(1.02) contrast(1.0)` : 'sepia(0.55) saturate(0.85) brightness(1.06) contrast(0.92) blur(0.8px)' }} />
+                <AbsoluteFill style={{ background: `rgba(255,190,120,${0.16 * Math.max(am, 0.6)})`, mixBlendMode: 'soft-light' }} />
+                <AbsoluteFill style={{ background: `radial-gradient(circle at ${20 + 60 * leak}% 15%, rgba(255,210,150,${0.45 * am}), rgba(255,210,150,0) 45%)` }} />
+                <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0) ${55 + 15 * (1 - am)}%, rgba(255,246,230,${0.85 * am}) 100%)` }} />
                 <svg width={width} height={height} style={{ position: 'absolute', inset: 0, opacity: 0.12, mixBlendMode: 'overlay' }}>
                   <filter id={`gr${i}`}><feTurbulence type="fractalNoise" baseFrequency="0.9" seed={frame % 7} /></filter>
                   <rect width="100%" height="100%" filter={`url(#gr${i})`} />
