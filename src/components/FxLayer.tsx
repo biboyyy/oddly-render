@@ -8,7 +8,7 @@ import { rng } from '../three/math';
 export type Fx = {
   at: number;
   until: number;
-  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc';
+  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa';
   start?: number;
   rate?: number;
   title?: string;
@@ -38,7 +38,49 @@ export type Fx = {
   chips?: string[];
   chipsAt?: number;
   emph?: boolean;
+  // st01 'wa': polished WhatsApp personal chat (frames are scene-local, NOT cue-resolved: t / hl / scroll / typing / zoom)
+  msgs?: WaMsg[];
+  h?: number;
+  scroll?: Array<[number, number]>;
+  typing?: { text: string; t0: number; t1: number; send?: number };
+  zoom?: Array<[number, number]>;
+  origin?: [number, number];
+  hold?: boolean;
 };
+export type WaMsg = { side: 'in' | 'out' | 'chip' | 'unread'; text: string; time?: string; tick?: 0 | 1 | 2 | 3; t?: number; hl?: [number, number]; blueAt?: number };
+const kf = (f: number, ks: Array<[number, number]> | undefined, d: number) => {
+  if (!ks || !ks.length) return d;
+  if (f <= ks[0][0]) return ks[0][1];
+  for (let k = 1; k < ks.length; k++) {
+    if (f <= ks[k][0]) {
+      const a = ks[k - 1], b = ks[k];
+      const u = (f - a[0]) / Math.max(1, b[0] - a[0]);
+      const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      return a[1] + (b[1] - a[1]) * e;
+    }
+  }
+  return ks[ks.length - 1][1];
+};
+const Ticks: React.FC<{ n: number; size?: number }> = ({ n, size = 30 }) => {
+  if (!n) return null;
+  const col = n === 3 ? '#53BDEB' : '#8696A0';
+  return (
+    <svg viewBox="0 0 18 12" width={size * 1.5} height={size} style={{ marginLeft: 6, flexShrink: 0 }}>
+      {n >= 2 && <path d="M5.2 6.6l3 3.1L16.4 1.6" fill="none" stroke={col} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />}
+      <path d={n >= 2 ? 'M1.2 6.6l3 3.1L12.4 1.6' : 'M3.6 6.4l3.2 3.3L15 1.6'} fill="none" stroke={col} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+};
+const WaAvatar: React.FC<{ size: number }> = ({ size }) => (
+  <svg viewBox="0 0 40 40" width={size} height={size} style={{ borderRadius: 999, flexShrink: 0, background: '#CFD8DC' }}>
+    <path d="M6 40c1-8 7-11 14-11s13 3 14 11z" fill="#2F5D46" />
+    <path d="M16 29l4 5 4-5" fill="#E9E2D2" />
+    <circle cx="20" cy="18" r="8.5" fill="#B07A55" />
+    <path d="M11.6 16.5c0-6 4-8.6 8.4-8.6s8.4 2.6 8.4 8.6c-1.6-3.2-4.4-4.2-8.4-4.2s-6.8 1-8.4 4.2z" fill="#D9D9D9" />
+    <path d="M16 21.6c1.4-.9 2.6-.9 4-.2 1.4-.7 2.6-.7 4 .2-1.3 1-2.6 1.1-4 .4-1.4.7-2.7.6-4-.4z" fill="#E6E6E6" />
+    <circle cx="17" cy="18" r="0.9" fill="#2A1C14" /><circle cx="23" cy="18" r="0.9" fill="#2A1C14" />
+  </svg>
+);
 
 const CALC_ICONS: Record<string, string> = {
   wallet: 'M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H5a2 2 0 0 1-2-2V7zm0 0l12-4v4M16 13.5h2',
@@ -529,6 +571,81 @@ export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> 
               drops.push(<line key={k} x1={xx} y1={yy * (height + 200) - 100} x2={xx - len * 0.22} y2={yy * (height + 200) - 100 + len} stroke="rgba(220,235,255,0.55)" strokeWidth={3 * sp} strokeLinecap="round" />);
             }
             return <svg key={i} width={width} height={height} style={{ position: 'absolute', inset: 0, opacity: (e.opacity ?? 0.7) * out }}>{drops}</svg>;
+          }
+          case 'wa': {
+            // st01: WhatsApp personal chat UI (phone screen card). Messages anchored to the bottom like WA; `scroll` px moves
+            // the column down to reveal older bubbles; `hl` glows the bubble being read; `typing` types into the input bar;
+            // `zoom` scales the whole card around `origin` (motivated push onto a detail, e.g. the single grey tick).
+            const H = (e.h ?? 0.5) * height;
+            const top = (e.y ?? 0.05) * height;
+            const enter = e.hold ? 1 : Math.min(1, local / 8);
+            const fade = e.hold ? 1 : out;
+            const sc = kf(local, e.zoom, 1);
+            const org = e.origin ?? [50, 50];
+            const scrollY = kf(local, e.scroll, 0);
+            const ty = e.typing;
+            let typed = '';
+            if (ty && local >= ty.t0 && (ty.send == null || local < ty.send)) typed = ty.text.slice(0, Math.round(ty.text.length * Math.min(1, (local - ty.t0) / Math.max(1, ty.t1 - ty.t0))));
+            const caret = ty && local >= ty.t0 && (ty.send == null || local < ty.send) && Math.floor(local / 9) % 2 === 0;
+            const msgs = (e.msgs ?? []).filter((m) => m.t == null || local >= m.t);
+            return (
+              <div key={i} style={{ position: 'absolute', left: 54, right: 54, top, height: H, opacity: fade * enter, transform: `translateY(${(1 - enter) * 40}px) scale(${sc})`, transformOrigin: `${org[0]}% ${org[1]}%`, fontFamily: '"Helvetica Neue", Roboto, Arial, sans-serif' }}>
+                <div style={{ position: 'absolute', inset: 0, borderRadius: 58, background: '#0B0F12', boxShadow: '0 24px 60px rgba(0,0,0,0.55)', padding: 12 }}>
+                  <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 48, overflow: 'hidden', background: '#EFEAE2', display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ height: 124, background: '#008069', display: 'flex', alignItems: 'center', padding: '0 26px 0 18px', gap: 16, flexShrink: 0 }}>
+                      <svg viewBox="0 0 24 24" width={44} height={44}><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <WaAvatar size={80} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ color: '#FFFFFF', fontSize: 42, fontWeight: 700, lineHeight: 1.1 }}>{e.title ?? 'Bapak'}</div>
+                        <div style={{ color: 'rgba(255,255,255,0.86)', fontSize: 26, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.sub ?? 'online'}</div>
+                      </div>
+                      <svg viewBox="0 0 24 24" width={44} height={44}><path d="M3 7.5h11v9H3zM14 11l6-3.5v9L14 13" fill="none" stroke="#fff" strokeWidth={2} strokeLinejoin="round" /></svg>
+                      <svg viewBox="0 0 24 24" width={40} height={40} style={{ marginLeft: 14 }}><path d="M6.6 3.5l3 3.4-1.8 2.3a12 12 0 0 0 7 7l2.3-1.8 3.4 3-1.6 2.8C11 19.8 4.2 13 3.8 5.1z" fill="#fff" /></svg>
+                      <svg viewBox="0 0 24 24" width={36} height={36} style={{ marginLeft: 10 }}><circle cx="12" cy="5" r="2" fill="#fff" /><circle cx="12" cy="12" r="2" fill="#fff" /><circle cx="12" cy="19" r="2" fill="#fff" /></svg>
+                    </div>
+                    <div style={{ flex: 1, position: 'relative', overflow: 'hidden', backgroundImage: 'radial-gradient(rgba(84,101,111,0.07) 2px, transparent 2.5px), radial-gradient(rgba(84,101,111,0.05) 1.5px, transparent 2px)', backgroundSize: '46px 46px, 31px 31px', backgroundPosition: '0 0, 15px 20px' }}>
+                      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '20px 24px 18px', display: 'flex', flexDirection: 'column', gap: 12, transform: `translateY(${scrollY}px)` }}>
+                        {msgs.map((m, k) => {
+                          const a = m.t == null ? 1 : easeOut((local - m.t) / 6);
+                          const hl = m.hl ? Math.min(easeOut((local - m.hl[0]) / 8), 1 - easeOut((local - m.hl[1]) / 8)) : 0;
+                          if (m.side === 'chip') return (
+                            <div key={k} style={{ alignSelf: 'center', background: '#FFFFFF', color: '#54656F', fontSize: 24, fontWeight: 600, padding: '8px 20px', borderRadius: 14, boxShadow: '0 1px 1px rgba(0,0,0,0.12)', opacity: a, letterSpacing: 0.5 }}>{m.text}</div>
+                          );
+                          if (m.side === 'unread') return (
+                            <div key={k} style={{ alignSelf: 'stretch', margin: '6px -24px', background: 'rgba(255,255,255,0.72)', color: '#54656F', fontSize: 25, fontWeight: 700, textAlign: 'center', padding: '9px 0', opacity: a, letterSpacing: 0.5 }}>{m.text}</div>
+                          );
+                          const me = m.side === 'out';
+                          return (
+                            <div key={k} style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '80%', position: 'relative', opacity: a, transform: `scale(${(0.92 + 0.08 * a) * (1 + 0.025 * hl)})`, transformOrigin: me ? 'right bottom' : 'left bottom' }}>
+                              <div style={{ background: me ? '#D9FDD3' : '#FFFFFF', borderRadius: 24, borderTopLeftRadius: me ? 24 : 6, borderTopRightRadius: me ? 6 : 24, padding: '14px 22px 10px', boxShadow: hl > 0 ? `0 0 0 ${4 * hl}px rgba(255,204,64,${0.95 * hl}), 0 0 ${34 * hl}px rgba(255,190,60,${0.6 * hl})` : '0 1px 1.5px rgba(0,0,0,0.13)' }}>
+                                <div style={{ fontSize: 36, color: '#111B21', lineHeight: 1.32 }}>{m.text}</div>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginTop: 2 }}>
+                                  <span style={{ fontSize: 22, color: '#667781' }}>{m.time ?? ''}</span>
+                                  {me && <Ticks n={m.blueAt != null && local >= m.blueAt ? 3 : m.tick ?? 3} size={22} />}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div style={{ height: 112, background: '#F0F2F5', display: 'flex', alignItems: 'center', gap: 14, padding: '0 18px', flexShrink: 0 }}>
+                      <div style={{ flex: 1, height: 78, borderRadius: 40, background: '#FFFFFF', display: 'flex', alignItems: 'center', padding: '0 26px', gap: 16, overflow: 'hidden' }}>
+                        <svg viewBox="0 0 24 24" width={38} height={38}><circle cx="12" cy="12" r="9" fill="none" stroke="#8696A0" strokeWidth={1.8} /><circle cx="9" cy="10" r="1.2" fill="#8696A0" /><circle cx="15" cy="10" r="1.2" fill="#8696A0" /><path d="M8 14.5c2.2 2.3 5.8 2.3 8 0" fill="none" stroke="#8696A0" strokeWidth={1.8} strokeLinecap="round" /></svg>
+                        <div style={{ flex: 1, fontSize: 34, color: typed ? '#111B21' : '#8696A0', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                          {typed || (ty && local >= ty.t0 && (ty.send == null || local < ty.send) ? '' : 'Ketik pesan')}
+                          {caret ? <span style={{ display: 'inline-block', width: 3, height: 38, background: '#00A884', verticalAlign: 'middle', marginLeft: 2 }} /> : null}
+                        </div>
+                      </div>
+                      <div style={{ width: 80, height: 80, borderRadius: 999, background: '#00A884', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {typed ? <svg viewBox="0 0 24 24" width={40} height={40}><path d="M4 12l16-8-6 16-2.5-6.5z" fill="#fff" /></svg>
+                               : <svg viewBox="0 0 24 24" width={38} height={38}><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" /></svg>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
           }
           case 'vignette': {
             const pulse = 0.75 + 0.25 * Math.sin(local / 5);

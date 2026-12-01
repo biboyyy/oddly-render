@@ -118,6 +118,12 @@ export const LOOKS: Record<string, Look> = {
   handler2: { skin: '#9A6844', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#C9A24A', topDark: '#A07E30', legs: '#3B3F4A', mustache: '#1B1E2B' },
   putri_reg: { skin: '#F3C9A8', hair: '#C9A050', hairStyle: 'bob', outfit: 'tee', top: '#F2A0B8', topDark: '#D27E98', legs: '#F2EDE4' },
   dina: { skin: '#EDBB94', hair: '#3A2418', hairStyle: 'bob', outfit: 'tee', top: '#2F6FE0', topDark: '#1F52B3', legs: '#E9EEF6' }, // dp01 Deeportal reel
+  // st01 'Chat Terakhir Bapak': Ilham (20, campus maroon tee / dark mourning shirt at home), Pak Darto (55, tukang ojek,
+  // navy ojek jacket matching the jacket prop on the wall), Ilham's friends (hijab friend: teal khimar, clearly apart from skin/top)
+  ilham: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#7A2E3A', topDark: '#5A2029', legs: '#2B2F3A' },
+  ilham_rumah: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#2E3138', topDark: '#1F2127', legs: '#4A4038' },
+  pakdarto: { skin: '#B07A55', hair: '#CFCFCF', hairStyle: 'round', outfit: 'tee', top: '#2E4366', topDark: '#22324E', legs: '#3B3F4A', mustache: '#D6D6D6' },
+  teman_cewek: { skin: '#EDBC96', hair: '#2F6B8A', hairStyle: 'hijab', outfit: 'tee', top: '#F2E6D0', topDark: '#D8C7AC', legs: '#3E4A5E' },
   istri_reg: { skin: '#EFC5A0', hair: '#5A3B26', hairStyle: 'bob', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2F3A' },
 };
 
