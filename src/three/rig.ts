@@ -145,6 +145,8 @@ export const ARM_POSES: Record<string, Pose> = {
   chill: { t: [0.2, 0.1, 0.42], pole: [1, -0.2, 0.4] },
   chest: { t: [0.05, -0.2, -0.06], pole: [1, 0.4, -0.6] },
   look_hands: { t: [0.12, -0.36, 0.05], pole: [1, 0.4, -1] },
+  // sw14: seated, hands resting on the thighs (holding a glass/cup low, clear of the face)
+  lap: { t: [0.13, -0.3, -0.33], pole: [1, 0.3, -0.2] },
   keys: { t: [0.17, -0.42, -0.02], pole: [1, 0.3, -1] },
   cpr: { t: [0.03, -0.4, -0.3], pole: [1, 0.2, -0.3] },
   hug: { t: [-0.08, -0.36, -0.02], pole: [1, 0.5, -0.4] },

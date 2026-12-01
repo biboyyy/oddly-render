@@ -15,6 +15,7 @@ export type GLBSpec = {
   shadow?: boolean;
   envIntensity?: number;
   tint?: string; // optional colour multiplier for flat-coloured assets
+  paint?: string; // sw14: replace the colour of light/mid body materials (luminance > 0.18, opaque), e.g. repaint a car white
   // props parented to a skeleton bone (e.g. cigarette in 'Bip01 R Finger2'); size/offset in world metres,
   // offset/rot in the bone's local axes. emissive props glow (cigarette tip, phone screen).
   attach?: Array<{ bone: string; shape?: 'box' | 'cylinder' | 'sphere'; size: number[]; offset?: number[]; rot?: number[];
@@ -41,6 +42,7 @@ export const GLBModel: React.FC<{ spec: GLBSpec }> = ({ spec }) => {
           o.material = o.material.clone();
           if (spec.envIntensity !== undefined) o.material.envMapIntensity = spec.envIntensity;
           if (spec.tint) o.material.color?.multiply(new THREE.Color(spec.tint));
+          if (spec.paint && o.material.color && !o.material.transparent) { const c = o.material.color; if (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.18) { c.set(spec.paint); o.material.metalness = Math.min(o.material.metalness ?? 0, 0.3); o.material.roughness = 0.35; } }
         }
       }
     });
