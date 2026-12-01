@@ -90,6 +90,11 @@ export const LOOKS: Record<string, Look> = {
   om_joko: { skin: '#C48A62', hair: '#3A3A3A', hairStyle: 'side', outfit: 'tee', top: '#4F7A5E', topDark: '#3A5C46', legs: '#2B2F3A', mustache: '#2A2A2A', glasses: true },
   sinta: { skin: '#F0C7A4', hair: '#E9B9C8', hairStyle: 'hijab', outfit: 'tee', top: '#F6E1E6', topDark: '#DDBAC4', legs: '#8E6E86' },
   kevin_kemeja: { skin: '#EFC5A0', hair: '#3A2418', hairStyle: 'spiky', outfit: 'tee', top: '#2E3F5E', topDark: '#1F2C44', legs: '#2B2F3A' },
+  // SW14 (Ditanya Gaji Pas Arisan): Pakde (host, batik), Bude (deep-green khimar, clearly apart from skin + mustard top), kids
+  pakde_sw14: { skin: '#C48A62', hair: '#B8B8B8', hairStyle: 'round', outfit: 'tee', top: '#7A4A2A', topDark: '#5A3520', legs: '#2B2F3A', mustache: '#9A9A9A', glasses: true },
+  bude_sw14: { skin: '#D9A47E', hair: '#2E5E46', hairStyle: 'hijab', outfit: 'tee', top: '#D9A23A', topDark: '#B5822A', legs: '#3E4A40' },
+  kid_sw14a: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#E5484D', topDark: '#B8363A', legs: '#2E4A7A' },
+  kid_sw14b: { skin: '#EDBC96', hair: '#3A2418', hairStyle: 'bob', outfit: 'tee', top: '#F2C94C', topDark: '#C9A12E', legs: '#6E5E92' },
   // EP022 Dashrath Manjhi (Gehlaur, Bihar): white kurta + dhoti, orange headcloth, bare feet
   dashrath: { skin: '#8A5A3C', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#F1ECE0', topDark: '#CFC6B2', legs: '#E6DECB', mustache: '#1B1E2B', turban: '#D9822B', kurta: true, barefoot: true },
   dashrath_old: { skin: '#835438', hair: '#D8D8D8', hairStyle: 'round', outfit: 'tee', top: '#EFEAE0', topDark: '#CBC3B0', legs: '#E2DAC8', mustache: '#E6E6E6', turban: '#E9E2D2', kurta: true, barefoot: true },
@@ -112,6 +117,7 @@ export const LOOKS: Record<string, Look> = {
   handler1: { skin: '#E3AE86', hair: '#2A1C14', hairStyle: 'cap', outfit: 'tee', top: '#3F5F8A', topDark: '#2C4566', legs: '#2B2F3A', mustache: '#2A1C14' },
   handler2: { skin: '#9A6844', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#C9A24A', topDark: '#A07E30', legs: '#3B3F4A', mustache: '#1B1E2B' },
   putri_reg: { skin: '#F3C9A8', hair: '#C9A050', hairStyle: 'bob', outfit: 'tee', top: '#F2A0B8', topDark: '#D27E98', legs: '#F2EDE4' },
+  dina: { skin: '#EDBB94', hair: '#3A2418', hairStyle: 'bob', outfit: 'tee', top: '#2F6FE0', topDark: '#1F52B3', legs: '#E9EEF6' }, // dp01 Deeportal reel
   istri_reg: { skin: '#EFC5A0', hair: '#5A3B26', hairStyle: 'bob', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2F3A' },
 };
 

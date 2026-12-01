@@ -8,7 +8,7 @@ import { rng } from '../three/math';
 export type Fx = {
   at: number;
   until: number;
-  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall';
+  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc';
   start?: number;
   rate?: number;
   title?: string;
@@ -30,7 +30,42 @@ export type Fx = {
   dy?: number;
   pip?: string;
   slip?: number;
+  // sw14 'calc': animated salary breakdown card (times = local frames since `at` for each row; balance = saldo after each row)
+  sub?: string;
+  times?: number[];
+  icons?: string[];
+  balance?: number[];
+  chips?: string[];
+  chipsAt?: number;
+  emph?: boolean;
 };
+
+const CALC_ICONS: Record<string, string> = {
+  wallet: 'M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H5a2 2 0 0 1-2-2V7zm0 0l12-4v4M16 13.5h2',
+  heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  grad: 'M2 9l10-5 10 5-10 5L2 9zm4 2.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5M21 9v6',
+  pill: 'M8.5 3.5a5 5 0 0 1 7 7l-5 5a5 5 0 0 1-7-7l5-5zM6 11l7 7',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  home: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5',
+  car: 'M3 15l2-5c.4-1 1.2-1.5 2.2-1.5h9.6c1 0 1.8.5 2.2 1.5l2 5v3H3v-3zM3 15h18M7 18v1.5M17 18v1.5M6.5 13h.5M17 13h.5',
+  clock: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3 2',
+  hand: 'M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-4a1.5 1.5 0 0 1 3 0v5m0-2a1.5 1.5 0 0 1 3 0v4c0 4-3 7-7 7s-6-2-7.5-5L3 11.5a1.5 1.5 0 0 1 2.5-1.5L7 12',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9c0-3.5 3-6 7-6s7 2.5 7 6',
+  down: 'M12 4v14M6 12l6 6 6-6',
+  check: 'M4 12.5l5 5L20 6.5',
+};
+const fmtRp = (n: number) => (n < 0 ? '−' : '') + 'Rp' + Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const easeOut = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+const mixHex = (a: string, b: string, t: number) => {
+  const pa = [1, 3, 5].map((k) => parseInt(a.slice(k, k + 2), 16)), pb = [1, 3, 5].map((k) => parseInt(b.slice(k, k + 2), 16));
+  return '#' + pa.map((v, k) => Math.round(v + (pb[k] - v) * t).toString(16).padStart(2, '0')).join('');
+};
+const balColor = (r: number) => (r <= 0 ? '#E5484D' : r < 0.15 ? mixHex('#E5484D', '#E8962A', r / 0.15) : r < 0.5 ? mixHex('#E8962A', '#1E9E5A', (r - 0.15) / 0.35) : '#1E9E5A');
+const CalcIcon: React.FC<{ name: string; bg: string; size?: number }> = ({ name, bg, size = 56 }) => (
+  <div style={{ width: size, height: size, borderRadius: size * 0.32, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: 'inset 0 -4px 0 rgba(0,0,0,0.12)' }}>
+    <svg viewBox="0 0 24 24" width={size * 0.6} height={size * 0.6} fill="none" stroke="#FFFFFF" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d={CALC_ICONS[name] ?? CALC_ICONS.wallet} /></svg>
+  </div>
+);
 
 /** Anime / manga style 2D accents layered over the toon 3D render. */
 export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> }> = ({ fx, anchors }) => {
@@ -326,6 +361,84 @@ export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> 
                   {txt.split('').map((ch, k) => (
                     <span key={k} style={{ opacity: k < shown ? 1 : k === shown ? ((local / fps) * cps) % 1 : 0 }}>{ch}</span>
                   ))}
+                </div>
+              </div>
+            );
+          }
+          case 'calc': {
+            // sw14: 'hitungan dalam hati' card. Rows slide in at e.times (local frames); the big saldo ticks down to e.balance[k].
+            const rows = e.rows ?? [];
+            const times = e.times ?? rows.map((_, k) => 8 + k * (e.step ?? 20));
+            const icons = e.icons ?? [];
+            const bal = e.balance;
+            const t0 = e.start ?? 0;
+            const enterT = easeOut(local / 10);
+            const over = 1 + 0.035 * Math.sin(Math.min(1, local / 12) * Math.PI);
+            const exitT = interpolate(frame, [e.until - 7, e.until], [1, 0], clamp);
+            // current saldo: ease from previous value to the new one over 16 frames after each row lands
+            let shown = t0, prev = t0, lastK = -1;
+            if (bal) for (let k = 0; k < bal.length; k++) {
+              if (local < times[k]) break;
+              const p = easeOut((local - times[k] - 3) / 16);
+              shown = prev + (bal[k] - prev) * p; prev = bal[k]; lastK = k;
+            }
+            const ratio = bal ? shown / Math.max(1, t0) : 1;
+            const col = balColor(ratio);
+            const neg = shown < 0;
+            const shake = neg ? Math.sin(local * 2.3) * 5 * Math.max(0, 1 - (local - (times[lastK] ?? 0) - 18) / 30) : 0;
+            const nRows = rows.length;
+            return (
+              <div key={i} style={{ position: 'absolute', left: 74, right: 74, top: (e.y ?? 0.07) * height, opacity: exitT * enterT, transform: `translateY(${(1 - enterT) * 60}px) scale(${(0.94 + 0.06 * enterT) * over})`, transformOrigin: '50% 0%', fontFamily: FONT }}>
+                <div style={{ position: 'relative', background: 'linear-gradient(180deg, rgba(255,251,243,0.97) 0%, rgba(255,243,226,0.96) 100%)', borderRadius: 46, padding: '26px 34px 30px', boxShadow: '0 34px 70px rgba(45,22,5,0.42), 0 0 0 4px rgba(255,255,255,0.75), inset 0 0 0 2px rgba(160,110,60,0.18)', overflow: 'hidden' }}>
+                  <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 10, background: 'linear-gradient(90deg,#F2C94C,#E8962A,#E5484D)' }} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 6 }}>
+                    <div style={{ width: 62, height: 62, borderRadius: 20, background: 'linear-gradient(160deg,#3A2A1E,#1B1E2B)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 14px rgba(0,0,0,0.25)' }}>
+                      <svg viewBox="0 0 24 24" width={36} height={36} fill="none" stroke="#F2C94C" strokeWidth={2} strokeLinecap="round"><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01M8.5 18.5h7" /></svg>
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 34, fontWeight: 900, color: '#2B1B12', letterSpacing: 0.5, lineHeight: 1.05 }}>{e.title ?? 'Hitungan dalam hati'}</div>
+                      {e.sub && <div style={{ fontSize: 24, fontWeight: 700, color: '#9A7A5A', marginTop: 4 }}>{e.sub}</div>}
+                    </div>
+                  </div>
+                  {bal && (
+                    <div style={{ marginTop: 18, padding: '16px 22px 18px', borderRadius: 30, background: neg ? 'rgba(229,72,77,0.12)' : 'rgba(255,255,255,0.75)', boxShadow: 'inset 0 0 0 2px rgba(160,110,60,0.14)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                        <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 4, color: '#9A7A5A' }}>SALDO</span>
+                        <span style={{ fontSize: 22, fontWeight: 800, color: '#B49A7C' }}>{Math.max(0, Math.round(ratio * 100))}%</span>
+                      </div>
+                      <div style={{ fontSize: 86, fontWeight: 900, color: col, lineHeight: 1.0, letterSpacing: 1, fontVariantNumeric: 'tabular-nums', transform: `translateX(${shake}px)`, textShadow: neg ? '0 0 24px rgba(229,72,77,0.35)' : 'none' }}>{fmtRp(shown)}</div>
+                      <div style={{ marginTop: 12, height: 16, borderRadius: 8, background: '#EADCC8', overflow: 'hidden' }}>
+                        <div style={{ width: `${Math.max(0, Math.min(1, ratio)) * 100}%`, height: '100%', borderRadius: 8, background: `linear-gradient(90deg, ${col}, ${mixHex(col, '#FFFFFF', 0.35)})` }} />
+                      </div>
+                    </div>
+                  )}
+                  <div style={{ marginTop: 12 }}>
+                    {rows.map(([label, amt, c], k) => {
+                      const a = easeOut((local - times[k]) / 9);
+                      if (local < times[k]) return null;
+                      const last = (e.emph ?? true) && k === nRows - 1;
+                      const flash = Math.max(0, 1 - (local - times[k]) / 18);
+                      const minus = amt.startsWith('-') || amt.startsWith('−');
+                      const ac = c ?? (minus ? '#E5484D' : '#1E9E5A');
+                      const pulse = last ? 1 + 0.035 * Math.sin((local - times[k]) / 4) * Math.max(0, 1 - (local - times[k]) / 60) : 1;
+                      return (
+                        <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 18, padding: last ? '16px 18px' : '10px 18px', marginTop: last ? 14 : 4, borderRadius: 24,
+                          background: last ? `${ac}1F` : `rgba(242,201,76,${0.28 * flash})`, borderTop: last ? 'none' : undefined, opacity: a, transform: `translateX(${(1 - a) * 70}px) scale(${pulse})` }}>
+                          <CalcIcon name={icons[k] ?? 'wallet'} bg={last ? ac : minus ? '#C97C5D' : '#5E8C6A'} size={last ? 64 : 54} />
+                          <span style={{ flex: 1, fontSize: last ? 36 : 32, fontWeight: last ? 900 : 800, color: '#2B1B12', lineHeight: 1.1 }}>{label}</span>
+                          <span style={{ fontSize: last ? 48 : 34, fontWeight: 900, color: ac, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{amt}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {e.chips && local >= (e.chipsAt ?? 0) && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 14, justifyContent: 'center' }}>
+                      {e.chips.map((ch, k) => {
+                        const a = easeOut((local - (e.chipsAt ?? 0) - k * 4) / 8);
+                        return <span key={k} style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF', background: k === e.chips!.length - 1 ? '#E5484D' : '#8C6A4A', padding: '8px 18px', borderRadius: 999, opacity: a, transform: `translateY(${(1 - a) * 20}px) scale(${0.8 + 0.2 * a})` }}>{ch}</span>;
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             );
