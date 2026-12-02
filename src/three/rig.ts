@@ -14,6 +14,8 @@ export const HEAD_C = new THREE.Vector3(0, 0, 0.065 + 0.21 * HEAD_SCALE);
 export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 'cap' | 'side' | 'bob' | 'hijab'; outfit: 'hoodie' | 'gown' | 'scrubs' | 'labcoat' | 'tee' | 'suit'; helmet?: boolean; patch?: boolean; mustache?: string; mask?: boolean; glasses?: boolean; top?: string; topDark?: string; legs?: string;
   // EP022 (India village): headcloth colour, long kurta skirt, sari drape colour (+ ankle-length skirt), bare feet, bindi
   turban?: string; kurta?: boolean; sari?: string; barefoot?: boolean; bindi?: string;
+  // SW17: reading glasses frame colour (thick rims + temple arms, Character.tsx)
+  specs?: string;
   // SW16: gold chain + pendant worn over the khimar front panel (colour), only on hijab looks
   necklace?: string };
 export const LOOKS: Record<string, Look> = {
@@ -154,7 +156,7 @@ export const LOOKS: Record<string, Look> = {
   teman_cewek: { skin: '#EDBC96', hair: '#2F6B8A', hairStyle: 'hijab', outfit: 'tee', top: '#F2E6D0', topDark: '#D8C7AC', legs: '#3E4A5E' },
   // sw17 'Surat yang Nggak Pernah Dikirim': Bapak with reading glasses (night letters), younger Bapak (flashback, darker hair),
   // Dimas SMP (white shirt + navy SMP trousers) and Dimas at the bengkel (grey tee, navy school trousers)
-  bapak_kacamata: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#7A5A3E', topDark: '#5E452E', legs: '#3B3F4A', mustache: '#3A3A3A', glasses: true },
+  bapak_kacamata: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#7A5A3E', topDark: '#5E452E', legs: '#3B3F4A', mustache: '#3A3A3A', specs: '#4A2E1A' },
   bapak_muda: { skin: '#C98E66', hair: '#2E2E30', hairStyle: 'round', outfit: 'tee', top: '#4F6B5A', topDark: '#3B5245', legs: '#3B3F4A', mustache: '#2A2A2A' },
   dimas_smp: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F4F4EF', topDark: '#D6D6CE', legs: '#22305E' },
   dimas_bengkel: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#6F757D', topDark: '#545A61', legs: '#22305E' },

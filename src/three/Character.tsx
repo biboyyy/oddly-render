@@ -272,6 +272,16 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     </group>
                   ))}
                   {look.glasses && <Prim kind="box" color={PAL.navy} pos={[0, faceY(0, 0.22) - 0.016, 0.22]} scale={[0.03, 0.004, 0.005]} outline={false} />}
+                  {/* sw17: bigger reading glasses (look.specs = frame colour): thick rims, bridge, temple arms back to the ears */}
+                  {(look as any).specs && [-1, 1].map((sx) => (
+                    <group key={`spc${sx}`} position={[sx * 0.086, faceY(sx * 0.086, 0.215) - 0.026, 0.21]} rotation={[Math.PI / 2, 0, 0]}>
+                      <Prim kind="torus" color={(look as any).specs} scale={[0.056, 0.045, 0.05]} args={{ tube: 0.15, seg: 28 }} outline={false} />
+                    </group>
+                  ))}
+                  {(look as any).specs && <Prim kind="box" color={(look as any).specs} pos={[0, faceY(0, 0.22) - 0.034, 0.222]} scale={[0.04, 0.009, 0.009]} outline={false} />}
+                  {(look as any).specs && [-1, 1].map((sx) => (
+                    <Prim key={`spt${sx}`} kind="box" color={(look as any).specs} pos={[sx * 0.15, faceY(sx * 0.13, 0.215) + 0.05, 0.215]} scale={[0.009, 0.13, 0.009]} rot={[0, 0, -sx * 0.35]} outline={false} />
+                  ))}
                   {el > 0.02 && (
                     <group>
                       <Prim kind="sphere" mat={beard} pos={[0, -0.1, 0.06]} scale={[0.17 * el, 0.12 * el, 0.13 * el]} outline={0.008} />
