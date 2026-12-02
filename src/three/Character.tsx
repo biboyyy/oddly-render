@@ -177,6 +177,13 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 <Prim kind="sphere" mat={m.hair} pos={[0, 0.0, 0.465]} scale={[0.27, 0.16, 0.115]} args={{ seg: 32 }} outline={0.007} />
                 <Prim kind="sphere" mat={m.hair} pos={[0, -0.118, 0.39]} scale={[0.175, 0.04, 0.13]} args={{ seg: 32 }} outline={0.006} />
                 <Prim kind="sphere" mat={m.hair} pos={[0, 0.118, 0.39]} scale={[0.185, 0.04, 0.13]} args={{ seg: 32 }} outline={0.006} />
+                {look.necklace && (
+                  <>
+                    {/* SW16: gold chain (lower half-torus) lying on the khimar front + small pendant */}
+                    <Prim kind="torus" color={look.necklace} pos={[0, -0.172, 0.47]} scale={[0.085, 0.09, 0.05]} rot={[-Math.PI / 2, 0, 0]} args={{ tube: 0.06, seg: 28, arc: Math.PI }} outline={false} />
+                    <Prim kind="sphere" color={look.necklace} pos={[0, -0.175, 0.372]} scale={[0.017, 0.008, 0.021]} outline={0.002} />
+                  </>
+                )}
               </>
             )}
             {look.kurta && (

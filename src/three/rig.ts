@@ -13,7 +13,9 @@ export const HEAD_C = new THREE.Vector3(0, 0, 0.065 + 0.21 * HEAD_SCALE);
 
 export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 'cap' | 'side' | 'bob' | 'hijab'; outfit: 'hoodie' | 'gown' | 'scrubs' | 'labcoat' | 'tee' | 'suit'; helmet?: boolean; patch?: boolean; mustache?: string; mask?: boolean; glasses?: boolean; top?: string; topDark?: string; legs?: string;
   // EP022 (India village): headcloth colour, long kurta skirt, sari drape colour (+ ankle-length skirt), bare feet, bindi
-  turban?: string; kurta?: boolean; sari?: string; barefoot?: boolean; bindi?: string };
+  turban?: string; kurta?: boolean; sari?: string; barefoot?: boolean; bindi?: string;
+  // SW16: gold chain + pendant worn over the khimar front panel (colour), only on hijab looks
+  necklace?: string };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -53,6 +55,12 @@ export const LOOKS: Record<string, Look> = {
   bapak: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#8B5E3C', topDark: '#6B4529', legs: '#3B3F4A', mustache: '#3A3A3A' },
   // SW05: Nisa (adik Dimas, 18-19) — lilac hijab, cream top; Dimas muda (flashback, seragam putih abu-abu)
   nisa: { skin: '#EDBC96', hair: '#B49AD8', hairStyle: 'hijab', outfit: 'tee', top: '#F3E7D3', topDark: '#D8C7AC', legs: '#6E5E92' },
+  // sw18: Nisa wearing Ibu's spare maroon khimar (same cream top, so she still reads as Nisa next to Ibu's green daster)
+  nisa_marun: { skin: '#EDBC96', hair: '#8C4A5E', hairStyle: 'hijab', outfit: 'tee', top: '#F3E7D3', topDark: '#D8C7AC', legs: '#6E5E92' },
+  // sw18: campus lecturer
+  dosen_sw18: { skin: '#C98E66', hair: '#2A2A2E', hairStyle: 'side', outfit: 'tee', top: '#4A6A8E', topDark: '#36506E', legs: '#2E3340', glasses: true },
+  // sw18: minimarket cashier (red uniform)
+  kasir_sw18: { skin: '#E3B088', hair: '#2A1C14', hairStyle: 'hijab', outfit: 'tee', top: '#C8102E', topDark: '#9A0C22', legs: '#2B2F3A' },
   // SW15: site / klinik / kos cast — Dimas in his orange safety vest, Agus (lime vest), Pak Darman the mandor,
   // the klinik doctor (bob hair, labcoat), Bu Sumi the kos owner (deep-green khimar, clearly apart from skin + mustard top)
   dimas_rompi: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F28C28', topDark: '#D06F17', legs: '#3B4660' },
@@ -64,6 +72,14 @@ export const LOOKS: Record<string, Look> = {
   agus: { skin: '#C68A5E', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#B8D432', topDark: '#94AD22', legs: '#2B2F3A' },
   mandor: { skin: '#B98060', hair: '#3A3A3A', hairStyle: 'round', outfit: 'tee', top: '#2F5E9E', topDark: '#244A7E', legs: '#3B3F4A', mustache: '#2A2A2A' },
   dokter_klinik: { skin: '#EBBE98', hair: '#2A1C14', hairStyle: 'bob', outfit: 'labcoat', glasses: true },
+  // SW16 (Ibu POV): Ibu with her gold necklace (wedding gift) over the maroon khimar; little Dimas (SD uniform, kids cast scale 0.62);
+  // bank teller (navy khimar, white blouse), RS cashier (teal khimar, white blouse), pawnshop clerk (green uniform), bank guard
+  ibu_kalung: { skin: '#E3AE86', hair: '#8C4A5E', hairStyle: 'hijab', outfit: 'tee', top: '#7E9C7A', topDark: '#5E7A5B', legs: '#4E5A4C', necklace: '#E8B83A' },
+  dimas_sd: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F6F6F3', topDark: '#C8CCD3', legs: '#B3262E' },
+  teller: { skin: '#EBBE98', hair: '#1F3F7A', hairStyle: 'hijab', outfit: 'tee', top: '#F4F7FB', topDark: '#C9D3E0', legs: '#1F2A44' },
+  kasir_rs: { skin: '#D9A17A', hair: '#2E7D7A', hairStyle: 'hijab', outfit: 'tee', top: '#F4F7FB', topDark: '#C9D3E0', legs: '#3B4660' },
+  petugas_gadai: { skin: '#C98E66', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#2E7D4F', topDark: '#22603C', legs: '#2B2F3A' },
+  satpam: { skin: '#C68A5E', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#F2F2EE', topDark: '#C9CED6', legs: '#1E2A4A', mustache: '#1B1E2B' },
   bu_sumi: { skin: '#D6A07A', hair: '#2F6B4F', hairStyle: 'hijab', outfit: 'tee', top: '#D9AE5A', topDark: '#B88E3E', legs: '#5A4632' },
   dimas_muda: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F6F6F3', topDark: '#C8CCD3', legs: '#6A707C' },
   raka_futsal: { skin: '#F7CBA6', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#E5484D', topDark: '#B8363A', legs: '#1B1E2B' },
