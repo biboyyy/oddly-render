@@ -56,7 +56,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
       {/* hatHair: hair flattened to fit under a hard hat (top ~0.36 instead of ~0.47) so a normal-sized helmet covers it */}
       <Prim kind="sphere" mat={m.hair} pos={[0, 0.03, (look as any).hatHair ? 0.235 : 0.262]} scale={[0.224, 0.217, (look as any).hatHair ? 0.125 : 0.207]} outline={0.008} />
       <Prim kind="sphere" mat={m.hair} pos={[0, 0.07, 0.19]} scale={[0.207, 0.162, 0.172]} outline={0.008} />
-      {[-1, 1].map((sx) => (
+      {!(look as any).hatHair && [-1, 1].map((sx) => (
         <Prim key={sx} kind="box" mat={m.hair} pos={[sx * 0.2, -0.04, 0.24]} scale={[0.018, 0.04, 0.05]} outline={0.005} />
       ))}
       {spikes.map(([x, z, rz, rx], i) => (
