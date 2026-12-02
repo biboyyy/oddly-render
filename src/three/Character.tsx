@@ -53,7 +53,8 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
     : [];
   return (
     <>
-      <Prim kind="sphere" mat={m.hair} pos={[0, 0.03, 0.262]} scale={[0.224, 0.217, 0.207]} outline={0.008} />
+      {/* hatHair: hair flattened to fit under a hard hat (top ~0.36 instead of ~0.47) so a normal-sized helmet covers it */}
+      <Prim kind="sphere" mat={m.hair} pos={[0, 0.03, (look as any).hatHair ? 0.235 : 0.262]} scale={[0.224, 0.217, (look as any).hatHair ? 0.125 : 0.207]} outline={0.008} />
       <Prim kind="sphere" mat={m.hair} pos={[0, 0.07, 0.19]} scale={[0.207, 0.162, 0.172]} outline={0.008} />
       {[-1, 1].map((sx) => (
         <Prim key={sx} kind="box" mat={m.hair} pos={[sx * 0.2, -0.04, 0.24]} scale={[0.018, 0.04, 0.05]} outline={0.005} />
@@ -69,11 +70,11 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
       )}
       {look.hairStyle === 'side' ? (
         <>
-          <Prim kind="sphere" mat={m.hair} pos={[0.06, -0.11, 0.37]} scale={[0.18, 0.095, 0.07]} rot={[0.4, 0, -0.35]} outline={0.008} />
-          <Prim kind="cone" mat={m.hair} pos={[0.17, -0.12, 0.31]} scale={[0.05, 0.04, 0.12]} rot={[2.6, 0, -0.6]} args={{ seg: 6 }} outline={0.006} />
+          <Prim kind="sphere" mat={m.hair} pos={[0.06, -0.11, (look as any).hatHair ? 0.29 : 0.37]} scale={[0.18, 0.095, 0.07]} rot={[0.4, 0, -0.35]} outline={0.008} />
+          <Prim kind="cone" mat={m.hair} pos={[0.17, -0.12, (look as any).hatHair ? 0.26 : 0.31]} scale={[0.05, 0.04, 0.12]} rot={[2.6, 0, -0.6]} args={{ seg: 6 }} outline={0.006} />
         </>
       ) : (
-        <Prim kind="sphere" mat={m.hair} pos={[0.02, -0.115, 0.37]} scale={look.hairStyle === 'spiky' ? [0.17, 0.09, 0.06] : [0.19, 0.1, 0.07]} rot={[0.35, 0, -0.12]} outline={0.008} />
+        <Prim kind="sphere" mat={m.hair} pos={[0.02, -0.115, (look as any).hatHair ? 0.29 : 0.37]} scale={look.hairStyle === 'spiky' ? [0.17, 0.09, 0.06] : [0.19, 0.1, 0.07]} rot={[0.35, 0, -0.12]} outline={0.008} />
       )}
     </>
   );
