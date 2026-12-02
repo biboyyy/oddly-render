@@ -152,6 +152,12 @@ export const LOOKS: Record<string, Look> = {
   ilham_rumah: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#2E3138', topDark: '#1F2127', legs: '#4A4038' },
   pakdarto: { skin: '#B07A55', hair: '#CFCFCF', hairStyle: 'round', outfit: 'tee', top: '#2E4366', topDark: '#22324E', legs: '#3B3F4A', mustache: '#D6D6D6' },
   teman_cewek: { skin: '#EDBC96', hair: '#2F6B8A', hairStyle: 'hijab', outfit: 'tee', top: '#F2E6D0', topDark: '#D8C7AC', legs: '#3E4A5E' },
+  // sw17 'Surat yang Nggak Pernah Dikirim': Bapak with reading glasses (night letters), younger Bapak (flashback, darker hair),
+  // Dimas SMP (white shirt + navy SMP trousers) and Dimas at the bengkel (grey tee, navy school trousers)
+  bapak_kacamata: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#7A5A3E', topDark: '#5E452E', legs: '#3B3F4A', mustache: '#3A3A3A', glasses: true },
+  bapak_muda: { skin: '#C98E66', hair: '#2E2E30', hairStyle: 'round', outfit: 'tee', top: '#4F6B5A', topDark: '#3B5245', legs: '#3B3F4A', mustache: '#2A2A2A' },
+  dimas_smp: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F4F4EF', topDark: '#D6D6CE', legs: '#22305E' },
+  dimas_bengkel: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#6F757D', topDark: '#545A61', legs: '#22305E' },
   istri_reg: { skin: '#EFC5A0', hair: '#5A3B26', hairStyle: 'bob', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2F3A' },
 };
 
@@ -330,6 +336,7 @@ export class ActorAnim {
   floating = false;
   sitting = false;
   kneeling = false;
+  floorSit = false; // sw17: sitting on the floor, legs stretched forward (seat = hip height, ~0.13)
   seat = 0.44;
   root: Track<number[]>;
   yaw: Track<number>;
@@ -361,6 +368,7 @@ export class ActorAnim {
     this.floating = cfg.posture === 'float';
     this.sitting = cfg.posture === 'sit';
     this.kneeling = cfg.posture === 'kneel';
+    this.floorSit = cfg.posture === 'floor';
     this.seat = (cfg as any).seat ?? 0.44;
     const p = cfg.pos ?? [0, 0, 0];
     const start: V3 = [origin[0] + (p[0] ?? 0), origin[1] + (p[1] ?? 0), origin[2] + (p[2] ?? 0)];
@@ -667,6 +675,10 @@ export class ActorAnim {
       const s = this.sitAmt ? this.sitAmt.at(f) : 1;
       hipsZ = hipsZ + (this.seat - HIP_Z) * s;
       legs = { L: [legs.L[0] - 1.45 * s, legs.L[1] + 1.45 * s], R: [legs.R[0] - 1.45 * s, legs.R[1] + 1.45 * s] };
+    }
+    if (this.floorSit) {
+      hipsZ = hipsZ + (this.seat - HIP_Z);
+      legs = { L: [legs.L[0] - 1.56, legs.L[1] + 0.08], R: [legs.R[0] - 1.52, legs.R[1] + 0.1] };
     }
     if (this.floating) {
       // zero gravity: hover, bob, gentle tumble, relaxed bent legs

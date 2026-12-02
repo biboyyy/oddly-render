@@ -8,7 +8,7 @@ import { rng } from '../three/math';
 export type Fx = {
   at: number;
   until: number;
-  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa';
+  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa' | 'letter';
   start?: number;
   rate?: number;
   title?: string;
@@ -644,6 +644,43 @@ export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> 
                       </div>
                     </div>
                   </div>
+                </div>
+              </div>
+            );
+          }
+          case 'letter': {
+            // sw17: handwritten letter on a lined school-notebook page (Caveat). Raw local frames: `times[k]` = line k starts
+            // writing (cps chars/s); lines with no time are already written. `title` = date line, `sign` = signature,
+            // `hold` = no fade-out (consecutive scenes), `tilt` deg, `w` = card width px, `size` = font px.
+            const L: string[] = e.lines ?? [];
+            const tms: number[] = e.times ?? [];
+            const cps = (e as any).cps ?? 20;
+            const enter = Math.min(1, local / 9);
+            const op = ((e as any).hold ? 1 : out) * enter;
+            const fs = e.size ?? 60;
+            const lh = Math.round(fs * 1.32);
+            const w = (e as any).w ?? 900;
+            const shownOf = (k: number) => (tms[k] == null ? L[k].length : Math.max(0, Math.min(L[k].length, Math.floor(((local - tms[k]) / fps) * cps))));
+            const lastT = tms.length ? Math.max(...tms.map((t, k) => t + (L[k]?.length ?? 0) / cps * fps)) : 0;
+            const signOp = (e as any).sign ? Math.min(1, Math.max(0, (local - lastT - 6) / 10)) : 0;
+            return (
+              <div key={i} style={{ position: 'absolute', left: (width - w) / 2, width: w, top: (e.y ?? 0.07) * height, opacity: op,
+                                    transform: `translateY(${(1 - enter) * 36}px) rotate(${(e as any).tilt ?? -1.6}deg)`, transformOrigin: '50% 0%' }}>
+                <div style={{ position: 'relative', background: '#FBF6E8', borderRadius: 10, padding: `${Math.round(fs * 0.55)}px 40px ${Math.round(fs * 0.5)}px 104px`,
+                              boxShadow: '0 22px 40px rgba(0,0,0,0.45), 0 3px 0 rgba(0,0,0,0.08)',
+                              backgroundImage: `linear-gradient(180deg, rgba(255,255,255,0.35), rgba(0,0,0,0.035)), repeating-linear-gradient(transparent 0 ${lh - 3}px, #B9CCE6 ${lh - 3}px ${lh}px)`,
+                              backgroundPosition: `0 0, 0 ${Math.round(fs * 0.55) + 6}px` }}>
+                  <div style={{ position: 'absolute', left: 82, top: 0, bottom: 0, width: 3, background: '#E79A9A' }} />
+                  {[0.16, 0.5, 0.84].map((p, k) => (
+                    <div key={k} style={{ position: 'absolute', left: 26, top: `${p * 100}%`, width: 26, height: 26, marginTop: -13, borderRadius: 13, background: 'rgba(40,30,20,0.55)', boxShadow: 'inset 0 3px 4px rgba(0,0,0,0.5)' }} />
+                  ))}
+                  {e.title && <div style={{ fontFamily: '"Caveat", cursive', fontSize: Math.round(fs * 0.7), lineHeight: `${lh}px`, color: '#5A6B8A', textAlign: 'right', fontWeight: 500 }}>{e.title}</div>}
+                  {L.map((ln, k) => (
+                    <div key={k} style={{ fontFamily: '"Caveat", cursive', fontSize: fs, lineHeight: `${lh}px`, minHeight: lh, color: '#1D3473', fontWeight: 600, whiteSpace: 'pre' }}>
+                      {ln.slice(0, shownOf(k))}
+                    </div>
+                  ))}
+                  {(e as any).sign && <div style={{ fontFamily: '"Caveat", cursive', fontSize: Math.round(fs * 0.9), lineHeight: `${lh}px`, color: '#1D3473', fontWeight: 600, textAlign: 'right', opacity: signOp }}>{(e as any).sign}</div>}
                 </div>
               </div>
             );
