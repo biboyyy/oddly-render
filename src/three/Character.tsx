@@ -36,10 +36,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
     // worn under a hard hat / helmet attachment: only sideburns + a short nape below the hat line (top hair would poke through the dome)
     return (
       <>
-        {[-1, 1].map((sx) => (
-          <Prim key={sx} kind="box" mat={m.hair} pos={[sx * 0.2, -0.04, 0.22]} scale={[0.018, 0.04, 0.045]} outline={0.005} />
-        ))}
-        <Prim kind="sphere" mat={m.hair} pos={[0, 0.12, 0.18]} scale={[0.19, 0.1, 0.09]} outline={0.006} />
+        <Prim kind="sphere" mat={m.hair} pos={[0, 0.13, 0.17]} scale={[0.17, 0.08, 0.08]} outline={0.005} />
       </>
     );
   }
