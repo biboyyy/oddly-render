@@ -195,14 +195,14 @@ function drawOrder(g: CanvasRenderingContext2D, o: any, prog: number, arrived: b
   g.fillStyle = '#fff'; g.font = '900 22px Montserrat, sans-serif'; g.textAlign = 'center'; g.fillText('▸', bx + 1, by + 1);
   // app bar
   g.fillStyle = GREEN; g.fillRect(0, 44, W, 92);
-  g.fillStyle = '#fff'; g.font = '900 40px Montserrat, sans-serif'; g.textAlign = 'left'; g.fillText(o.app ?? 'OJEK', 30, 92);
+  g.fillStyle = '#fff'; g.font = '900 50px Montserrat, sans-serif'; g.textAlign = 'left'; g.fillText(o.app ?? 'OJEK', 30, 92);
   g.font = '600 22px Montserrat, sans-serif'; g.textAlign = 'right'; g.fillText(o.place ?? 'Bandara · Pintu Kedatangan', W - 26, 92);
   // bottom sheet
   const sy = 740; g.fillStyle = '#ffffff'; rr(g, 0, sy, W, H - sy + 40, 34); g.fill();
   g.fillStyle = '#D0D4D2'; rr(g, W / 2 - 40, sy + 14, 80, 8, 4); g.fill();
-  g.textAlign = 'left'; g.fillStyle = '#121614'; g.font = '800 34px Montserrat, sans-serif';
+  g.textAlign = 'left'; g.fillStyle = '#121614'; g.font = '800 42px Montserrat, sans-serif';
   g.fillText(arrived ? 'Driver sudah tiba' : 'Driver menuju lokasimu', 30, sy + 70);
-  g.fillStyle = arrived ? GREEN_DK : '#5d6662'; g.font = '600 26px Montserrat, sans-serif';
+  g.fillStyle = arrived ? GREEN_DK : '#2f8a55'; g.font = '800 36px Montserrat, sans-serif';
   g.fillText(arrived ? 'Temui driver di titik jemput' : `Tiba dalam ${o.eta ?? 5} menit`, 30, sy + 116);
   // driver row (no name/photo: helmet avatar)
   g.fillStyle = '#E8F5EE'; g.beginPath(); g.arc(70, sy + 205, 42, 0, Math.PI * 2); g.fill();
@@ -232,7 +232,7 @@ function drawDriver(g: CanvasRenderingContext2D, o: any, frame: number) {
       g.fillStyle = '#ffffff'; rr(g, 20, y, W - 40, h, 24); g.fill();
       g.fillStyle = '#4d5652'; g.font = '700 38px Montserrat, sans-serif'; g.textAlign = 'left';
       g.fillText(l.text, 46, y + 58);
-      if (l.big && frame >= (l.tBig ?? l.t ?? 0)) { g.globalAlpha = Math.min(1, Math.max(0, (frame - (l.tBig ?? l.t ?? 0)) / 5)); g.fillStyle = '#121614'; g.font = '900 118px Montserrat, sans-serif'; g.fillText(l.big, 40, y + 178); g.globalAlpha = a; }
+      if (l.big && frame >= (l.tBig ?? l.t ?? 0)) { g.globalAlpha = Math.min(1, Math.max(0, (frame - (l.tBig ?? l.t ?? 0)) / 5)); g.fillStyle = '#121614'; g.font = '900 100px Montserrat, sans-serif'; g.fillText(l.big, 40, y + 178); g.globalAlpha = a; }
       if (l.sub) { g.fillStyle = '#8a928f'; g.font = '600 28px Montserrat, sans-serif'; g.fillText(l.sub, 46, y + 262); }
       g.globalAlpha = 1;
     }
@@ -241,11 +241,11 @@ function drawDriver(g: CanvasRenderingContext2D, o: any, frame: number) {
 }
 
 function drawCracks(g: CanvasRenderingContext2D) {
-  const r = rnd(5); const ox = W * 0.78, oy = H * 0.86;
+  const r = rnd(5); const ox = W * 0.12, oy = H * 0.955;
   const paths: [number, number][][] = [];
   for (let i = 0; i < 13; i++) {
-    let x = ox, y = oy; const a0 = Math.PI * (0.85 + r() * 0.9); const pts: [number, number][] = [[x, y]];
-    for (let s = 0; s < 7; s++) { const a = a0 + (r() - 0.5) * 0.7; const L = 40 + r() * 110; x += Math.cos(a) * L; y += Math.sin(a) * L; pts.push([x, y]); }
+    let x = ox, y = oy; const a0 = Math.PI * (1.35 + r() * 0.75); const pts: [number, number][] = [[x, y]];
+    for (let s = 0; s < 7; s++) { const a = a0 + (r() - 0.5) * 0.7; const L = 18 + r() * 46; x += Math.cos(a) * L; y += Math.sin(a) * L; pts.push([x, y]); }
     paths.push(pts);
   }
   // dark hairline + bright edge so the cracks read on white AND green parts of the UI
