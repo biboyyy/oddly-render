@@ -232,7 +232,7 @@ function drawDriver(g: CanvasRenderingContext2D, o: any, frame: number) {
       g.fillStyle = '#ffffff'; rr(g, 20, y, W - 40, h, 24); g.fill();
       g.fillStyle = '#4d5652'; g.font = '700 38px Montserrat, sans-serif'; g.textAlign = 'left';
       g.fillText(l.text, 46, y + 58);
-      if (l.big && frame >= (l.tBig ?? l.t ?? 0)) { g.globalAlpha = Math.min(1, Math.max(0, (frame - (l.tBig ?? l.t ?? 0)) / 5)); g.fillStyle = '#121614'; g.font = '900 100px Montserrat, sans-serif'; g.fillText(l.big, 40, y + 178); g.globalAlpha = a; }
+      if (l.big && frame >= (l.tBig ?? l.t ?? 0)) { g.globalAlpha = Math.min(1, Math.max(0, (frame - (l.tBig ?? l.t ?? 0)) / 5)); g.fillStyle = '#121614'; g.font = '900 92px Montserrat, sans-serif'; g.fillText(l.big, 40, y + 178); g.globalAlpha = a; }
       if (l.sub) { g.fillStyle = '#8a928f'; g.font = '600 28px Montserrat, sans-serif'; g.fillText(l.sub, 46, y + 262); }
       g.globalAlpha = 1;
     }
