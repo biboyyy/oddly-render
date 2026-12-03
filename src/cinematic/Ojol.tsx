@@ -242,12 +242,16 @@ function drawDriver(g: CanvasRenderingContext2D, o: any, frame: number) {
 
 function drawCracks(g: CanvasRenderingContext2D) {
   const r = rnd(5); const ox = W * 0.78, oy = H * 0.86;
-  g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 2.2;
+  const paths: [number, number][][] = [];
   for (let i = 0; i < 13; i++) {
-    let x = ox, y = oy; const a0 = Math.PI * (0.85 + r() * 0.9);
-    g.beginPath(); g.moveTo(x, y);
-    for (let s = 0; s < 7; s++) { const a = a0 + (r() - 0.5) * 0.7; const L = 40 + r() * 110; x += Math.cos(a) * L; y += Math.sin(a) * L; g.lineTo(x, y); }
-    g.stroke();
+    let x = ox, y = oy; const a0 = Math.PI * (0.85 + r() * 0.9); const pts: [number, number][] = [[x, y]];
+    for (let s = 0; s < 7; s++) { const a = a0 + (r() - 0.5) * 0.7; const L = 40 + r() * 110; x += Math.cos(a) * L; y += Math.sin(a) * L; pts.push([x, y]); }
+    paths.push(pts);
+  }
+  // dark hairline + bright edge so the cracks read on white AND green parts of the UI
+  for (const [col, lw, dx] of [['rgba(30,35,40,0.55)', 3.2, 1.2], ['rgba(255,255,255,0.9)', 1.6, 0]] as [string, number, number][]) {
+    g.strokeStyle = col; g.lineWidth = lw;
+    for (const pts of paths) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dx) : g.moveTo(x + dx, y + dx))); g.stroke(); }
   }
   g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1.4;
   for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(ox, oy, 28 + i * 34, Math.PI * 0.9, Math.PI * 1.75); g.stroke(); }
