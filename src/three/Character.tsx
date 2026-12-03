@@ -171,6 +171,21 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
               </>
             )}
             {look.outfit === 'tee' && look.hairStyle !== 'hijab' && <Prim kind="box" color={m.topDark} pos={[0, -0.118, 0.47]} scale={[0.07, 0.006, 0.02]} outline={0.003} />}
+            {(look as any).jacket && (
+              <>
+                {/* sw19: oversized ride-hailing jacket (brand-free): loose shell over the torso + shoulders, short loose hem,
+                    stand collar, zip, reflective bands, pocket flaps; optional folded paper sticking out of the right pocket */}
+                <Prim kind="box" color={(look as any).jacket} pos={[0, 0.004, 0.235]} scale={[0.236, 0.145, 0.292]} args={{ round: 0.13 }} outline={0.008} />
+                <Prim kind="box" color={(look as any).jacket} pos={[0, 0.004, 0.43]} scale={[0.262, 0.148, 0.1]} args={{ round: 0.09 }} outline={0.008} />
+                <Prim kind="box" color={(look as any).jacket} pos={[0, 0.004, -0.035]} scale={[0.242, 0.152, 0.055]} args={{ round: 0.05 }} outline={0.006} />
+                <Prim kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[0, -0.01, 0.525]} scale={[0.14, 0.13, 0.035]} args={{ round: 0.03 }} outline={0.005} />
+                <Prim kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[0, -0.15, 0.22]} scale={[0.011, 0.004, 0.27]} outline={false} />
+                {[0.31, 0.15].map((z) => <Prim key={z} kind="box" color="#C9CFC9" pos={[0, -0.149, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
+                {[0.31, 0.15].map((z) => <Prim key={`b${z}`} kind="box" color="#C9CFC9" pos={[0, 0.157, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
+                {[-1, 1].map((sx) => <Prim key={sx} kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[sx * 0.125, -0.151, 0.06]} scale={[0.06, 0.004, 0.012]} outline={0.003} />)}
+                {(look as any).pocketPaper && <Prim kind="box" color="#F4F0E4" pos={[0.125, -0.153, 0.085]} scale={[0.042, 0.004, 0.036]} rot={[0, 0.25, 0]} outline={0.003} />}
+              </>
+            )}
             {look.hairStyle === 'hijab' && (
               <>
                 {/* khimar: soft cape over the shoulders + rounded front panel to mid-chest + back panel (replaces the old neck cone that poked through the shirt) */}
@@ -262,7 +277,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     </G>
                     <Prim kind="sphere" mat={m.mouth} pos={[0, 0, -0.005]} scale={[(f.round > 0.5 ? 0.026 : 0.04) * open, 0.012 * Math.min(1, open * 4), 0.03 * open]} outline={false} />
                   </group>
-                  {look.mask && <Prim kind="sphere" color="#CFEAF7" pos={[0, -0.06, 0.13]} scale={[0.19, 0.16, 0.1]} outline={0.008} />}
+                  {look.mask && <Prim kind="sphere" color={(look as any).maskColor ?? '#CFEAF7'} pos={[0, -0.06, 0.13]} scale={[0.19, 0.16, 0.1]} outline={0.008} />}
                   {look.mustache && [-1, 1].map((sx) => (
                     <Prim key={`ms${sx}`} kind="sphere" color={look.mustache} pos={[sx * 0.035, faceY(sx * 0.035, 0.15) - 0.012, 0.15]} scale={[0.045, 0.016, 0.017]} rot={[0, sx * 0.3, 0]} outline={0.004} />
                   ))}

@@ -20,6 +20,7 @@ import { Army, Banner, Bucket, Gallop, LightCone } from './Medieval'; // ep019 m
 import { ElectricObject, ELECTRIC_TYPES } from './Electric'; // ep024 birds / power line / current / arc / tanks / kite / icons / glow / contact
 import { AviationObject, AVIATION_TYPES } from './Aviation'; // ep026 jetliner / recorder / bubbles / truck / tower / forge
 import { CargoObject, CARGO_TYPES } from './Cargo'; // ep027 crate / airliner / newspaper / haze
+import { OjolObject, OJOL_TYPES } from './Ojol'; // sw19 matic scooter / ride-hailing phone / resep paper
 import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 
 export type CineObject =
@@ -268,6 +269,7 @@ const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
             if (ELECTRIC_TYPES.includes((o as any).type)) return <ElectricObject key={(o as any).id} o={o} />;
             if (AVIATION_TYPES.includes((o as any).type)) return <AviationObject key={(o as any).id} o={o} />;
             if (CARGO_TYPES.includes((o as any).type)) return <CargoObject key={(o as any).id} o={o} />;
+            if (OJOL_TYPES.includes((o as any).type)) return <OjolObject key={(o as any).id} o={o} />;
             return MEMS_TYPES.includes((o as any).type) ? <MemsObject key={(o as any).id} o={o} /> : null;
         }
       })}

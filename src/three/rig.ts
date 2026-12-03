@@ -17,7 +17,9 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   // SW17: reading glasses frame colour (thick rims + temple arms, Character.tsx)
   specs?: string;
   // SW16: gold chain + pendant worn over the khimar front panel (colour), only on hijab looks
-  necklace?: string };
+  necklace?: string;
+  // SW19: oversized ride-hailing jacket (colour/dark trim), folded paper in the right jacket pocket, cloth-mask colour
+  jacket?: string; jacketDark?: string; pocketPaper?: boolean; maskColor?: string };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -159,6 +161,11 @@ export const LOOKS: Record<string, Look> = {
   bapak_kacamata: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#7A5A3E', topDark: '#5E452E', legs: '#3B3F4A', mustache: '#3A3A3A', specs: '#4A2E1A' },
   bapak_muda: { skin: '#C98E66', hair: '#2E2E30', hairStyle: 'round', outfit: 'tee', top: '#4F6B5A', topDark: '#3B5245', legs: '#3B3F4A', mustache: '#2A2A2A' },
   dimas_smp: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F4F4EF', topDark: '#D6D6CE', legs: '#22305E' },
+  // SW19 (Ojek Terakhir Malam Itu): Bapak in an oversized green ojol jacket (+ cloth mask / prescription in the pocket), at home in sarung
+  bapak_ojol: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#3F7A45', topDark: '#2F5E35', legs: '#3B3F4A', mustache: '#3A3A3A', jacket: '#3F7A45', jacketDark: '#264A2B' },
+  bapak_ojol_mask: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#3F7A45', topDark: '#2F5E35', legs: '#3B3F4A', mustache: '#3A3A3A', jacket: '#3F7A45', jacketDark: '#264A2B', mask: true, maskColor: '#3B4048' },
+  bapak_ojol_resep: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#3F7A45', topDark: '#2F5E35', legs: '#3B3F4A', mustache: '#3A3A3A', jacket: '#3F7A45', jacketDark: '#264A2B', pocketPaper: true },
+  bapak_sarung: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#EDE6D6', topDark: '#C9BFA9', legs: '#4C3B5E', mustache: '#3A3A3A' },
   dimas_bengkel: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#6F757D', topDark: '#545A61', legs: '#22305E' },
   istri_reg: { skin: '#EFC5A0', hair: '#5A3B26', hairStyle: 'bob', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2F3A' },
 };
