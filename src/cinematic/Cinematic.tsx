@@ -20,6 +20,7 @@ import { Army, Banner, Bucket, Gallop, LightCone } from './Medieval'; // ep019 m
 import { ElectricObject, ELECTRIC_TYPES } from './Electric'; // ep024 birds / power line / current / arc / tanks / kite / icons / glow / contact
 import { AviationObject, AVIATION_TYPES } from './Aviation'; // ep026 jetliner / recorder / bubbles / truck / tower / forge
 import { CargoObject, CARGO_TYPES } from './Cargo'; // ep027 crate / airliner / newspaper / haze
+import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 
 export type CineObject =
   | ({ type: 'glb' } & GLBSpec)
@@ -52,6 +53,11 @@ export type CinematicSpec = {
   objects: CineObject[];
   camera: { fov?: number; keys: Key[]; shake?: number; near?: number; far?: number };
   // ep024: grade = preset name (dusk | night | danger | calm_gold | clean | field) or {shadow, highlight, amount, sat}
+  // sw19 opt-ins (absent = legacy behaviour): motion 'gsap' gives every key without an explicit `ease`
+  // the GSAP ease `motionEase` (default 'power2.inOut'); keys may always carry GSAP ease strings.
+  motion?: 'gsap';
+  motionEase?: string;
+  look?: 'film' | (FilmLook & { type?: 'film' });
   post?: { bloom?: number; threshold?: number; vignette?: number; noise?: number; dof?: { focus: number; range?: number; bokeh?: number }; contrast?: number; brightness?: number; grade?: string | { shadow?: string; highlight?: string; amount?: number; sat?: number } };
 };
 
@@ -204,9 +210,11 @@ const Renderer: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
 
 const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
   const p = spec.post ?? {};
+  const film = filmOf(spec.look);
   return (
     <>
       <Renderer spec={spec} />
+      {film && <FilmPass film={film} camKeys={spec.camera.keys} exposure={spec.exposure ?? 1} />}
       <color attach="background" args={[spec.background ?? '#000000']} />
       {spec.fog && (spec.fog.density ? <fogExp2 attach="fog" args={[spec.fog.color, spec.fog.density]} /> : <fog attach="fog" args={[spec.fog.color, spec.fog.near ?? 10, spec.fog.far ?? 120]} />)}
       {spec.env?.hdri && <Environment files={staticFile(spec.env.hdri)} background={spec.env.background ?? false} environmentIntensity={spec.env.intensity ?? 1} backgroundIntensity={spec.env.intensity ?? 1} environmentRotation={[0, (spec.env.rotation ?? 0) * DEG, 0]} backgroundRotation={[0, (spec.env.rotation ?? 0) * DEG, 0]} backgroundBlurriness={spec.env.blur ?? 0} />}
@@ -306,13 +314,32 @@ const CssPost: React.FC<{ p: NonNullable<CinematicSpec['post']> }> = ({ p }) => 
   );
 };
 
-export const Cinematic: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
+// sw19: motion 'gsap' -> default GSAP ease on every keyframe track that has no explicit ease (deep walk of `keys` arrays)
+const withMotionEase = (spec: CinematicSpec): CinematicSpec => {
+  if (spec.motion !== 'gsap') return spec;
+  const ease = spec.motionEase ?? 'power2.inOut';
+  const walk = (v: any): any => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (!v || typeof v !== 'object') return v;
+    const o: any = {};
+    for (const [k, x] of Object.entries(v)) {
+      o[k] = k === 'keys' && Array.isArray(x) ? x.map((kk: any) => (kk && typeof kk === 'object' && typeof kk.at === 'number' && kk.ease === undefined ? { ...walk(kk), ease } : walk(kk))) : walk(x);
+    }
+    return o;
+  };
+  return walk(spec);
+};
+
+export const Cinematic: React.FC<{ spec: CinematicSpec }> = ({ spec: rawSpec }) => {
+  const spec = useMemo(() => withMotionEase(rawSpec), [rawSpec]);
   const { width, height } = useVideoConfig();
   const p = spec.post ?? {};
   const frame = useCurrentFrame();
-  const gr = gradeOf(p.grade);
+  const film = filmOf(spec.look);
+  const gr = film ? null : gradeOf(p.grade);
   const blur = sample<number>(spec.camera.keys, 'blur', frame, 0); // ep024: whip-pan motion blur (px)
-  const filter = `contrast(${1 + (p.contrast ?? 0.06)}) brightness(${1 + (p.brightness ?? 0)})${gr ? ` saturate(${gr.sat})` : ''}${blur > 0.05 ? ` blur(${blur.toFixed(2)}px)` : ''}`;
+  const filter = film ? (blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none') // film look grades/contrasts in its own shader pass
+    : `contrast(${1 + (p.contrast ?? 0.06)}) brightness(${1 + (p.brightness ?? 0)})${gr ? ` saturate(${gr.sat})` : ''}${blur > 0.05 ? ` blur(${blur.toFixed(2)}px)` : ''}`;
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
     <div style={{ position: 'absolute', inset: 0, filter }}>
@@ -321,7 +348,7 @@ export const Cinematic: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
       <SceneContent spec={spec} />
     </ThreeCanvas>
     </div>
-    <CssPost p={p} />
+    {!film && <CssPost p={p} />}
     </div>
   );
 };
