@@ -183,7 +183,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {[0.31, 0.15].map((z) => <Prim key={z} kind="box" color="#C9CFC9" pos={[0, -0.149, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
                 {[0.31, 0.15].map((z) => <Prim key={`b${z}`} kind="box" color="#C9CFC9" pos={[0, 0.157, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
                 {[-1, 1].map((sx) => <Prim key={sx} kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[sx * 0.125, -0.151, 0.06]} scale={[0.06, 0.004, 0.012]} outline={0.003} />)}
-                {(look as any).pocketPaper && <Prim kind="box" color="#F4F0E4" pos={[0.125, -0.153, 0.085]} scale={[0.042, 0.004, 0.036]} rot={[0, 0.25, 0]} outline={0.003} />}
+                {(look as any).pocketPaper && <Prim kind="box" color="#FAF7EE" pos={[0.12, -0.156, 0.1]} scale={[0.05, 0.005, 0.07]} rot={[0, 0.3, 0]} outline={0.004} />}
               </>
             )}
             {look.hairStyle === 'hijab' && (

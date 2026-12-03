@@ -216,26 +216,27 @@ function drawOrder(g: CanvasRenderingContext2D, o: any, prog: number, arrived: b
 
 function drawDriver(g: CanvasRenderingContext2D, o: any, frame: number) {
   g.fillStyle = '#F3F5F4'; g.fillRect(0, 44, W, H);
-  g.fillStyle = GREEN; g.fillRect(0, 44, W, 150);
-  g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '900 38px Montserrat, sans-serif'; g.fillText(o.app ?? 'OJEK', 30, 96);
-  g.font = '600 22px Montserrat, sans-serif'; g.fillText('Aplikasi Mitra', 30, 140);
+  g.fillStyle = GREEN; g.fillRect(0, 44, W, 170);
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '900 48px Montserrat, sans-serif'; g.fillText(o.app ?? 'OJEK', 30, 104);
+  g.font = '600 26px Montserrat, sans-serif'; g.fillText('Aplikasi Mitra', 30, 160);
   // online toggle
-  g.fillStyle = '#ffffff'; rr(g, W - 190, 76, 160, 56, 28); g.fill();
-  g.fillStyle = GREEN; g.beginPath(); g.arc(W - 58, 104, 20, 0, Math.PI * 2); g.fill();
-  g.fillStyle = GREEN_DK; g.font = '800 22px Montserrat, sans-serif'; g.fillText('ONLINE', W - 176, 105);
-  let y = 230;
+  g.fillStyle = '#ffffff'; rr(g, W - 200, 84, 172, 60, 30); g.fill();
+  g.fillStyle = GREEN; g.beginPath(); g.arc(W - 60, 114, 22, 0, Math.PI * 2); g.fill();
+  g.fillStyle = GREEN_DK; g.font = '800 24px Montserrat, sans-serif'; g.fillText('ONLINE', W - 186, 115);
+  let y = 250;
   for (const l of o.lines ?? []) {
-    const shown = frame >= (l.t ?? 0);
+    const h = l.big ? 300 : 140;
     const a = Math.min(1, Math.max(0, (frame - (l.t ?? 0)) / 6));
-    if (!shown) { y += l.big ? 250 : 130; continue; }
-    g.globalAlpha = a;
-    g.fillStyle = '#ffffff'; rr(g, 24, y, W - 48, l.big ? 226 : 108, 22); g.fill();
-    g.fillStyle = '#5d6662'; g.font = `600 ${l.big ? 30 : 28}px Montserrat, sans-serif`; g.textAlign = 'left';
-    g.fillText(l.text, 50, y + (l.big ? 52 : 54));
-    if (l.big) { g.fillStyle = '#121614'; g.font = '900 84px Montserrat, sans-serif'; g.fillText(l.big, 50, y + 148); }
-    if (l.sub) { g.fillStyle = '#8a928f'; g.font = '600 22px Montserrat, sans-serif'; g.fillText(l.sub, 50, y + (l.big ? 202 : 88)); }
-    g.globalAlpha = 1;
-    y += (l.big ? 226 : 108) + 24;
+    if (frame >= (l.t ?? 0)) {
+      g.globalAlpha = a;
+      g.fillStyle = '#ffffff'; rr(g, 20, y, W - 40, h, 24); g.fill();
+      g.fillStyle = '#4d5652'; g.font = '700 38px Montserrat, sans-serif'; g.textAlign = 'left';
+      g.fillText(l.text, 46, y + 58);
+      if (l.big && frame >= (l.tBig ?? l.t ?? 0)) { g.globalAlpha = Math.min(1, Math.max(0, (frame - (l.tBig ?? l.t ?? 0)) / 5)); g.fillStyle = '#121614'; g.font = '900 118px Montserrat, sans-serif'; g.fillText(l.big, 40, y + 178); g.globalAlpha = a; }
+      if (l.sub) { g.fillStyle = '#8a928f'; g.font = '600 28px Montserrat, sans-serif'; g.fillText(l.sub, 46, y + 262); }
+      g.globalAlpha = 1;
+    }
+    y += h + 28;
   }
 }
 
@@ -256,7 +257,7 @@ function drawCracks(g: CanvasRenderingContext2D) {
 const useAppTexture = (o: any, frame: number) => {
   const prog = sample<number>(o.keys, 'prog', frame, 0);
   const arrived = o.arrived != null && frame >= o.arrived;
-  const visKey = o.mode === 'driver' ? (o.lines ?? []).map((l: any) => Math.min(6, Math.max(-1, frame - (l.t ?? 0)))).join(',') : `${Math.round(prog * 200)}|${arrived}`;
+  const visKey = o.mode === 'driver' ? (o.lines ?? []).map((l: any) => Math.min(6, Math.max(-1, frame - (l.t ?? 0))) + ':' + Math.min(6, Math.max(-1, frame - (l.tBig ?? l.t ?? 0)))).join(',') : `${Math.round(prog * 200)}|${arrived}`;
   const canvas = useMemo(() => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, []);
   const tex = useMemo(() => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, [canvas]);
   useMemo(() => {
