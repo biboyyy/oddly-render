@@ -14,6 +14,8 @@ import { useCurrentFrame } from 'remotion';
 import { Key, sample } from './tracks';
 
 export type FilmLook = {
+  bokeh?: number;      // extra weight of bright samples in the DOF gather (pops bokeh discs on practical lights)
+  halation?: number;   // 0..1 warm/red tint of the bloom (film halation)
   aperture?: number;   // max CoC radius as a fraction of frame height for objects far from focus (0 = no DOF)
   dofScale?: number;   // CoC = aperture * clamp(|d - focus| / d * dofScale, 0, 1)
   bloom?: number;      // bloom strength
@@ -31,9 +33,9 @@ export type FilmLook = {
 };
 
 export const FILM_DEFAULT: Required<FilmLook> = {
-  aperture: 0.0085, dofScale: 1.6, bloom: 0.45, threshold: 1.5, knee: 0.5,
-  warm: '#ffb56b', teal: '#1f6f7a', grade: 0.45, contrast: 0.22, saturation: 1.14, lift: 0.006,
-  vignette: 0.42, grain: 0.035, exposure: 1.0,
+  aperture: 0.016, dofScale: 2.6, bloom: 1.0, threshold: 1.35, knee: 0.6, bokeh: 2.2, halation: 0.55,
+  warm: '#ffb56b', teal: '#1f6f7a', grade: 0.8, contrast: 0.3, saturation: 1.12, lift: 0.006,
+  vignette: 0.58, grain: 0.045, exposure: 1.0,
 };
 
 export const filmOf = (look: any): Required<FilmLook> | null => {
@@ -71,7 +73,7 @@ const COMPOSITE = `
 #include <packing>
 uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tBloom;
 uniform float cNear; uniform float cFar; uniform float focus; uniform float aperture; uniform float dofScale;
-uniform vec2 res; uniform float bloom; uniform float exposure;
+uniform vec2 res; uniform float bloom; uniform float exposure; uniform float bokeh; uniform float halation;
 uniform vec3 warm; uniform vec3 teal; uniform float grade; uniform float contrast; uniform float saturation; uniform float lift;
 uniform float vignette; uniform float grain; uniform float seed; uniform float srgbInput;
 varying vec2 vUv;
@@ -95,7 +97,7 @@ void main(){
   vec3 col = texture2D(tColor, vUv).rgb;
   if (cc > 0.75) {
     vec3 acc = col; float ws = 1.0;
-    const int N = 28;
+    const int N = 40;
     for (int i = 0; i < N; i++) {
       float fi = float(i) + 0.5;
       float r = sqrt(fi / float(N)) * cc;
@@ -105,11 +107,14 @@ void main(){
       float sc = cocPx(sd);
       // behind the centre: always (the centre's own blur covers it); in front: only if that sample is itself blurred enough to reach us
       float w = sd >= cd - 0.05 ? 1.0 : smoothstep(r - 1.0, r + 1.0, sc);
-      acc += texture2D(tColor, suv).rgb * w; ws += w;
+      vec3 sc3 = texture2D(tColor, suv).rgb;
+      w *= 1.0 + bokeh * max(0.0, dot(sc3, vec3(0.2126, 0.7152, 0.0722)) - 0.9);
+      acc += sc3 * w; ws += w;
     }
     col = acc / ws;
   }
-  col += texture2D(tBloom, vUv).rgb * bloom;
+  vec3 bl = texture2D(tBloom, vUv).rgb;
+  col += bl * bloom * mix(vec3(1.0), vec3(1.25, 0.72, 0.45), halation);
   vec3 c = srgbInput > 0.5 ? col : col; // (8-bit sRGB targets are decoded by the sampler, so both paths are linear here)
   c = toSRGB(aces(c));
   // warm highlights / teal shadows split tone (display space), luminance-preserving-ish
@@ -150,7 +155,7 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
     const comp = mk(COMPOSITE, {
       tColor: { value: null }, tDepth: { value: null }, tBloom: { value: null }, cNear: { value: 0.05 }, cFar: { value: 5000 },
       focus: { value: 5 }, aperture: { value: 0 }, dofScale: { value: 1 }, res: { value: new THREE.Vector2(1, 1) }, bloom: { value: 0 },
-      exposure: { value: 1 }, warm: { value: new THREE.Color() }, teal: { value: new THREE.Color() }, grade: { value: 0 }, contrast: { value: 0 },
+      exposure: { value: 1 }, bokeh: { value: 0 }, halation: { value: 0 }, warm: { value: new THREE.Color() }, teal: { value: new THREE.Color() }, grade: { value: 0 }, contrast: { value: 0 },
       saturation: { value: 1 }, lift: { value: 0 }, vignette: { value: 0 }, grain: { value: 0 }, seed: { value: 0 }, srgbInput: { value: 0 },
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), comp);
@@ -190,7 +195,7 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
     bright.uniforms.texel.value.set(1 / w, 1 / h);
     gl.setRenderTarget(T.a); gl.render(quad.scene, quad.cam);
     mesh.material = blur;
-    for (const r of [1, 2.2]) {
+    for (const r of [1, 2.2, 4.0]) {
       blur.uniforms.tSrc.value = T.a.texture; blur.uniforms.dir.value.set(r / T.a.width, 0);
       gl.setRenderTarget(T.b); gl.render(quad.scene, quad.cam);
       blur.uniforms.tSrc.value = T.b.texture; blur.uniforms.dir.value.set(0, r / T.a.height);
@@ -207,7 +212,7 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
     u.cNear.value = cam.near; u.cFar.value = cam.far; u.focus.value = fd;
     u.aperture.value = sample<number>(camKeys, 'aperture', frame, film.aperture);
     u.dofScale.value = film.dofScale; u.res.value.set(w, h);
-    u.bloom.value = film.bloom; u.exposure.value = exposure * film.exposure;
+    u.bloom.value = film.bloom; u.bokeh.value = film.bokeh; u.halation.value = film.halation; u.exposure.value = exposure * film.exposure;
     u.warm.value.set(film.warm); u.teal.value.set(film.teal);
     u.grade.value = film.grade; u.contrast.value = film.contrast; u.saturation.value = film.saturation; u.lift.value = film.lift;
     u.vignette.value = film.vignette; u.grain.value = film.grain; u.seed.value = frame % 997; u.srgbInput.value = T.half ? 0 : 1;
