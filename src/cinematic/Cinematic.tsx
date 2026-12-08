@@ -54,10 +54,6 @@ export type CinematicSpec = {
   objects: CineObject[];
   camera: { fov?: number; keys: Key[]; shake?: number; near?: number; far?: number };
   // ep024: grade = preset name (dusk | night | danger | calm_gold | clean | field) or {shadow, highlight, amount, sat}
-  // sw19 opt-ins (absent = legacy behaviour): motion 'gsap' gives every key without an explicit `ease`
-  // the GSAP ease `motionEase` (default 'power2.inOut'); keys may always carry GSAP ease strings.
-  motion?: 'gsap';
-  motionEase?: string;
   look?: 'film' | (FilmLook & { type?: 'film' });
   post?: { bloom?: number; threshold?: number; vignette?: number; noise?: number; dof?: { focus: number; range?: number; bokeh?: number }; contrast?: number; brightness?: number; grade?: string | { shadow?: string; highlight?: string; amount?: number; sat?: number } };
 };
@@ -82,6 +78,26 @@ const CameraRig: React.FC<{ cam: CinematicSpec['camera'] }> = ({ cam }) => {
   camera.lookAt(look[0] + sh * 0.5 * noise1(t * 0.8, 4) + jx * 0.6, look[1] + sh * 0.5 * noise1(t * 0.6, 5) + jy * 0.6, look[2]);
   camera.rotateZ(roll * DEG);
   return null;
+};
+
+// sw20: textured photo plane (`texture` in public/, `size` [w,h] m, keyed pos/rot(deg)/scale/visible; `glow` = emissive
+// share of the photo so it stays readable in dim rooms; `rough` roughness)
+const Picture: React.FC<{ o: { id: string; texture: string; size: number[]; keys?: Key[]; glow?: number; rough?: number } }> = ({ o }) => {
+  const frame = useCurrentFrame();
+  const map = useTexture(staticFile(o.texture));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const pos = sample<number[]>(o.keys, 'pos', frame, [0, 0, 0]);
+  const rot = sample<number[]>(o.keys, 'rot', frame, [0, 0, 0]);
+  const sc = sample<number>(o.keys, 'scale', frame, 1);
+  const vis = sample<number>(o.keys, 'visible', frame, 1);
+  if (sc < 1e-3 || vis < 0.5) return null;
+  return (
+    <mesh position={pos as any} rotation={[rot[0] * DEG, rot[1] * DEG, rot[2] * DEG]} scale={sc} receiveShadow>
+      <planeGeometry args={o.size as any} />
+      <meshStandardMaterial map={map} emissiveMap={map} emissive={'#ffffff'} emissiveIntensity={o.glow ?? 0.35} roughness={o.rough ?? 0.6} side={THREE.DoubleSide} />
+    </mesh>
+  );
 };
 
 const Planet: React.FC<{ o: Extract<CineObject, { type: 'planet' }> }> = ({ o }) => {
@@ -238,6 +254,7 @@ const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
           case 'smoke': return <Smoke key={o.id} o={o} />;
           case 'debris': return <Debris key={o.id} o={o} />;
           case 'sign': return <Sign key={o.id} o={o} />;
+          case 'picture' as any: return <Picture key={(o as any).id} o={o as any} />;
           case 'bridge': return <Bridge key={o.id} o={o as any} />;
           case 'terrain': return <Terrain key={o.id} o={o as any} />;
           case 'wind': return <Wind key={o.id} o={o as any} />;
@@ -316,24 +333,8 @@ const CssPost: React.FC<{ p: NonNullable<CinematicSpec['post']> }> = ({ p }) => 
   );
 };
 
-// sw19: motion 'gsap' -> default GSAP ease on every keyframe track that has no explicit ease (deep walk of `keys` arrays)
-const withMotionEase = (spec: CinematicSpec): CinematicSpec => {
-  if (spec.motion !== 'gsap') return spec;
-  const ease = spec.motionEase ?? 'power2.inOut';
-  const walk = (v: any): any => {
-    if (Array.isArray(v)) return v.map(walk);
-    if (!v || typeof v !== 'object') return v;
-    const o: any = {};
-    for (const [k, x] of Object.entries(v)) {
-      o[k] = k === 'keys' && Array.isArray(x) ? x.map((kk: any) => (kk && typeof kk === 'object' && typeof kk.at === 'number' && kk.ease === undefined ? { ...walk(kk), ease } : walk(kk))) : walk(x);
-    }
-    return o;
-  };
-  return walk(spec);
-};
-
 export const Cinematic: React.FC<{ spec: CinematicSpec }> = ({ spec: rawSpec }) => {
-  const spec = useMemo(() => withMotionEase(rawSpec), [rawSpec]);
+  const spec = rawSpec;
   const { width, height } = useVideoConfig();
   const p = spec.post ?? {};
   const frame = useCurrentFrame();

@@ -1,27 +1,9 @@
 // Keyframe tracks for cinematic scenes. Keys are already resolved to
 // scene-local frames by the pipeline (storyboard cues like "w:word" -> frame).
-import { gsap } from 'gsap';
-
 export type Key = { at: number; ease?: 'linear' | 'inOut' | 'in' | 'out' | 'back' | 'smooth' | 'expoOut' | string } & Record<string, any>;
 
-// sw19: GSAP ease strings ("power2.inOut", "sine.inOut", "expo.out", "back.out(1.2)", "none", "steps(4)" ...).
-// Only gsap.parseEase is used: a pure t -> value function, no tweens/ticker/requestAnimationFrame, so it is
-// deterministic per frame under Remotion. The legacy names above are matched FIRST, so old episodes are unchanged.
-const LEGACY = new Set(['linear', 'in', 'out', 'inOut', 'back', 'smooth', 'expoOut']);
-const GSAP_RE = /[.(]|^(none|power[0-4]|sine|expo|circ|elastic|bounce|steps|linear\.)/;
-const gsapCache = new Map<string, ((t: number) => number) | null>();
-export const isGsapEase = (e: unknown): e is string => typeof e === 'string' && !LEGACY.has(e) && GSAP_RE.test(e);
-export function gsapEase(e: string): ((t: number) => number) | null {
-  if (!gsapCache.has(e)) {
-    let f: any = null;
-    try { f = gsap.parseEase(e); } catch { f = null; }
-    gsapCache.set(e, typeof f === 'function' ? f : null);
-  }
-  return gsapCache.get(e)!;
-}
-
+// GSAP is BANNED in ODDLY (user rule, Dec 2026): legacy ease names only; unknown names fall back to cubic inOut.
 const easeFn = (e: Key['ease'], t: number) => {
-  if (isGsapEase(e)) { const g = gsapEase(e); if (g) return g(Math.min(1, Math.max(0, t))); }
   switch (e) {
     case 'linear': return t;
     case 'in': return t * t * t;

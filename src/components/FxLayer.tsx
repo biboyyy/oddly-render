@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { COLORS, FONT } from '../theme';
 import { AnchorTrack } from '../types';
 import { clamp, pop } from '../utils/anim';
@@ -8,7 +8,7 @@ import { rng } from '../three/math';
 export type Fx = {
   at: number;
   until: number;
-  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa' | 'letter';
+  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa' | 'letter' | 'product';
   start?: number;
   rate?: number;
   title?: string;
@@ -681,6 +681,33 @@ export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> 
                     </div>
                   ))}
                   {(e as any).sign && <div style={{ fontFamily: '"Caveat", cursive', fontSize: Math.round(fs * 0.9), lineHeight: `${lh}px`, color: '#1D3473', fontWeight: 600, textAlign: 'right', opacity: signOp }}>{(e as any).sign}</div>}
+                </div>
+              </div>
+            );
+          }
+          case 'product': {
+            // sw20: affiliate product card — rounded white card with the real product photo (`src` in public/),
+            // caption `text` + small `sub` line with a yellow-basket icon; springs in, soft fade out. y = top (0..1).
+            const enter = interpolate(local, [0, 12], [0, 1], clamp);
+            const sp = 1 - Math.pow(1 - enter, 3);
+            const bounce = 1 + 0.04 * Math.sin(Math.min(1, local / 16) * Math.PI);
+            const w = (e as any).w ?? 720;
+            return (
+              <div key={i} style={{ position: 'absolute', left: (width - w) / 2, width: w, top: (e.y ?? 0.1) * height, opacity: out * sp,
+                                    transform: `translateY(${(1 - sp) * 60}px) scale(${(0.9 + 0.1 * sp) * bounce})`, transformOrigin: '50% 0%', fontFamily: FONT }}>
+                <div style={{ background: '#FFFFFF', borderRadius: 44, padding: 28, boxShadow: '0 26px 60px rgba(0,0,0,0.45), 0 4px 0 rgba(0,0,0,0.06)' }}>
+                  <div style={{ borderRadius: 28, overflow: 'hidden', background: '#F2EEE8', aspectRatio: '1 / 1' }}>
+                    <Img src={staticFile((e as any).src)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  </div>
+                  <div style={{ color: '#1B1E2B', fontWeight: 800, fontSize: 40, lineHeight: 1.22, marginTop: 24, textAlign: 'center' }}>{e.text}</div>
+                  {e.sub && (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 14 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#FFC928', borderRadius: 999, padding: '8px 22px 8px 16px' }}>
+                        <svg viewBox="0 0 24 24" width={34} height={34}><path d="M3 4h2.2l2.3 10.2a1.6 1.6 0 0 0 1.6 1.3h7.7a1.6 1.6 0 0 0 1.6-1.2L20.6 8H6.4" fill="none" stroke="#1B1E2B" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" /><circle cx="9.5" cy="19.5" r="1.6" fill="#1B1E2B" /><circle cx="16.5" cy="19.5" r="1.6" fill="#1B1E2B" /></svg>
+                        <span style={{ color: '#1B1E2B', fontWeight: 800, fontSize: 30 }}>{e.sub}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             );
