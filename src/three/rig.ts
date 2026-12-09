@@ -100,6 +100,9 @@ export const LOOKS: Record<string, Look> = {
   dimas_batik: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#3E5C8A', topDark: '#2A4266', legs: '#2B2F3A' },
   ibu_daster: { skin: '#E3AE86', hair: '#B98A5E', hairStyle: 'hijab', outfit: 'tee', top: '#7E9C7A', topDark: '#5E7A5B', legs: '#4E5A4C' },
   ibu_rs: { skin: '#E3AE86', hair: '#8C4A5E', hairStyle: 'hijab', outfit: 'tee', top: '#7E9C7A', topDark: '#5E7A5B', legs: '#4E5A4C' },
+  // sw21: deep maroon khimar that still reads maroon (not coral) under the warm kitchen light; second outfit (cream) for the flashback years
+  ibu_marun: { skin: '#E3AE86', hair: '#561530', hairStyle: 'hijab', outfit: 'tee', top: '#7E9C7A', topDark: '#5E7A5B', legs: '#4E5A4C' },
+  ibu_marun2: { skin: '#E3AE86', hair: '#561530', hairStyle: 'hijab', outfit: 'tee', top: '#EFE2C6', topDark: '#CDBE9E', legs: '#4E5A4C' },
   bapak_koko: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#EDE6D6', topDark: '#C9BFA9', legs: '#3B3F4A', mustache: '#3A3A3A' },
   rina: { skin: '#EFC09A', hair: '#2A1A12', hairStyle: 'bob', outfit: 'tee', top: '#B8243C', topDark: '#8E1A2D', legs: '#2B1E26', glasses: false },
   om_hadi: { skin: '#D6A07A', hair: '#2A2A2A', hairStyle: 'round', outfit: 'tee', top: '#8A6A2E', topDark: '#6B5021', legs: '#2B2F3A', mustache: '#2A2A2A' },
@@ -746,7 +749,7 @@ export class ActorAnim {
     const local = fk(this.poseAt(f));
     const map: Record<string, [string, V3]> = {
       head: ['headC', [0, 0, 0]], brain: ['headC', [0, 0.01, 0.025]], chest: ['chest', [0, 0, 0]], hips: ['hips', [0, 0, 0]],
-      root: ['root', [0, 0, 0]], handR: ['handR', [0, 0, 0]], handL: ['handL', [0, 0, 0]],
+      root: ['root', [0, 0, 0]], handR: ['handR', [0, 0, 0]], handL: ['handL', [0, 0, 0]], elR: ['elR', [0, 0, 0]], elL: ['elL', [0, 0, 0]],
     };
     const [node, off] = map[part] ?? ['headC', [0, 0, 0]];
     return new THREE.Vector3(...off).applyMatrix4(worldOf(local, node));
