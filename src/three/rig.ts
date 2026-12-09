@@ -189,6 +189,7 @@ export const LOOKS: Record<string, Look> = {
   // ST04 (Sarung Lebaran yang Selalu Kekecilan): Fajar (22), Fajar as a child (cast scale ~0.7), young Bapak (dark hair), Fajar in the too-short checked sarung (bare legs)
   fajar: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#4F7F8C', topDark: '#3A6371', legs: '#3B4660' },
   fajar_sarung: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#4F7F8C', topDark: '#3A6371', legs: '#E9B48C', sarungShort: '#8A5A2B', sarungDark: '#3A2410', sarungLight: '#D9C08A', sarungLen: 0.40 },
+  tia_kecil: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'bob', outfit: 'tee', top: '#E86A8A', topDark: '#C24F6C', legs: '#3F5E92' }, // st05 Tia (9)
   fajar_kecil: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#E5B73B', topDark: '#BD9328', legs: '#2E4A7A' },
   bapak_muda: { skin: '#C98E66', hair: '#26262A', hairStyle: 'round', outfit: 'tee', top: '#7A8F6A', topDark: '#5F7350', legs: '#3B3F4A', mustache: '#1E1E20' },
   dimas_bengkel: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#6F757D', topDark: '#545A61', legs: '#22305E' },
