@@ -208,11 +208,11 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 <Prim kind="box" color={m.topDark} pos={[0, -0.121, 0.36]} scale={[0.014, 0.005, 0.11]} outline={false} />
               </>
             )}
-            {look.sari && (
-              /* EP022 sari pallu: diagonal drape across the chest from the right hip over the left shoulder */
+            {(look.sari || (look as any).sash) && (
+              /* EP022 sari pallu: diagonal drape across the chest from the right hip over the left shoulder (st02: same drape = graduation sash `sash`) */
               <>
-                <Prim kind="box" color={look.sari} pos={[0.02, -0.124, 0.26]} scale={[0.075, 0.012, 0.31]} rot={[0, -0.55, 0]} outline={0.005} />
-                <Prim kind="box" color={look.sari} pos={[0.12, 0.03, 0.4]} scale={[0.07, 0.13, 0.05]} rot={[0, -0.3, 0]} outline={0.005} />
+                <Prim kind="box" color={look.sari ?? (look as any).sash} pos={[0.02, -0.124, 0.26]} scale={[0.075, 0.012, 0.31]} rot={[0, -0.55, 0]} outline={0.005} />
+                <Prim kind="box" color={look.sari ?? (look as any).sash} pos={[0.12, 0.03, 0.4]} scale={[0.07, 0.13, 0.05]} rot={[0, -0.3, 0]} outline={0.005} />
               </>
             )}
             {look.patch && (
