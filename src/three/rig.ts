@@ -163,7 +163,7 @@ export const LOOKS: Record<string, Look> = {
   sari_toga: { skin: '#F0C49E', hair: '#2A1A12', hairStyle: 'bob', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230', sash: '#E0B848' },
   // st03 (Megengan): Bu Tinah (62) dusty-green khimar + beige daster, Bu Yati (50) dusty-blue khimar + mustard top
   bu_tinah: { skin: '#D9A47E', hair: '#7F9B86', hairStyle: 'hijab', outfit: 'tee', top: '#E4D2AE', topDark: '#C4B088', legs: '#6B4F3A' },
-  bu_yati: { skin: '#DDAA84', hair: '#6F93B8', hairStyle: 'hijab', outfit: 'tee', top: '#D9A23A', topDark: '#B5822A', legs: '#4A3A34' },
+  bu_yati: { skin: '#DDAA84', hair: '#5B86C4', hairStyle: 'hijab', outfit: 'tee', top: '#D9A23A', topDark: '#B5822A', legs: '#4A3A34' },
   bu_wati: { skin: '#D2A07C', hair: '#7A2E3A', hairStyle: 'hijab', outfit: 'tee', top: '#5E8C6A', topDark: '#466C51', legs: '#4A3A30' },
   wis_m1: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
   wis_m2: { skin: '#C98E66', hair: '#2A1C14', hairStyle: 'round', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
