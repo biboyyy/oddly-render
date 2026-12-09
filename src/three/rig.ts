@@ -159,7 +159,7 @@ export const LOOKS: Record<string, Look> = {
   bu_wati: { skin: '#D2A07C', hair: '#7A2E3A', hairStyle: 'hijab', outfit: 'tee', top: '#5E8C6A', topDark: '#466C51', legs: '#4A3A30' },
   wis_m1: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
   wis_m2: { skin: '#C98E66', hair: '#2A1C14', hairStyle: 'round', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
-  wis_f1: { skin: '#EDBC96', hair: '#2F4E8A', hairStyle: 'hijab', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
+  wis_f1: { skin: '#EDBC96', hair: '#D8C4A4', hairStyle: 'hijab', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
   wis_f2: { skin: '#F2CBA6', hair: '#3A2418', hairStyle: 'bob', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
   dina: { skin: '#EDBB94', hair: '#3A2418', hairStyle: 'bob', outfit: 'tee', top: '#2F6FE0', topDark: '#1F52B3', legs: '#E9EEF6' }, // dp01 Deeportal reel
   // st01 'Chat Terakhir Bapak': Ilham (20, campus maroon tee / dark mourning shirt at home), Pak Darto (55, tukang ojek,
