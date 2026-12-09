@@ -386,6 +386,26 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
             </N>
           </N>
         ))}
+        {(look as any).sarungShort && (() => {
+          /* ST04 short checked sarung: wrapped cylinder from the waist to (0.78 - len) above the floor, with check lines (rings + vertical bars) and a lighter waistband */
+          const len: number = (look as any).sarungLen ?? 0.36, top = 0.07, zc = top - len / 2;
+          const dark: string = (look as any).sarungDark ?? '#3A2410', light: string = (look as any).sarungLight ?? '#D9C08A';
+          const rx = 0.205, ry = 0.165;
+          const bars = Array.from({ length: 14 }, (_, k) => (k / 14) * Math.PI * 2);
+          const rings = [0.0, 0.34, 0.68, 1.0].map((u) => top - 0.07 - u * (len - 0.09));
+          return (
+            <>
+              <Prim kind="cyl" color={(look as any).sarungShort} pos={[0, 0, zc]} scale={[rx, ry, len]} args={{ r2: 0.93, seg: 32 }} />
+              <Prim kind="cyl" color={light} pos={[0, 0, top - 0.025]} scale={[rx * 0.935, ry * 0.935, 0.05]} args={{ r2: 1, seg: 32 }} outline={false} />
+              {rings.map((z, k) => (
+                <Prim key={'r' + k} kind="cyl" color={dark} pos={[0, 0, z]} scale={[rx * 1.012 * (1 - (top - z) * 0.07 / len), ry * 1.012 * (1 - (top - z) * 0.07 / len), 0.026]} args={{ r2: 1, seg: 32 }} outline={false} />
+              ))}
+              {bars.map((a, k) => (
+                <Prim key={'b' + k} kind="box" color={k % 2 ? dark : light} pos={[Math.cos(a) * rx * 0.985 * 0.965, Math.sin(a) * ry * 0.985 * 0.965, zc - 0.03]} rot={[0, 0, a + Math.PI / 2]} scale={[0.02, 0.004, (len - 0.1) / 2]} args={{ round: 0.02 }} outline={false} shadow={false} />
+              ))}
+            </>
+          );
+        })()}
         {look.sari && (
           /* EP022 sari skirt: ankle-length flared cone over the legs */
           <Prim kind="cone" color={look.sari} pos={[0, 0, -0.33]} scale={[0.24, 0.2, 0.8]} args={{ seg: 24 }} />

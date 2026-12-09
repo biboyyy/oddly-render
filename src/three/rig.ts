@@ -21,7 +21,9 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   // SW19: oversized ride-hailing jacket (colour/dark trim), folded paper in the right jacket pocket, cloth-mask colour
   jacket?: string; jacketDark?: string; pocketPaper?: boolean; maskColor?: string;
   // ST02: graduation sash colour (diagonal drape like the sari pallu)
-  sash?: string };
+  sash?: string;
+  // ST04: short checked sarung worn over bare legs (colour, check-line colour, waistband colour, bottom z below the hips)
+  sarungShort?: string; sarungDark?: string; sarungLight?: string; sarungLen?: number };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -156,6 +158,9 @@ export const LOOKS: Record<string, Look> = {
   bayu_panitia: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#22252C', topDark: '#15171C', legs: '#2B2F3A' },
   sari: { skin: '#F0C49E', hair: '#2A1A12', hairStyle: 'bob', outfit: 'tee', top: '#E2B85C', topDark: '#C29A3E', legs: '#5A4E6E' },
   sari_toga: { skin: '#F0C49E', hair: '#2A1A12', hairStyle: 'bob', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230', sash: '#E0B848' },
+  // st03 (Megengan): Bu Tinah (62) dusty-green khimar + beige daster, Bu Yati (50) mustard khimar + teal top
+  bu_tinah: { skin: '#D9A47E', hair: '#7F9B86', hairStyle: 'hijab', outfit: 'tee', top: '#E4D2AE', topDark: '#C4B088', legs: '#6B4F3A' },
+  bu_yati: { skin: '#DDAA84', hair: '#C99A3E', hairStyle: 'hijab', outfit: 'tee', top: '#4E7C86', topDark: '#3A6069', legs: '#4A3A34' },
   bu_wati: { skin: '#D2A07C', hair: '#7A2E3A', hairStyle: 'hijab', outfit: 'tee', top: '#5E8C6A', topDark: '#466C51', legs: '#4A3A30' },
   wis_m1: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
   wis_m2: { skin: '#C98E66', hair: '#2A1C14', hairStyle: 'round', outfit: 'tee', top: '#1F2230', topDark: '#14161F', legs: '#1F2230' },
@@ -178,6 +183,11 @@ export const LOOKS: Record<string, Look> = {
   bapak_ojol_mask: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#3F7A45', topDark: '#2F5E35', legs: '#3B3F4A', mustache: '#3A3A3A', jacket: '#3F7A45', jacketDark: '#264A2B', mask: true, maskColor: '#3B4048' },
   bapak_ojol_resep: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#3F7A45', topDark: '#2F5E35', legs: '#3B3F4A', mustache: '#3A3A3A', jacket: '#3F7A45', jacketDark: '#264A2B', pocketPaper: true },
   bapak_sarung: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#EDE6D6', topDark: '#C9BFA9', legs: '#4C3B5E', mustache: '#3A3A3A' },
+  // ST04 (Sarung Lebaran yang Selalu Kekecilan): Fajar (22), Fajar as a child (cast scale ~0.7), young Bapak (dark hair), Fajar in the too-short checked sarung (bare legs)
+  fajar: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#4F7F8C', topDark: '#3A6371', legs: '#3B4660' },
+  fajar_sarung: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#4F7F8C', topDark: '#3A6371', legs: '#E9B48C', sarungShort: '#8A5A2B', sarungDark: '#3A2410', sarungLight: '#D9C08A', sarungLen: 0.36 },
+  fajar_kecil: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#E5B73B', topDark: '#BD9328', legs: '#2E4A7A' },
+  bapak_muda: { skin: '#C98E66', hair: '#26262A', hairStyle: 'round', outfit: 'tee', top: '#7A8F6A', topDark: '#5F7350', legs: '#3B3F4A', mustache: '#1E1E20' },
   dimas_bengkel: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#6F757D', topDark: '#545A61', legs: '#22305E' },
   istri_reg: { skin: '#EFC5A0', hair: '#5A3B26', hairStyle: 'bob', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2F3A' },
 };
