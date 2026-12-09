@@ -390,7 +390,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
           /* ST04 short checked sarung: wrapped cylinder from the waist to (0.78 - len) above the floor, with check lines (rings + vertical bars) and a lighter waistband */
           const len: number = (look as any).sarungLen ?? 0.36, top = 0.07, zc = top - len / 2;
           const dark: string = (look as any).sarungDark ?? '#3A2410', light: string = (look as any).sarungLight ?? '#D9C08A';
-          const rx = 0.205, ry = 0.165;
+          const rx = 0.235, ry = 0.19;
           const bars = Array.from({ length: 14 }, (_, k) => (k / 14) * Math.PI * 2);
           const rings = [0.0, 0.34, 0.68, 1.0].map((u) => top - 0.07 - u * (len - 0.09));
           return (
