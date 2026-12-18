@@ -32,9 +32,9 @@ export const glowTex = () => radialTex('glow', [[0, 'rgba(255,255,255,1)'], [0.1
 const blobTex = () => radialTex('blob', [[0, 'rgba(0,0,0,0.85)'], [0.45, 'rgba(0,0,0,0.45)'], [1, 'rgba(0,0,0,0)']]);
 
 /** additive halo sprite = fake bloom that works on the CPU (swangle) renderer */
-export const Halo: React.FC<{ pos: number[] | THREE.Vector3; size: number; color: string; opacity?: number }> = ({ pos, size, color, opacity = 1 }) => (
+export const Halo: React.FC<{ pos: number[] | THREE.Vector3; size: number; color: string; opacity?: number; fog?: boolean }> = ({ pos, size, color, opacity = 1, fog = true }) => (
   opacity <= 0.005 ? null : <sprite position={(Array.isArray(pos) ? pos : [pos.x, pos.y, pos.z]) as any} scale={[size, size, 1]} renderOrder={15}>
-    <spriteMaterial map={glowTex()} color={color} transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+    <spriteMaterial map={glowTex()} color={color} transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={fog} />
   </sprite>
 );
 
@@ -320,7 +320,10 @@ export const Arc: React.FC<{ o: ArcSpec }> = ({ o }) => {
 };
 
 // ------------------------------------------------------------------ sparks
-type SparkSpec = { id: string; pos: number[]; at?: number; repeat?: number; gap?: number; bursts?: number[]; count?: number; speed?: number; color?: string; life?: number; light?: number; size?: number };
+type SparkSpec = { id: string; pos: number[]; at?: number; repeat?: number; gap?: number; bursts?: number[]; count?: number; speed?: number; color?: string; life?: number; light?: number; size?: number;
+  /** sw22 (optional, defaults keep old look): trail = extra trailing halos per particle (streaks), trailDt = s between them,
+   *  gravity (m/s^2, default 4.9), fog=false ignores scene fog, flash = centre flash size multiplier (default 9), color2 = alternate colour for every 2nd particle */
+  trail?: number; trailDt?: number; gravity?: number; fog?: boolean; flash?: number; color2?: string };
 /** bursts at `at` (cue-resolved) + `repeat` more every `gap` frames (or raw frame list `bursts`) */
 export const Spark: React.FC<{ o: SparkSpec }> = ({ o: o0 }) => {
   const f = useCurrentFrame();
@@ -334,13 +337,17 @@ export const Spark: React.FC<{ o: SparkSpec }> = ({ o: o0 }) => {
     for (let k = 0; k < n; k++) {
       const s = bi * 101 + k * 7.13;
       const th = hr(s) * Math.PI * 2, ph = (hr(s + 1) - 0.25) * Math.PI * 0.9, v = (o.speed ?? 1.6) * (0.4 + hr(s + 2));
-      const tt = age / 30;
-      const p = [o.pos[0] + Math.cos(th) * Math.cos(ph) * v * tt, o.pos[1] + Math.sin(ph) * v * tt - 4.9 * tt * tt, o.pos[2] + Math.sin(th) * Math.cos(ph) * v * tt];
-      items.push(<Halo key={`${bi}_${k}`} pos={p} size={(o.size ?? 0.06) * (1 - u * 0.6)} color={col} opacity={1 - u} />);
+      const g = o.gravity ?? 4.9, ck = (o.color2 && k % 2) ? o.color2 : col, nt = o.trail ?? 0;
+      for (let j = 0; j <= nt; j++) {
+        const tt = Math.max(0, age / 30 - j * (o.trailDt ?? 0.04));
+        const p = [o.pos[0] + Math.cos(th) * Math.cos(ph) * v * tt, o.pos[1] + Math.sin(ph) * v * tt - g * tt * tt, o.pos[2] + Math.sin(th) * Math.cos(ph) * v * tt];
+        const fj = 1 - j / (nt + 1);
+        items.push(<Halo key={`${bi}_${k}_${j}`} pos={p} size={(o.size ?? 0.06) * (1 - u * 0.6) * (j ? 0.55 + 0.45 * fj : 1)} color={ck} opacity={(1 - u) * fj} fog={o.fog ?? true} />);
+      }
     }
   });
   if (!items.length) return null;
-  return <group>{items}<Halo pos={o.pos} size={(o.size ?? 0.06) * 9 * flash} color={col} opacity={flash} /><pointLight position={o.pos as any} color={col} intensity={(o.light ?? 6) * flash} distance={5} decay={1.8} /></group>;
+  return <group>{items}<Halo pos={o.pos} size={(o.size ?? 0.06) * (o.flash ?? 9) * flash} color={col} opacity={flash} fog={o.fog ?? true} /><pointLight position={o.pos as any} color={col} intensity={(o.light ?? 6) * flash} distance={5} decay={1.8} /></group>;
 };
 
 // ------------------------------------------------------------------ feathers
