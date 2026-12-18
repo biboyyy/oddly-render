@@ -207,7 +207,7 @@ export const LOOKS: Record<string, Look> = {
   // ST08 "Selisih Rp1.500" (finance office, night): Rara (dusty-blue khimar), Pak Hendra (white shirt, specs), Bayu (with / without jacket), Mbak Lusi (olive khimar)
   st08_rara: { skin: '#EBBE98', hair: '#3F6E99', hairStyle: 'hijab', outfit: 'tee', top: '#F2E6D0', topDark: '#D2C2A6', legs: '#2B3346' },
   st08_hendra: { skin: '#C98E66', hair: '#6E6E72', hairStyle: 'round', outfit: 'tee', top: '#E8EEF4', topDark: '#B9C4D0', legs: '#2B2F3A', mustache: '#3A3A3A', specs: '#2A2A2E' },
-  st08_bayu_jaket: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#4A6B8A', topDark: '#36506E', legs: '#3B4660', jacket: '#3E4A3A', jacketDark: '#2A3328' },
+  st08_bayu_jaket: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#46543F', topDark: '#323D2D', legs: '#3B4660', jacket: '#3E4A3A', jacketDark: '#2A3328', jacketBands: false },
   st08_bayu: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#4A6B8A', topDark: '#36506E', legs: '#3B4660' },
   st08_lusi: { skin: '#E3AE86', hair: '#5E7434', hairStyle: 'hijab', outfit: 'tee', top: '#C9684F', topDark: '#A4503B', legs: '#3E3A44' },
   // ST09 "Kue dari Bu Maria" (gang kampung, Natal): Salsa (8, kid cast), Ibu Salsa (teal khimar), Bu Maria (60, grey bob, no hijab), Pak RT (peci, underhat)
