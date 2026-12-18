@@ -33,6 +33,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
     );
   }
   if (look.hairStyle === 'underhat') {
+    if ((look as any).noNape) return null; // st06 Mbah Kung: no white sideburn/nape hair under the peci
     // worn under a hard hat / helmet attachment: only sideburns + a short nape below the hat line (top hair would poke through the dome)
     return (
       <>
@@ -132,6 +133,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
   const smile = Math.max(0.0001, f.smile);
   const open = Math.max(0.0001, f.open);
   const mz = 0.115;
+  // hard switch (never both): closed/idle = smile arc, open > 0.06 = single open mouth whose size follows `open`
+  const mOpen = open > 0.06 ? Math.min(1, 0.45 + open * 2.5) : 0;
+  const mArc = open > 0.06 ? 0 : 1;
   const legsMat = toon(m.legs);
   const topMat = toon(m.top);
   return (
@@ -180,8 +184,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 <Prim kind="box" color={(look as any).jacket} pos={[0, 0.004, -0.035]} scale={[0.242, 0.152, 0.055]} args={{ round: 0.05 }} outline={0.006} />
                 <Prim kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[0, -0.01, 0.525]} scale={[0.14, 0.13, 0.035]} args={{ round: 0.03 }} outline={0.005} />
                 <Prim kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[0, -0.15, 0.22]} scale={[0.011, 0.004, 0.27]} outline={false} />
-                {[0.31, 0.15].map((z) => <Prim key={z} kind="box" color="#C9CFC9" pos={[0, -0.149, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
-                {[0.31, 0.15].map((z) => <Prim key={`b${z}`} kind="box" color="#C9CFC9" pos={[0, 0.157, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
+                {(look as any).jacketBands !== false && [0.31, 0.15].map((z) => <Prim key={z} kind="box" color="#C9CFC9" pos={[0, -0.149, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
+                {(look as any).jacketBands !== false && [0.31, 0.15].map((z) => <Prim key={`b${z}`} kind="box" color="#C9CFC9" pos={[0, 0.157, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
                 {[-1, 1].map((sx) => <Prim key={sx} kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[sx * 0.125, -0.151, 0.06]} scale={[0.06, 0.004, 0.012]} outline={0.003} />)}
                 {(look as any).pocketPaper && <Prim kind="box" color="#FAF7EE" pos={[0.12, -0.156, 0.1]} scale={[0.05, 0.005, 0.07]} rot={[0, 0.3, 0]} outline={0.004} />}
               </>
@@ -272,10 +276,19 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     );
                   })}
                   <group position={[0, faceY(0, mz) - 0.004, mz]}>
-                    <G pos={[0, 0, 0.012]} rot={[f.frown > 0.5 ? Math.PI / 2 : -Math.PI / 2, 0, 0]} scale={[0.045 * Math.max(0.6, smile), 0.045 * smile, 0.045]}>
-                      <Prim kind="torus" mat={m.mouth} args={{ arc: Math.PI, tube: 0.2, seg: 12 }} outline={false} />
-                    </G>
-                    <Prim kind="sphere" mat={m.mouth} pos={[0, 0, -0.005]} scale={[(f.round > 0.5 ? 0.026 : 0.04) * open, 0.012 * Math.min(1, open * 4), 0.03 * open]} outline={false} />
+                    {/* ONE mouth at a time (fix: smile arc + open oval used to render together, 0.017 apart, reading as two mouths).
+                        Closed/idle = smile arc; talking = a single open mouth centred where the arc was, width follows smile, not 'open'. */}
+                    {mArc > 0.02 && (
+                      <G pos={[0, 0, 0.012]} rot={[f.frown > 0.5 ? Math.PI / 2 : -Math.PI / 2, 0, 0]} scale={[0.045 * Math.max(0.6, smile) * mArc, 0.045 * smile * mArc, 0.045]}>
+                        <Prim kind="torus" mat={m.mouth} args={{ arc: Math.PI, tube: 0.2, seg: 12 }} outline={false} />
+                      </G>
+                    )}
+                    {mOpen > 0.02 && (
+                      <>
+                        <Prim kind="sphere" mat={m.mouth} pos={[0, 0, 0.004 - 0.006 * mOpen]} scale={[(f.round > 0.5 ? 0.024 : 0.036 + 0.01 * Math.min(1, smile)) * (0.55 + 0.45 * mOpen), 0.012, 0.006 + 0.026 * Math.min(1, open) * mOpen]} outline={false} />
+                        {open > 0.45 && f.round <= 0.5 && <Prim kind="sphere" mat={toon('#E8707F')} pos={[0, 0.004, -0.008 - 0.006 * Math.min(1, open)]} scale={[0.017, 0.006, 0.006 * Math.min(1, open)]} outline={false} shadow={false} />}
+                      </>
+                    )}
                   </group>
                   {look.mask && <Prim kind="sphere" color={(look as any).maskColor ?? '#CFEAF7'} pos={[0, -0.06, 0.13]} scale={[0.19, 0.16, 0.1]} outline={0.008} />}
                   {look.mustache && [-1, 1].map((sx) => (

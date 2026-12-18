@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { Track, V3, rng } from './math';
 
+/** Frames each body pose is held (cel-toon 'on twos'). 2 = 15 poses/s at 30 fps; set 1 to disable (smooth). */
+export const TWOS_HOLD = 2;
+
 export const L1 = 0.29;
 export const L2 = 0.28;
 export const SHOULDER: V3 = [0.25, 0, -0.03];
@@ -11,7 +14,7 @@ export const HIP_Z = 0.78;
 export const HEAD_SCALE = 1.14;
 export const HEAD_C = new THREE.Vector3(0, 0, 0.065 + 0.21 * HEAD_SCALE);
 
-export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 'cap' | 'side' | 'bob' | 'hijab'; outfit: 'hoodie' | 'gown' | 'scrubs' | 'labcoat' | 'tee' | 'suit'; helmet?: boolean; patch?: boolean; mustache?: string; mask?: boolean; glasses?: boolean; top?: string; topDark?: string; legs?: string;
+export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 'cap' | 'side' | 'bob' | 'hijab'; outfit: 'hoodie' | 'gown' | 'scrubs' | 'labcoat' | 'tee' | 'suit'; helmet?: boolean; patch?: boolean; noNape?: boolean; mustache?: string; mask?: boolean; glasses?: boolean; top?: string; topDark?: string; legs?: string;
   // EP022 (India village): headcloth colour, long kurta skirt, sari drape colour (+ ankle-length skirt), bare feet, bindi
   turban?: string; kurta?: boolean; sari?: string; barefoot?: boolean; bindi?: string;
   // SW17: reading glasses frame colour (thick rims + temple arms, Character.tsx)
@@ -20,6 +23,8 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   necklace?: string;
   // SW19: oversized ride-hailing jacket (colour/dark trim), folded paper in the right jacket pocket, cloth-mask colour
   jacket?: string; jacketDark?: string; pocketPaper?: boolean; maskColor?: string;
+  // SW22: jacketBands false = plain jacket without the reflective ojol bands
+  jacketBands?: boolean;
   // ST02: graduation sash colour (diagonal drape like the sari pallu)
   sash?: string;
   // ST04: short checked sarung worn over bare legs (colour, check-line colour, waistband colour, bottom z below the hips)
@@ -193,7 +198,28 @@ export const LOOKS: Record<string, Look> = {
   fajar_kecil: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#E5B73B', topDark: '#BD9328', legs: '#2E4A7A' },
   bapak_muda: { skin: '#C98E66', hair: '#26262A', hairStyle: 'round', outfit: 'tee', top: '#7A8F6A', topDark: '#5F7350', legs: '#3B3F4A', mustache: '#1E1E20' },
   dimas_bengkel: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#6F757D', topDark: '#545A61', legs: '#22305E' },
+  // ST07 (Kurang Dua Puluh Tujuh Ribu): Ilham (22, anak kos) in a dusty-blue hoodie; Dodi (teman kos) in a mustard kaos + green checked sarung (bare lower legs)
+  ilham_hoodie: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'side', outfit: 'hoodie', top: '#5E7391', topDark: '#44566F', legs: '#2B2F3A' },
+  dodi: { skin: '#C98E66', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#D9A33A', topDark: '#B07F22', legs: '#C98E66', sarungShort: '#2F6B52', sarungDark: '#173A2C', sarungLight: '#A8D0B4', sarungLen: 0.62 },
+  // ST06 (Puasa Bedug Dika): Dika (7, kid cast scale 0.72) + Mbah Kung (grey hair flattened for a peci attach, sarung)
+  dika: { skin: '#E3A87E', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#D9534F', topDark: '#B03E3B', legs: '#2E4A7A' },
+  mbah_kung: { skin: '#B98458', hair: '#D5D5D5', hairStyle: 'underhat', noNape: true, outfit: 'tee', top: '#BFD3DC', topDark: '#98AEB9', legs: '#2F5D62', mustache: '#D0D0D0' },
+  // ST08 "Selisih Rp1.500" (finance office, night): Rara (dusty-blue khimar), Pak Hendra (white shirt, specs), Bayu (with / without jacket), Mbak Lusi (olive khimar)
+  st08_rara: { skin: '#EBBE98', hair: '#3F6E99', hairStyle: 'hijab', outfit: 'tee', top: '#F2E6D0', topDark: '#D2C2A6', legs: '#2B3346' },
+  st08_hendra: { skin: '#C98E66', hair: '#6E6E72', hairStyle: 'round', outfit: 'tee', top: '#E8EEF4', topDark: '#B9C4D0', legs: '#2B2F3A', mustache: '#3A3A3A', specs: '#2A2A2E' },
+  st08_bayu_jaket: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#4A6B8A', topDark: '#36506E', legs: '#3B4660', jacket: '#3E4A3A', jacketDark: '#2A3328' },
+  st08_bayu: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#4A6B8A', topDark: '#36506E', legs: '#3B4660' },
+  st08_lusi: { skin: '#E3AE86', hair: '#5E7434', hairStyle: 'hijab', outfit: 'tee', top: '#C9684F', topDark: '#A4503B', legs: '#3E3A44' },
+  // ST09 "Kue dari Bu Maria" (gang kampung, Natal): Salsa (8, kid cast), Ibu Salsa (teal khimar), Bu Maria (60, grey bob, no hijab), Pak RT (peci, underhat)
+  st09_salsa: { skin: '#E3AE86', hair: '#2A1C14', hairStyle: 'bob', outfit: 'tee', top: '#F2C14E', topDark: '#CF9E2E', legs: '#4A7AC2' },
+  st09_ibu: { skin: '#E3AE86', hair: '#2E6B8A', hairStyle: 'hijab', outfit: 'tee', top: '#E8D7B0', topDark: '#C7B488', legs: '#6B4F3A' },
+  st09_maria: { skin: '#EBC09C', hair: '#C4C4C8', hairStyle: 'bob', outfit: 'tee', top: '#A8473E', topDark: '#86362F', legs: '#4A3A44', specs: '#6A4A2A' },
+  st09_rt: { skin: '#C68A5E', hair: '#7D7D7D', hairStyle: 'underhat', noNape: true, outfit: 'tee', top: '#8A5A2E', topDark: '#6B4521', legs: '#2B2F3A', mustache: '#3A3A3A' },
   istri_reg: { skin: '#EFC5A0', hair: '#5A3B26', hairStyle: 'bob', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2F3A' },
+  // SW22: Bu Sumi at night (plum daster to the ankles + grey-blue zip jacket, same green khimar)
+  sw22_bu_sumi: { skin: '#D6A07A', hair: '#2F6B4F', hairStyle: 'hijab', outfit: 'tee', top: '#7E4A72', topDark: '#5E3454', legs: '#7E4A72', jacket: '#6E5A52', jacketDark: '#54443E', jacketBands: false },
+  // SW23: Pak Wahyu (Dimas' boss, kepala cabang PT KALTIM Balikpapan): light-blue office shirt, dark trousers, greying hair, glasses
+  sw23_pak_wahyu: { skin: '#C8916A', hair: '#4A4A50', hairStyle: 'round', outfit: 'tee', top: '#BFD6EA', topDark: '#93B2CC', legs: '#2B2F3A', mustache: '#3A3A3E', specs: '#2A2A2E' },
 };
 
 type Pose = { t: V3; pole: V3; abs?: boolean };
@@ -680,7 +706,10 @@ export class ActorAnim {
     }
   }
 
-  poseAt(f: number): CharPose {
+  poseAt(fRaw: number): CharPose {
+    // cel-toon "on twos": limbs/head/torso hold each pose for TWOS_HOLD frames (30fps -> 15 poses/s);
+    // root, yaw and face stay smooth. Pure function of frame, so render order is irrelevant.
+    const f = TWOS_HOLD > 1 ? Math.floor(fRaw / TWOS_HOLD) * TWOS_HOLD : fRaw;
     const idleOn = !!this.life || this.idle.some(([a, b]) => f >= a && f <= b);
     const breath = idleOn ? (0.5 + 0.5 * Math.sin((f / 60) * Math.PI * 2)) * (this.life?.breath ?? 1) : 0;
     const arm = (s: 'L' | 'R') => ({ t: this.arms[s].t.at(f) as V3, pole: this.arms[s].pole.at(f) as V3, finger: this.arms[s].finger.at(f) });
@@ -692,7 +721,7 @@ export class ActorAnim {
       neck = [neck[0] + h * (Math.sin(f / 41 + s) * 0.6 + Math.sin(f / 17.3 + 2 * s) * 0.25), neck[1] + h * 0.5 * Math.sin(f / 53 + s * 0.7)];
       head = [head[0] + h * 0.4 * Math.sin(f / 37 + s * 1.3), head[1]];
     }
-    let root = this.root.at(f) as V3;
+    let root = this.root.at(fRaw) as V3;
     for (const [a, b, amp] of this.shivers) {
       if (f >= a && f < b) {
         const r = rng(f * 977 + 3);
@@ -723,7 +752,7 @@ export class ActorAnim {
     }
     return {
       root,
-      yaw: this.yaw.at(f),
+      yaw: this.yaw.at(fRaw),
       lying: this.lying,
       hipsZ,
       sway: idleOn ? 0.025 * Math.sin(f / 23) : 0,
@@ -734,8 +763,8 @@ export class ActorAnim {
       arms: { L: arm('L'), R: arm('R') },
       legs,
       face: {
-        browZ: fc.browZ.at(f), browRot: fc.browRot.at(f), eyes: fc.eyes.at(f) * this.blink.at(f), smile: fc.smile.at(f),
-        frown: fc.frown.at(f, true), open: Math.max(fc.open.at(f), this.talk.at(f)), round: fc.round.at(f, true),
+        browZ: fc.browZ.at(fRaw), browRot: fc.browRot.at(fRaw), eyes: fc.eyes.at(fRaw) * this.blink.at(fRaw), smile: fc.smile.at(fRaw),
+        frown: fc.frown.at(fRaw, true), open: Math.max(fc.open.at(fRaw), this.talk.at(fRaw)), round: fc.round.at(fRaw, true),
         eyeOff: [Math.max(-0.012, Math.min(0.012, neck[0] * 0.02)), Math.max(-0.01, Math.min(0.01, neck[1] * 0.02))],
       },
       xray: this.xray.at(f),

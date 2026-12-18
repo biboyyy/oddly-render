@@ -16,11 +16,18 @@ export const PAL = {
   pink: '#F49AB0',
 };
 
+/** shadow-band multiplier RGB; cel-toon style cool tint (was flat 110,110,110 grey). */
+const SHADOW_BAND = [104, 108, 148];
 let gradient: THREE.DataTexture | null = null;
 export const toonGradient = () => {
   if (gradient) return gradient;
   // 3 hard bands: shadow / mid / lit
-  gradient = new THREE.DataTexture(new Uint8Array([110, 110, 110, 255, 185, 185, 185, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+  gradient = new THREE.DataTexture(new Uint8Array([
+    // painted cool shadow band (blue-violet, not grey), neutral mid, full lit
+    ...SHADOW_BAND, 255,
+    185, 185, 190, 255,
+    255, 255, 255, 255,
+  ]), 3, 1, THREE.RGBAFormat);
   gradient.minFilter = THREE.NearestFilter;
   gradient.magFilter = THREE.NearestFilter;
   gradient.generateMipmaps = false;
@@ -46,8 +53,22 @@ export const toon = (color: string, o: MatOpts = {}): THREE.MeshToonMaterial => 
     clippingPlanes: o.clip ?? null,
     clipIntersection: !!o.clip,
   });
+  addRim(m);
   if (!o.unique) cache.set(key, m);
   return m;
+};
+
+/** crisp stepped rim light on silhouettes (cel-toon): adds a thin hard highlight where the surface turns away from the camera */
+const addRim = (m: THREE.MeshToonMaterial) => {
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `float rimK = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+       outgoingLight += step(0.74, rimK) * 0.10 * vec3(0.75, 0.85, 1.0);
+       #include <opaque_fragment>`,
+    );
+  };
+  m.customProgramCacheKey = () => 'oddly-rim-v1';
 };
 
 export const basic = (color: string, opacity = 1) => {
