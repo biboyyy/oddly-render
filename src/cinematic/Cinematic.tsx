@@ -29,7 +29,7 @@ export type CineObject =
   | { type: 'ocean'; id: string; normal: string; size?: number; color?: string; flow?: number; keys?: Key[]; repeat?: number; env?: number }
   | { type: 'bridge' | 'terrain' | 'wind' | 'flutter' | 'sky'; id: string; [k: string]: any }
   | { type: 'ground'; id: string; color?: string; size?: number; roughness?: number; keys?: Key[] }
-  | { type: 'stars'; id: string; count?: number; radius?: number; size?: number; keys?: Key[] }
+  | { type: 'stars'; id: string; count?: number; radius?: number; size?: number; keys?: Key[]; fog?: boolean }
   | CastSpec
   | { type: 'rain'; id: string; count?: number; box?: number[]; center?: number[]; speed?: number; wind?: number[]; color?: string; opacity?: number; len?: number }
   | { type: 'fire'; id: string; pos: number[]; size?: number[]; height?: number; count?: number; scale?: number; light?: number; keys?: Key[] }
@@ -166,7 +166,7 @@ const Stars: React.FC<{ o: Extract<CineObject, { type: 'stars' }> }> = ({ o }) =
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     return g;
   }, [o.count, o.radius]);
-  return <points geometry={geo}><pointsMaterial size={o.size ?? 1.6} sizeAttenuation vertexColors transparent opacity={0.95} depthWrite={false} toneMapped={false} /></points>;
+  return <points geometry={geo} position={((o.keys?.[0] as any)?.pos ?? [0, 0, 0]) as any}><pointsMaterial size={o.size ?? 1.6} sizeAttenuation vertexColors transparent opacity={0.95} depthWrite={false} toneMapped={false} fog={o.fog ?? true} /></points>;
 };
 
 const RimLight: React.FC<{ l: any; cam: CinematicSpec['camera']; intensity: number }> = ({ l, cam, intensity }) => {

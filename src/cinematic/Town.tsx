@@ -14,7 +14,7 @@ export type TownSpec = {
   id: string; seed?: number; rows?: Row[]; gaps?: number[][]; // gaps: [x0,x1] ranges kept free (cross streets)
   poles?: PoleLine[]; skyline?: Skyline[]; trees?: { x0: number; x1: number; z0: number; z1: number; n: number }[];
   streets?: { x0: number; x1: number; z: number; w: number; along?: 'x' | 'z' }[]; grass?: { x0: number; x1: number; z0: number; z1: number; n: number }[];
-  lit?: number;
+  lit?: number; winOff?: string; // lit: share of lit windows (default 0.62 / 0.5 upstairs); winOff: unlit glass colour
 };
 
 const WALL = ['#e8d6b8', '#cfdac6', '#efc7a0', '#c4d2e2', '#f0e2bf', '#d9b496', '#e2c9d0', '#b8d4c8', '#f2d27a', '#9fc2a8'];
@@ -66,11 +66,11 @@ export const Town: React.FC<{ o: TownSpec }> = ({ o }) => {
         for (let k = 0; k < nW; k++) {
           const wx = cx - w / 2 + 0.9 + k * ((w - 1.8) / Math.max(1, nW - 1 || 1));
           if (Math.abs(wx - dx) < 0.9) continue;
-          const on = r() < 0.62; win.push({ p: [wx, 1.6, front + fz * 0.04], s: [0.85, 0.95, 1], r: [0, fz > 0 ? 0 : Math.PI, 0], c: on ? pick(WIN_ON) : '#27303d' });
+          const on = r() < (o.lit ?? 0.62); win.push({ p: [wx, 1.6, front + fz * 0.04], s: [0.85, 0.95, 1], r: [0, fz > 0 ? 0 : Math.PI, 0], c: on ? pick(WIN_ON) : (o.winOff ?? '#27303d') });
         }
         if (two) for (let k = 0; k < Math.max(1, nW); k++) {
-          const wx = cx - w / 2 + 0.9 + k * ((w - 1.8) / Math.max(1, nW - 1 || 1)); const on = r() < 0.5;
-          win.push({ p: [wx, 4.2, front + fz * 0.04], s: [0.85, 0.95, 1], r: [0, fz > 0 ? 0 : Math.PI, 0], c: on ? pick(WIN_ON) : '#27303d' });
+          const wx = cx - w / 2 + 0.9 + k * ((w - 1.8) / Math.max(1, nW - 1 || 1)); const on = r() < (o.lit ?? 0.5);
+          win.push({ p: [wx, 4.2, front + fz * 0.04], s: [0.85, 0.95, 1], r: [0, fz > 0 ? 0 : Math.PI, 0], c: on ? pick(WIN_ON) : (o.winOff ?? '#27303d') });
         }
         if (r() < 0.5) plant.push({ p: [dx + (r() < 0.5 ? -0.8 : 0.8), 0.45, front + fz * 0.4], s: [0.55, 0.6, 0.55], c: pick(['#3f7a34', '#4f8a3a', '#2f6a30']) });
       }
