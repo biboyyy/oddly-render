@@ -181,7 +181,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
     // forehead, z ~0.31, lower at the nape) so the exposed forehead shows a tidy hairline instead of z-fighting hair spheres; plus nape
     return (
       <>
-        <group position={[0, 0, 0.21]} rotation={[-0.14, 0, 0]}>
+        <group position={[0, 0, 0.21]} rotation={[-0.22, 0, 0]}>
           <mesh geometry={HAIRCAP_GEO} material={m.hair} scale={[RX * 1.035, RY * 1.035, RZ * 1.035]} castShadow receiveShadow />
           <mesh geometry={HAIRCAP_GEO} material={outlineMat(0.006)} scale={[RX * 1.035, RY * 1.035, RZ * 1.035]} />
         </group>
@@ -596,7 +596,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                         <mesh geometry={DOME_GEO} material={outlineMat(0.008)} scale={[0.226, 0.222, 0.165]} />
                         <Prim kind="cyl" color={look.snapback} pos={[0, 0, 0.012]} scale={[0.227, 0.223, 0.03]} args={{ seg: 40 }} outline={0.006} />
                         <Prim kind="sphere" color={look.snapback} pos={[0, 0, 0.163]} scale={[0.018, 0.018, 0.01]} outline={0.003} />
-                        <Prim kind="cyl" color={look.snapback} pos={[0, -0.235, 0.004]} scale={[0.15, 0.13, 0.012]} rot={[0.1, 0, 0]} args={{ seg: 32 }} outline={0.006} />
+                        <Prim kind="cyl" color={look.snapback} pos={[0, -0.235, 0.004]} scale={[0.15, 0.13, 0.012]} rot={[look.capBack ? 0.22 : 0.1, 0, 0]} args={{ seg: 32 }} outline={0.006} />
                         {look.capLogo && (
                           <mesh geometry={DECAL_GEO} material={texMat('globe', globeTex(), true)} position={[0, -0.207, 0.07]} rotation={[-0.56, 0, 0]} scale={[0.046, 1, 0.046]} />
                         )}
