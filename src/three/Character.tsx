@@ -213,7 +213,7 @@ const circlePatchTex = () => canvasTex('circpatch', 256, 256, (g, w) => {
   g.clearRect(0, 0, w, w); const c = w / 2;
   g.beginPath(); g.arc(c, c, c - 6, 0, Math.PI * 2); g.fillStyle = '#E0B23A'; g.fill();
   g.beginPath(); g.arc(c, c, c - 20, 0, Math.PI * 2); g.fillStyle = '#D71A28'; g.fill();
-  g.fillStyle = '#FFFFFF'; g.font = `900 ${Math.round(w * 0.42)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('B', c, c + 6);
+  g.fillStyle = '#FFFFFF'; g.font = `900 ${Math.round(w * 0.42)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('K', c, c + 6);
 });
 const WAIST_GEO = superTube(0.228, 0.142, 6, 0.11, 384);
 const WAIST_CAP = superCap(0.229, 0.143, 6, 0.8);
@@ -233,11 +233,11 @@ const hairlinePhi = (a: number) => {
   }
   return HAIRLINE[HAIRLINE.length - 1][1];
 };
-const HAIRCAP_GEO = (() => {
+const hairShell = (dphi = 0, frontLift = 0) => {
   const SEG = 96, ROWS = 18, pos: number[] = [], idx: number[] = [];
   for (let j = 0; j <= SEG; j++) {
     const az = -Math.PI + (j / SEG) * Math.PI * 2; // 0 = front (-y)
-    const pm = hairlinePhi(az);
+    const pm = hairlinePhi(az) + dphi - frontLift * Math.max(0, Math.cos(az));
     for (let i = 0; i <= ROWS; i++) {
       const ph = (i / ROWS) * pm;
       pos.push(Math.sin(ph) * Math.sin(az), -Math.sin(ph) * Math.cos(az), Math.cos(ph));
@@ -253,7 +253,10 @@ const HAIRCAP_GEO = (() => {
     const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals();
   }
   return g;
-})();
+};
+const HAIRCAP_GEO = hairShell();
+/** nape/side fade band: same hairline pushed ~0.13 rad lower (back/sides only), drawn just under the main shell in a hair-skin blend */
+const HAIRFADE_GEO = hairShell(0.13, 0.13);
 
 type Mats = { skin: THREE.MeshToonMaterial; skinBody: THREE.MeshToonMaterial; hair: THREE.MeshToonMaterial; face: THREE.MeshToonMaterial; mouth: THREE.MeshToonMaterial; top: string; topDark: string; legs: string };
 
@@ -285,20 +288,16 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
       </>
     );
   }
-  if (look.capBack) {
-    // BENGIS backwards snapback: clean hair shell (spherical cap 3.5% outside the head shell) whose hairline is tilted (higher at the
-    // forehead, z ~0.31, lower at the nape) so the exposed forehead shows a tidy hairline instead of z-fighting hair spheres; plus nape
+  if (look.capBack || look.shortHair) {
+    // BENGIS short crop (ring/robe and under the backwards cap): one clean hair shell following a real hairline (temples covered,
+    // sideburn to mid-ear, nape) + a fade band below it in a hair/skin blend = clean nape fade line; no scallops or tuft dots
+    const k = look.capBack ? 1.04 : 1.065;
     return (
-      <>
-        <group position={[0, 0, 0.21]}>
-          <mesh geometry={HAIRCAP_GEO} material={m.hair} scale={[RX * 1.04, RY * 1.04, RZ * 1.03]} castShadow receiveShadow />
-          <mesh geometry={HAIRCAP_GEO} material={outlineMat(0.005)} scale={[RX * 1.04, RY * 1.04, RZ * 1.03]} />
-        </group>
-        <Prim kind="sphere" mat={m.hair} pos={[0, 0.07, 0.19]} scale={[0.207, 0.162, 0.172]} outline={0.008} />
-        {([[-0.1, 0.15, 0.075], [-0.05, 0.18, 0.085], [0, 0.178, 0.075], [0.05, 0.18, 0.085], [0.1, 0.15, 0.075]] as V3[]).map((q, i) => (
-          <Prim key={`nape${i}`} kind="sphere" mat={m.hair} pos={q} scale={[0.032, 0.022, 0.03]} outline={0.004} />
-        ))}
-      </>
+      <group position={[0, 0, 0.21]}>
+        <mesh geometry={HAIRCAP_GEO} material={m.hair} scale={[RX * k, RY * k, RZ * (k - 0.01)]} castShadow receiveShadow />
+        <mesh geometry={HAIRCAP_GEO} material={outlineMat(0.005)} scale={[RX * k, RY * k, RZ * (k - 0.01)]} />
+        <mesh geometry={HAIRFADE_GEO} material={toon(look.hairFade ?? '#3A2A22')} scale={[RX * 1.018, RY * 1.018, RZ * 1.012]} />
+      </group>
     );
   }
   const spikes: Array<[number, number, number, number]> = look.hairStyle === 'spiky'
@@ -312,17 +311,6 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
       {!(look as any).hatHair && [-1, 1].map((sx) => (
         <Prim key={sx} kind="box" mat={m.hair} pos={[sx * 0.2, -0.04, 0.24]} scale={[0.018, 0.04, 0.05]} outline={0.005} />
       ))}
-      {look.shortHair && (
-        <>
-          {/* BENGIS short hair: scalloped nape hairline + a few lighter crown/back tufts so the back view isn't one solid blob */}
-          {([[-0.1, 0.15, 0.075], [-0.05, 0.18, 0.08499999999999999], [0, 0.178, 0.075], [0.05, 0.18, 0.08499999999999999], [0.1, 0.15, 0.075]] as V3[]).map((q, i) => (
-            <Prim key={`nape${i}`} kind="sphere" mat={m.hair} pos={q} scale={[0.032, 0.022, 0.03]} outline={0.004} />
-          ))}
-          {!(look as any).hatHair && ([[-0.12, 0.205, 0.3], [0, 0.243, 0.27], [0.12, 0.205, 0.3], [-0.07, 0.191, 0.38], [0.07, 0.191, 0.38], [-0.16, 0.168, 0.2], [0.16, 0.168, 0.2], [-0.06, 0.218, 0.16], [0.06, 0.218, 0.16], [0, 0.217, 0.36]] as V3[]).map((q, i) => (
-            <Prim key={`tuft${i}`} kind="sphere" color="#24242A" pos={q} scale={[0.04, 0.01, 0.014]} rot={[0, 0, (i % 3 - 1) * 0.5]} outline={false} shadow={false} />
-          ))}
-        </>
-      )}
       {spikes.map(([x, z, rz, rx], i) => (
         <Prim key={i} kind="cone" mat={m.hair} pos={[x, rx >= 0 ? -0.12 : 0.02, z]} scale={[0.06, 0.05, 0.13]} rot={[(110 * Math.PI) / 180 + rx, 0, rz]} args={{ seg: 6 }} outline={0.008} />
       ))}
@@ -498,9 +486,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 <Prim kind="torus" color={look.robeLapel ?? '#E8D9A8'} pos={[0, 0.0, 0.528]} rot={[0, 0, -0.42]} scale={[0.15, 0.125, 0.11]} args={{ tube: 0.2, seg: 40, arc: Math.PI + 0.84 }} outline={0.005} />
                 {look.robePatches && (
                   <>
-                    <mesh geometry={DECAL_GEO} material={texMat('circpatch', circlePatchTex(), true)} position={[0.172, -0.165, 0.405]} scale={[0.045, 1, 0.045]} />
-                    <mesh geometry={DECAL_GEO} material={texMat('flagpatch', flagTex())} position={[0.172, -0.167, 0.3]} scale={[0.048, 1, 0.041]} />
-                    <mesh geometry={DECAL_GEO} material={texMat('crest', crestTex(), true)} position={[-0.172, -0.165, 0.37]} scale={[0.046, 1, 0.054]} />
+                    {/* patches ON the robe front panels (outside the cream lapels), oriented to the panel surface normal, 5 mm proud */}
+                    <mesh geometry={DECAL_GEO} material={texMat('circpatch', circlePatchTex(), true)} position={[0.2464, -0.1173, 0.39]} rotation={[0, 0, 0.9749]} scale={[0.04, 1, 0.04]} />
+                    <mesh geometry={DECAL_GEO} material={texMat('crest', crestTex(), true)} position={[-0.2464, -0.1173, 0.39]} rotation={[0, 0, -0.9749]} scale={[0.04, 1, 0.047]} />
                   </>
                 )}
                 {look.robeBack && (
@@ -784,6 +772,10 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                         {/* BENGIS robe sleeve (upper arm) + shoulder puff blending into the robe shoulder */}
                         <Prim kind="sphere" color={look.robe} pos={[0, 0, -0.01]} scale={0.092} outline={0.007} />
                         <Prim kind="cyl" color={look.robe} pos={[0, 0, -0.15]} scale={[0.088, 0.088, 0.3]} args={{ r2: 0.95, seg: 24 }} outline={0.007} />
+                        {look.robePatches && side === 'L' && (
+                          /* flag + 'TIMUR' patch on the outer face of the upper-left sleeve */
+                          <mesh geometry={DECAL_GEO} material={texMat('flagpatch', flagTex())} position={[0.092, 0, -0.1]} rotation={[0, 0, Math.PI / 2]} scale={[0.042, 1, 0.036]} />
+                        )}
                       </>
                     )}
                     <N m={local[`el${side}`]}>

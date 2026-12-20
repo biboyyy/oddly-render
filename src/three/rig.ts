@@ -45,6 +45,8 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   // ear shell colour (BENGIS solid ears, shortHair looks)
   ear?: string;
   // BENGIS walkout robe: satin colour, lapel/collar/hem trim, cuff colour, generic chest patches, back print text
+  // hairFade: nape/side fade band colour (short-crop shell looks)
+  hairFade?: string;
   robe?: string; robeLapel?: string; robeCuff?: string; robePatches?: boolean; robeBack?: string; robeBackSub?: string };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
