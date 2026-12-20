@@ -65,6 +65,14 @@ const graffitiTex = (text: string, accent: string) => canvasTex(`graf|${text}|${
   }
   g.restore();
 });
+/** small back print: white bold text with accent outline (transparent bg) */
+const backTex = (text: string, accent: string) => canvasTex(`back|${text}|${accent}`, 1024, 256, (g, w, h) => {
+  g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = 150; g.font = `900 ${fs}px ${FONT}`;
+  const tw = g.measureText(text).width; if (tw > w * 0.9) { fs = Math.floor(fs * (w * 0.9) / tw); g.font = `900 ${fs}px ${FONT}`; }
+  g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = accent; g.strokeText(text, w / 2, h / 2);
+  g.fillStyle = '#FFFFFF'; g.fillText(text, w / 2, h / 2);
+});
 /** round green-blue globe logo (transparent outside the disc) */
 const globeTex = () => canvasTex('globe', 256, 256, (g, w) => {
   const r = w / 2 - 6, c = w / 2;
@@ -92,6 +100,40 @@ const texMat = (key: string, map: THREE.Texture, transparent = false) => {
 };
 /** open cylinder band (Blender/toon Z-up local) with the texture centre (u = 0.5) facing -y (front) */
 const BAND_GEO = (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true, -Math.PI, Math.PI * 2); g.rotateX(Math.PI / 2); return g; })();
+/** superellipse (|x/a|^n + |y/b|^n = 1) open tube, Z-up, height h centred on z 0; u = 0.5 at the front (-y) */
+const superPt = (t: number, a: number, b: number, n: number): [number, number] => {
+  const c = Math.cos(t), s = Math.sin(t);
+  return [a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n)];
+};
+const superTube = (a: number, b: number, n: number, h: number, seg = 96) => {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const u = i / seg; const t = -Math.PI / 2 + (u - 0.5) * Math.PI * 2; // u 0.5 -> t -PI/2 -> (0, -b) front
+    const [x, y] = superPt(t, a, b, n);
+    pos.push(x, y, -h / 2, x, y, h / 2); uv.push(u, 0, u, 1);
+  }
+  for (let i = 0; i < seg; i++) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  // outward normals: flip triangles if the first normal points inward
+  const nrm = g.getAttribute('normal'); const p0 = new THREE.Vector3(pos[0], pos[1], 0), n0 = new THREE.Vector3(nrm.getX(0), nrm.getY(0), 0);
+  if (p0.dot(n0) < 0) { const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals(); }
+  return g;
+};
+const superCap = (a: number, b: number, n: number, k: number, seg = 96) => {
+  const pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const [x, y] = superPt((i / seg) * Math.PI * 2, a, b, n);
+    pos.push(x, y, 0, x * k, y * k, 0);
+  }
+  for (let i = 0; i < seg; i++) { const j = i * 2; idx.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const nz = g.getAttribute('normal').getZ(0); if (nz < 0) { const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals(); }
+  return g;
+};
+const WAIST_GEO = superTube(0.228, 0.142, 6, 0.11);
+const WAIST_CAP = superCap(0.229, 0.143, 6, 0.8);
 /** decal plane facing -y (front), texture upright (+z) */
 const DECAL_GEO = (() => { const g = new THREE.PlaneGeometry(2, 2); g.rotateX(Math.PI / 2); return g; })();
 /** upper hemisphere (dome toward +z) */
@@ -138,6 +180,17 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
       {!(look as any).hatHair && [-1, 1].map((sx) => (
         <Prim key={sx} kind="box" mat={m.hair} pos={[sx * 0.2, -0.04, 0.24]} scale={[0.018, 0.04, 0.05]} outline={0.005} />
       ))}
+      {look.shortHair && (
+        <>
+          {/* BENGIS short hair: scalloped nape hairline + a few lighter crown/back tufts so the back view isn't one solid blob */}
+          {([[-0.1, 0.15, 0.075], [-0.05, 0.18, 0.08499999999999999], [0, 0.178, 0.075], [0.05, 0.18, 0.08499999999999999], [0.1, 0.15, 0.075]] as V3[]).map((q, i) => (
+            <Prim key={`nape${i}`} kind="sphere" mat={m.hair} pos={q} scale={[0.032, 0.022, 0.03]} outline={0.004} />
+          ))}
+          {!(look as any).hatHair && ([[-0.12, 0.205, 0.3], [0, 0.243, 0.27], [0.12, 0.205, 0.3], [-0.07, 0.191, 0.38], [0.07, 0.191, 0.38], [-0.16, 0.168, 0.2], [0.16, 0.168, 0.2], [-0.06, 0.218, 0.16], [0.06, 0.218, 0.16], [0, 0.217, 0.36]] as V3[]).map((q, i) => (
+            <Prim key={`tuft${i}`} kind="sphere" color="#34343E" pos={q} scale={[0.034, 0.012, 0.022]} rot={[0, 0, (i % 3 - 1) * 0.5]} outline={false} shadow={false} />
+          ))}
+        </>
+      )}
       {spikes.map(([x, z, rz, rx], i) => (
         <Prim key={i} kind="cone" mat={m.hair} pos={[x, rx >= 0 ? -0.12 : 0.02, z]} scale={[0.06, 0.05, 0.13]} rot={[(110 * Math.PI) / 180 + rx, 0, rz]} args={{ seg: 6 }} outline={0.008} />
       ))}
@@ -163,13 +216,32 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
 const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string }> = ({ side, m, pose, iris }) => {
   const ex = side * 0.078, ez = 0.215;
   const [ox, oz] = pose.face.eyeOff;
+  const arc = pose.face.arc ?? 0, lid = pose.face.lid ?? 0;
+  if (arc > 0.5) {
+    // laugh: eye squeezed into a ^ arc (half torus, open side down)
+    return (
+      <group position={[ex + ox, faceY(ex, ez) - 0.004, ez + oz - 0.004]}>
+        <G rot={[Math.PI / 2, 0, 0]} scale={[0.03, 0.03, 0.03]}>
+          <Prim kind="torus" mat={m.face} args={{ arc: Math.PI, tube: 0.24, seg: 12 }} outline={false} />
+        </G>
+      </group>
+    );
+  }
   return (
+    <>
+    {lid > 0.05 && (
+      /* heavy upper lid: thick dark lid line across the top of the (squashed) eye, tilted down toward the outer corner */
+      <group position={[ex + ox, faceY(ex, ez + 0.046 * pose.face.eyes) - 0.006, ez + oz + 0.044 * Math.max(0.06, pose.face.eyes)]} rotation={[0, side * 0.12, 0]}>
+        <Prim kind="box" mat={m.face} scale={[0.037, 0.008, 0.006 * lid]} outline={false} shadow={false} />
+      </group>
+    )}
     <group position={[ex + ox, faceY(ex, ez), ez + oz]} scale={[1, 1, Math.max(0.06, pose.face.eyes)]}>
       <Prim kind="sphere" mat={m.face} scale={[0.032, 0.012, 0.046]} outline={false} />
       <Prim kind="sphere" mat={toon(iris ?? '#2865A5')} pos={[0, -0.006, -0.014]} scale={[0.022, 0.008, 0.02]} outline={false} />
       <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[side * 0.01, -0.012, 0.016]} scale={[0.01, 0.004, 0.011]} outline={false} shadow={false} />
       <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[-side * 0.008, -0.012, -0.018]} scale={[0.005, 0.003, 0.005]} outline={false} shadow={false} />
     </group>
+    </>
   );
 };
 
@@ -222,10 +294,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
         <Prim kind="box" mat={legsMat} pos={[0, 0, 0]} scale={[0.18, 0.11, 0.07]} />
         {look.shorts && (
           <>
-            {/* BENGIS Muay Thai shorts: pelvis block + wide waistband with the canvas text wrapped round it (front = -y) */}
-            <Prim kind="box" color={look.shorts} pos={[0, 0, -0.05]} scale={[0.2, 0.126, 0.06]} args={{ round: 0.25 }} outline={0.006} />
-            <mesh geometry={BAND_GEO} material={texMat(`band${look.shortsBand}${look.shortsText}`, bandTex(look.shortsBand ?? '#E0B23A', look.shortsText ?? ''))} position={[0, 0, 0.045]} scale={[0.216, 0.144, 0.092]} castShadow receiveShadow />
-            <Prim kind="cyl" color={look.shortsBand ?? '#E0B23A'} pos={[0, 0, 0.045]} scale={[0.212, 0.14, 0.09]} args={{ seg: 48 }} outline={0.006} />
+            {/* BENGIS Muay Thai shorts pelvis: elliptic cylinder (stays inside the waistband even when the torso twists);
+                its top (z 0.015) tucks up inside the waistband, which lives in the torso (breath) frame below */}
+            <Prim kind="cyl" color={look.shorts} pos={[0, 0, -0.05]} scale={[0.2, 0.128, 0.13]} args={{ seg: 40 }} outline={0.006} />
           </>
         )}
         <N m={local.spine}>
@@ -276,11 +347,20 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {(look as any).pocketPaper && <Prim kind="box" color="#FAF7EE" pos={[0.12, -0.156, 0.1]} scale={[0.05, 0.005, 0.07]} rot={[0, 0.3, 0]} outline={0.004} />}
               </>
             )}
+            {look.shorts && (
+              <>
+                {/* BENGIS waistband: superellipse tube (n = 6) that fully encloses the torso box (|x| 0.205, |y| 0.118) with margin;
+                    torso bottom (z -0.035) ends inside it (band z -0.05..0.06). Top cap annulus closes the gap seen from above. */}
+                <mesh geometry={WAIST_GEO} material={texMat(`band${look.shortsBand}${look.shortsText}`, bandTex(look.shortsBand ?? '#E0B23A', look.shortsText ?? ''))} position={[0, 0, 0.005]} castShadow receiveShadow />
+                <mesh geometry={WAIST_GEO} material={outlineMat(0.006)} position={[0, 0, 0.005]} />
+                <mesh geometry={WAIST_CAP} material={toon(look.shortsBand ?? '#E0B23A')} position={[0, 0, 0.06]} />
+              </>
+            )}
             {look.abs && (
               <>
                 {/* BENGIS lean athletic torso: subtle pec + ab lines (darker skin) flush on the flat torso front */}
                 {[-1, 1].map((sx) => <Prim key={`pec${sx}`} kind="box" color={look.abs} pos={[sx * 0.085, -0.119, 0.335]} scale={[0.075, 0.003, 0.0045]} rot={[0, sx * -0.18, 0]} outline={false} shadow={false} />)}
-                <Prim kind="box" color={look.abs} pos={[0, -0.119, 0.2]} scale={[0.0035, 0.003, 0.1]} outline={false} shadow={false} />
+                <Prim kind="box" color={look.abs} pos={[0, -0.119, 0.215]} scale={[0.0035, 0.003, 0.085]} outline={false} shadow={false} />
                 {[0.24, 0.17].map((z) => <Prim key={`ab${z}`} kind="box" color={look.abs} pos={[0, -0.119, z]} scale={[0.05, 0.003, 0.0035]} outline={false} shadow={false} />)}
               </>
             )}
@@ -290,6 +370,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 <Prim kind="box" color={look.tee} pos={[0, 0.003, 0.225]} scale={[0.238, 0.148, 0.3]} args={{ round: 0.12 }} outline={0.008} />
                 <Prim kind="box" color={look.tee} pos={[0, 0.003, 0.43]} scale={[0.262, 0.15, 0.1]} args={{ round: 0.14 }} outline={0.008} />
                 <Prim kind="torus" color="#2A2A30" pos={[0, 0.0, 0.528]} scale={[0.072, 0.068, 0.1]} args={{ tube: 0.2, seg: 28 }} outline={false} />
+                {look.teeBack && (
+                  <mesh geometry={DECAL_GEO} material={texMat(`back${look.teeBack}${look.teeAccent}`, backTex(look.teeBack, look.teeAccent ?? '#1FB8A6'), true)} position={[0, 0.153, 0.4]} rotation={[0, 0, Math.PI]} scale={[0.15, 1, 0.0375]} />
+                )}
                 {look.teeText && (
                   <mesh geometry={DECAL_GEO} material={texMat(`graf${look.teeText}${look.teeAccent}`, graffitiTex(look.teeText, look.teeAccent ?? '#1FB8A6'), true)} position={[0, -0.153, 0.275]} scale={[0.2, 1, 0.1]} />
                 )}
@@ -396,7 +479,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   <Eye side={1} m={m} pose={pose} iris={look.iris} />
                   <Eye side={-1} m={m} pose={pose} iris={look.iris} />
                   {[1, -1].map((sx) => {
-                    const extra = 0;
+                    const extra = sx === 1 ? (f.skew ?? 0) * 0.014 : 0; // crooked smirk: one raised brow
                     return (
                       <group key={`br${sx}`} position={[sx * 0.08, faceY(sx * 0.08, 0.285) - 0.004, 0.285 + f.browZ + extra]} rotation={[0, f.browRot * sx, 0]}>
                         <Prim kind="box" mat={m.face} scale={[0.045, 0.008, 0.011]} outline={false} />
@@ -407,13 +490,24 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     {/* ONE mouth at a time (fix: smile arc + open oval used to render together, 0.017 apart, reading as two mouths).
                         Closed/idle = smile arc; talking = a single open mouth centred where the arc was, width follows smile, not 'open'. */}
                     {mArc > 0.02 && (
+                      (f.skew ?? 0) > 0.3 ? (
+                        /* crooked one-sided smirk: flat line on one side curling up on the other (quarter arc + short bar) */
+                        <group position={[0.012 * (f.skew ?? 0), 0, 0.006]}>
+                          <Prim kind="box" mat={m.mouth} pos={[-0.018, 0, 0]} scale={[0.022, 0.006, 0.0045]} outline={false} shadow={false} />
+                          <G pos={[0.004, 0, 0.024]} rot={[-Math.PI / 2, 0, 0]} scale={[0.024, 0.024, 0.024]}>
+                            <Prim kind="torus" mat={m.mouth} args={{ arc: Math.PI / 2, tube: 0.2, seg: 8 }} outline={false} />
+                          </G>
+                        </group>
+                      ) : (
                       <G pos={[0, 0, 0.012]} rot={[f.frown > 0.5 ? Math.PI / 2 : -Math.PI / 2, 0, 0]} scale={[0.045 * Math.max(0.6, smile) * mArc, 0.045 * smile * mArc, 0.045]}>
                         <Prim kind="torus" mat={m.mouth} args={{ arc: Math.PI, tube: 0.2, seg: 12 }} outline={false} />
                       </G>
+                      )
                     )}
                     {mOpen > 0.02 && (
                       <>
                         <Prim kind="sphere" mat={m.mouth} pos={[0, 0, 0.004 - 0.006 * mOpen]} scale={[(f.round > 0.5 ? 0.024 : 0.036 + 0.01 * Math.min(1, smile)) * (0.55 + 0.45 * mOpen), 0.012, 0.006 + 0.026 * Math.min(1, open) * mOpen]} outline={false} />
+                        {smile > 1.2 && open > 0.5 && <Prim kind="box" color="#FFFFFF" pos={[0, -0.004, 0.004 - 0.006 * mOpen + (0.006 + 0.026 * Math.min(1, open) * mOpen) * 0.62]} scale={[0.032, 0.006, 0.0055]} outline={false} shadow={false} />}
                         {open > 0.45 && f.round <= 0.5 && <Prim kind="sphere" mat={toon('#E8707F')} pos={[0, 0.004, -0.008 - 0.006 * Math.min(1, open)]} scale={[0.017, 0.006, 0.006 * Math.min(1, open)]} outline={false} shadow={false} />}
                       </>
                     )}

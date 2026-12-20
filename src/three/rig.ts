@@ -37,7 +37,9 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   tee?: string; teeText?: string; teeAccent?: string; chain?: string; chainCross?: boolean; wristR?: string;
   snapback?: string; capLogo?: boolean; capTilt?: number; shoe?: string; sole?: string; mic?: boolean;
   // iris colour override, shortHair = fringe lifted off the brows, abs = pec/ab line colour on a shirtless torso
-  iris?: string; shortHair?: boolean; abs?: string };
+  iris?: string; shortHair?: boolean; abs?: string;
+  // small back print text on the tee (upper back)
+  teeBack?: string };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -234,10 +236,10 @@ export const LOOKS: Record<string, Look> = {
   // Off the ring: tilted black snapback (green-blue globe logo), oversized black tee with a white graffiti 'BENGIS' (teal accent),
   // silver chain + cross, white wristband (right), dark jeans, white sneakers; `_mic` = holding a hand mic below the mouth (arm pose 'mic')
   bengis_street: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', hatHair: true, outfit: 'tee', top: '#17171A', topDark: '#17171A', legs: '#232B3D',
-    tee: '#17171A', teeText: 'BENGIS', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.22,
+    tee: '#17171A', teeText: 'BENGIS', teeBack: 'DARI TIMUR', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.22,
     shoe: '#F4F4F2', sole: '#2A2A2E', earring: '#E6E8EE', blush: '#A0484A', iris: '#3A2414', shortHair: true },
   bengis_street_mic: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', hatHair: true, outfit: 'tee', top: '#17171A', topDark: '#17171A', legs: '#232B3D',
-    tee: '#17171A', teeText: 'BENGIS', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.22,
+    tee: '#17171A', teeText: 'BENGIS', teeBack: 'DARI TIMUR', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.22,
     shoe: '#F4F4F2', sole: '#2A2A2E', earring: '#E6E8EE', blush: '#A0484A', mic: true, iris: '#3A2414', shortHair: true },
   // SW23: Pak Wahyu (Dimas' boss, kepala cabang PT KALTIM Balikpapan): light-blue office shirt, dark trousers, greying hair, glasses
   sw23_pak_wahyu: { skin: '#C8916A', hair: '#4A4A50', hairStyle: 'round', outfit: 'tee', top: '#BFD6EA', topDark: '#93B2CC', legs: '#2B2F3A', mustache: '#3A3A3E', specs: '#2A2A2E' },
@@ -283,7 +285,8 @@ export const ARM_POSES: Record<string, Pose> = {
   jab: { t: [-0.02, -0.62, 0.1], pole: [1, 0.2, -1] },
 };
 
-//               browZ  browRot eyes  smile frown open round
+//               browZ  browRot eyes  smile frown open round  [lid skew arc]  (optional extras, default 0:
+//               lid = heavy upper-lid line, skew = one-sided crooked smile + raised brow, arc = eyes squeezed into ^ ^ arcs)
 export const EXPRESSIONS: Record<string, number[]> = {
   neutral: [0.0, 0.0, 1.0, 0.75, 0, 0, 0],
   happy: [0.01, 0.0, 0.85, 1.1, 0, 0, 0],
@@ -297,8 +300,13 @@ export const EXPRESSIONS: Record<string, number[]> = {
   cry: [0.012, 0.42, 0.22, 0.95, 1, 0.95, 0],
   shock: [0.05, 0.0, 1.45, 0.0, 0, 1.15, 1],
   proud: [0.014, -0.06, 0.55, 1.3, 0, 0.0, 0],
-  // BENGIS sheet: smug half-closed eyes, calm grin
-  smug: [0.006, -0.08, 0.45, 1.0, 0, 0, 0],
+  // BENGIS sheet (use the optional extras): smug = heavy-lidded half-closed eyes + flat smile; crooked = one-sided smirk;
+  // talkmid = static mid-open talking mouth; shout = angry brows + wide open mouth; laughbig = ^ ^ eyes + wide open grin
+  smug: [0.002, -0.06, 0.6, 0.8, 0, 0, 0, 1, 0.25, 0],
+  crooked: [0.008, 0.0, 0.92, 0.9, 0, 0, 0, 0, 1, 0],
+  talkmid: [0.008, 0.0, 1.0, 0.9, 0, 0.42, 0],
+  shout: [-0.01, -0.44, 0.9, 0.35, 1, 1.15, 0],
+  laughbig: [0.024, 0.06, 1.0, 1.4, 0, 0.95, 0, 0, 0, 1],
   sad: [0.01, 0.34, 0.7, 0.6, 1, 0, 0],
   softsmile: [0.006, 0.16, 0.72, 0.95, 0, 0, 0],
   angry: [-0.006, -0.34, 0.82, 0.25, 1, 0, 0],
@@ -358,7 +366,9 @@ export type CharPose = {
   head: [number, number]; // roll, nod
   arms: Record<'L' | 'R', { t: V3; pole: V3; finger: number }>;
   legs: Record<'L' | 'R', [number, number]>; // thigh, knee
-  face: { browZ: number; browRot: number; eyes: number; smile: number; frown: number; open: number; round: number; eyeOff: [number, number] };
+  face: { browZ: number; browRot: number; eyes: number; smile: number; frown: number; open: number; round: number; eyeOff: [number, number]; lid?: number; skew?: number; arc?: number };
+  /** optional torso twist (rad, about the spine axis; negative = left shoulder forward) */
+  twist?: number;
   xray: number; // 0 opaque .. 1 x-ray
   elder: number; // 0 young .. 1 grandpa costume
   brainGlow: number;
@@ -370,7 +380,7 @@ export function fk(p: CharPose) {
   const m: Record<string, THREE.Matrix4> = {};
   m.root = mul(T(...p.root), Rz(p.yaw), p.lying ? Rx(-Math.PI / 2) : M4());
   m.hips = mul(T(0, 0, p.hipsZ), Rz(p.sway));
-  m.spine = mul(Ry(p.lean[1]), Rx(-p.lean[0]));
+  m.spine = mul(Rz(p.twist ?? 0), Ry(p.lean[1]), Rx(-p.lean[0]));
   m.breath = mul(Rx(0.012 * p.breath), S(1, 1, 1 + 0.012 * p.breath));
   m.chest = T(0, 0, 0.5);
   m.neck = mul(T(0, 0, 0.02), Rz(p.neck[0] * 0.75), Rx(p.neck[1] * 0.7));
@@ -438,6 +448,7 @@ export class ActorAnim {
   neck = new Track<number[]>([0, 0]);
   head = new Track<number[]>([0, 0]);
   lean = new Track<number[]>([0, 0]);
+  twist = new Track<number>(0);
   xray = new Track<number>(0);
   elder = new Track<number>(0);
   shivers: Array<[number, number, number]> = [];
@@ -472,7 +483,7 @@ export class ActorAnim {
     };
     this.legs = { L: { th: new Track(0), kn: new Track(0) }, R: { th: new Track(0), kn: new Track(0) } };
     const n = EXPRESSIONS.neutral;
-    ['browZ', 'browRot', 'eyes', 'smile', 'frown', 'open', 'round'].forEach((k, i) => (this.face[k] = new Track<number>(n[i])));
+    ['browZ', 'browRot', 'eyes', 'smile', 'frown', 'open', 'round', 'lid', 'skew', 'arc'].forEach((k, i) => (this.face[k] = new Track<number>(n[i] ?? 0)));
     if (cfg.life) {
       const l = typeof cfg.life === 'object' ? cfg.life : {};
       this.life = { blink: l.blink !== false, head: l.head ?? 0.045, overshoot: l.overshoot !== false, breath: l.breath ?? 1.4 };
@@ -515,13 +526,13 @@ export class ActorAnim {
   }
 
   expression(name: string, frame: number, trans = 5) {
-    const keys = ['browZ', 'browRot', 'eyes', 'smile', 'frown', 'open', 'round'];
+    const keys = ['browZ', 'browRot', 'eyes', 'smile', 'frown', 'open', 'round', 'lid', 'skew', 'arc'];
     const prev = EXPRESSIONS[this.exprState];
     const next = EXPRESSIONS[name];
     if (!next) throw new Error(`unknown expression ${name}`);
     keys.forEach((k, i) => {
-      this.face[k].set(frame, prev[i]);
-      this.face[k].set(frame + trans, next[i]);
+      this.face[k].set(frame, prev[i] ?? 0);
+      this.face[k].set(frame + trans, next[i] ?? 0);
     });
     this.exprState = name;
   }
@@ -574,6 +585,7 @@ export class ActorAnim {
       case 'lean':
         this.lean.set(f, this.lean.last());
         this.lean.set(f + tr, [ev.fwd ?? 0, ev.side ?? 0]);
+        if (ev.twist !== undefined) { this.twist.set(f, this.twist.at(f)); this.twist.set(f + tr, ev.twist); }
         break;
       case 'talk': {
         const r = rng(ev.seed ?? 1);
@@ -793,7 +805,9 @@ export class ActorAnim {
         browZ: fc.browZ.at(fRaw), browRot: fc.browRot.at(fRaw), eyes: fc.eyes.at(fRaw) * this.blink.at(fRaw), smile: fc.smile.at(fRaw),
         frown: fc.frown.at(fRaw, true), open: Math.max(fc.open.at(fRaw), this.talk.at(fRaw)), round: fc.round.at(fRaw, true),
         eyeOff: [Math.max(-0.012, Math.min(0.012, neck[0] * 0.02)), Math.max(-0.01, Math.min(0.01, neck[1] * 0.02))],
+        lid: fc.lid.at(fRaw), skew: fc.skew.at(fRaw), arc: fc.arc.at(fRaw),
       },
+      twist: this.twist.at(f),
       xray: this.xray.at(f),
       elder: this.elder.at(f),
       brainGlow: this.brainGlow.at(f),
