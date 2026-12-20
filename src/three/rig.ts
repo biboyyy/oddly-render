@@ -302,10 +302,10 @@ export const EXPRESSIONS: Record<string, number[]> = {
   proud: [0.014, -0.06, 0.55, 1.3, 0, 0.0, 0],
   // BENGIS sheet (use the optional extras): smug = heavy-lidded half-closed eyes + flat smile; crooked = one-sided smirk;
   // talkmid = static mid-open talking mouth; shout = angry brows + wide open mouth; laughbig = ^ ^ eyes + wide open grin
-  smug: [0.002, -0.06, 0.6, 0.8, 0, 0, 0, 1, 0.25, 0],
+  smug: [0.0, -0.06, 0.5, 0.62, 0, 0, 0, 1, 0.2, 0],
   crooked: [0.008, 0.0, 0.92, 0.9, 0, 0, 0, 0, 1, 0],
   talkmid: [0.008, 0.0, 1.0, 0.9, 0, 0.42, 0],
-  shout: [-0.01, -0.44, 0.9, 0.35, 1, 1.15, 0],
+  shout: [-0.01, -0.44, 0.9, 1.0, 1, 1.15, 0],
   laughbig: [0.024, 0.06, 1.0, 1.4, 0, 0.95, 0, 0, 0, 1],
   sad: [0.01, 0.34, 0.7, 0.6, 1, 0, 0],
   softsmile: [0.006, 0.16, 0.72, 0.95, 0, 0, 0],

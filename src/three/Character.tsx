@@ -107,9 +107,13 @@ const superPt = (t: number, a: number, b: number, n: number): [number, number] =
 };
 const superTube = (a: number, b: number, n: number, h: number, seg = 96) => {
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  // sample by angle (starting at the back, +y), then assign u by ARC LENGTH so text isn't stretched on the flat front (u 0.5 = front, -y)
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i <= seg; i++) pts.push(superPt(Math.PI / 2 + (i / seg) * Math.PI * 2, a, b, n));
+  const cum = [0];
+  for (let i = 1; i <= seg; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   for (let i = 0; i <= seg; i++) {
-    const u = i / seg; const t = -Math.PI / 2 + (u - 0.5) * Math.PI * 2; // u 0.5 -> t -PI/2 -> (0, -b) front
-    const [x, y] = superPt(t, a, b, n);
+    const [x, y] = pts[i]; const u = cum[i] / cum[seg];
     pos.push(x, y, -h / 2, x, y, h / 2); uv.push(u, 0, u, 1);
   }
   for (let i = 0; i < seg; i++) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
@@ -132,7 +136,7 @@ const superCap = (a: number, b: number, n: number, k: number, seg = 96) => {
   const nz = g.getAttribute('normal').getZ(0); if (nz < 0) { const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals(); }
   return g;
 };
-const WAIST_GEO = superTube(0.228, 0.142, 6, 0.11);
+const WAIST_GEO = superTube(0.228, 0.142, 6, 0.11, 384);
 const WAIST_CAP = superCap(0.229, 0.143, 6, 0.8);
 /** decal plane facing -y (front), texture upright (+z) */
 const DECAL_GEO = (() => { const g = new THREE.PlaneGeometry(2, 2); g.rotateX(Math.PI / 2); return g; })();
@@ -286,6 +290,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
   // hard switch (never both): closed/idle = smile arc, open > 0.06 = single open mouth whose size follows `open`
   const mOpen = open > 0.06 ? Math.min(1, 0.45 + open * 2.5) : 0;
   const mArc = open > 0.06 ? 0 : 1;
+  // BENGIS sheet: big laugh (arc eyes) / angry shout (frown + open > 1) get a wider, taller open mouth; other expressions unchanged
+  const bigMouth = (f.arc ?? 0) > 0.5 || (f.frown > 0.5 && open > 1.0);
+  const wideM = bigMouth ? 1.4 : 1, tallM = bigMouth ? 1.25 : 1;
   const legsMat = toon(m.legs);
   const topMat = toon(m.top);
   return (
@@ -479,7 +486,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   <Eye side={1} m={m} pose={pose} iris={look.iris} />
                   <Eye side={-1} m={m} pose={pose} iris={look.iris} />
                   {[1, -1].map((sx) => {
-                    const extra = sx === 1 ? (f.skew ?? 0) * 0.014 : 0; // crooked smirk: one raised brow
+                    const extra = sx === 1 ? (f.skew ?? 0) * 0.024 : 0; // crooked smirk: one raised brow
                     return (
                       <group key={`br${sx}`} position={[sx * 0.08, faceY(sx * 0.08, 0.285) - 0.004, 0.285 + f.browZ + extra]} rotation={[0, f.browRot * sx, 0]}>
                         <Prim kind="box" mat={m.face} scale={[0.045, 0.008, 0.011]} outline={false} />
@@ -493,9 +500,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                       (f.skew ?? 0) > 0.3 ? (
                         /* crooked one-sided smirk: flat line on one side curling up on the other (quarter arc + short bar) */
                         <group position={[0.012 * (f.skew ?? 0), 0, 0.006]}>
-                          <Prim kind="box" mat={m.mouth} pos={[-0.018, 0, 0]} scale={[0.022, 0.006, 0.0045]} outline={false} shadow={false} />
-                          <G pos={[0.004, 0, 0.024]} rot={[-Math.PI / 2, 0, 0]} scale={[0.024, 0.024, 0.024]}>
-                            <Prim kind="torus" mat={m.mouth} args={{ arc: Math.PI / 2, tube: 0.2, seg: 8 }} outline={false} />
+                          <Prim kind="box" mat={m.mouth} pos={[-0.02, 0, 0]} scale={[0.026, 0.007, 0.0065]} outline={false} shadow={false} />
+                          <G pos={[0.006, 0, 0.026]} rot={[-Math.PI / 2, 0, 0]} scale={[0.026, 0.026, 0.026]}>
+                            <Prim kind="torus" mat={m.mouth} args={{ arc: Math.PI / 2, tube: 0.26, seg: 8 }} outline={false} />
                           </G>
                         </group>
                       ) : (
@@ -506,8 +513,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     )}
                     {mOpen > 0.02 && (
                       <>
-                        <Prim kind="sphere" mat={m.mouth} pos={[0, 0, 0.004 - 0.006 * mOpen]} scale={[(f.round > 0.5 ? 0.024 : 0.036 + 0.01 * Math.min(1, smile)) * (0.55 + 0.45 * mOpen), 0.012, 0.006 + 0.026 * Math.min(1, open) * mOpen]} outline={false} />
-                        {smile > 1.2 && open > 0.5 && <Prim kind="box" color="#FFFFFF" pos={[0, -0.004, 0.004 - 0.006 * mOpen + (0.006 + 0.026 * Math.min(1, open) * mOpen) * 0.62]} scale={[0.032, 0.006, 0.0055]} outline={false} shadow={false} />}
+                        <Prim kind="sphere" mat={m.mouth} pos={[0, 0, 0.004 - 0.006 * mOpen]} scale={[(f.round > 0.5 ? 0.024 : 0.036 + 0.01 * Math.min(1, smile)) * (0.55 + 0.45 * mOpen) * wideM, 0.012, (0.006 + 0.026 * Math.min(1, open) * mOpen) * tallM]} outline={false} />
+                        {smile > 1.2 && open > 0.5 && <Prim kind="box" color="#FFFFFF" pos={[0, -0.004, 0.004 - 0.006 * mOpen + (0.006 + 0.026 * Math.min(1, open) * mOpen) * tallM * 0.62]} scale={[0.032 * wideM, 0.006, 0.0055]} outline={false} shadow={false} />}
                         {open > 0.45 && f.round <= 0.5 && <Prim kind="sphere" mat={toon('#E8707F')} pos={[0, 0.004, -0.008 - 0.006 * Math.min(1, open)]} scale={[0.017, 0.006, 0.006 * Math.min(1, open)]} outline={false} shadow={false} />}
                       </>
                     )}
