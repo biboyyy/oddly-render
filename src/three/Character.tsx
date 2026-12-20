@@ -560,8 +560,19 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   ))}
                   {look.snapback && (
                     /* BENGIS snapback: structured dome + band + flat brim, globe logo on the front panel, worn tilted (yaw capTilt) */
+                    /* capBack: worn backwards (Rz PI): brim + globe logo panel at the back, tipped back (+x tilt) so the forehead and
+                       hairline show; the rear adjuster opening (hair visible + strap) now sits above the forehead */
                     <group rotation={[0, 0, look.capTilt ?? 0]}>
-                      <group rotation={[-0.08, 0, 0]} position={[0, 0.01, 0.3]}>
+                     <group rotation={[0, 0, look.capBack ? Math.PI : 0]}>
+                      <group rotation={[look.capBack ? 0.2 : -0.08, 0, 0]} position={[0, look.capBack ? -0.006 : 0.01, look.capBack ? 0.302 : 0.3]}>
+                        {look.capBack && (
+                          <>
+                            {/* adjuster opening (arch of hair showing through) + snap strap across its bottom, on the cap's rear panel (+y here) */}
+                            <Prim kind="sphere" color="#2A2A31" pos={[0, 0.204, 0.058]} scale={[0.052, 0.022, 0.034]} outline={0.004} shadow={false} />
+                            <Prim kind="box" color="#3C3C44" pos={[0, 0.226, 0.03]} scale={[0.06, 0.006, 0.008]} outline={0.003} shadow={false} />
+                            {[-0.035, -0.012, 0.012, 0.035].map((x) => <Prim key={`snap${x}`} kind="sphere" color="#9A9EA6" pos={[x, 0.232, 0.03]} scale={0.005} outline={false} shadow={false} />)}
+                          </>
+                        )}
                         <mesh geometry={DOME_GEO} material={toon(look.snapback, { side: THREE.DoubleSide })} scale={[0.226, 0.222, 0.165]} castShadow receiveShadow />
                         <mesh geometry={DOME_GEO} material={outlineMat(0.008)} scale={[0.226, 0.222, 0.165]} />
                         <Prim kind="cyl" color={look.snapback} pos={[0, 0, 0.012]} scale={[0.227, 0.223, 0.03]} args={{ seg: 40 }} outline={0.006} />
@@ -571,6 +582,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                           <mesh geometry={DECAL_GEO} material={texMat('globe', globeTex(), true)} position={[0, -0.207, 0.07]} rotation={[-0.56, 0, 0]} scale={[0.046, 1, 0.046]} />
                         )}
                       </group>
+                     </group>
                     </group>
                   )}
                   {look.turban && (
