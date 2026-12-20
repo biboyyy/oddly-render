@@ -28,7 +28,8 @@ export const SceneContainer: React.FC<{ scene: SceneData; punch?: boolean }> = (
         {scene.cinematic ? <Cinematic spec={scene.cinematic} /> : world ? <Scene3D world={world} /> : <OffthreadVideo src={staticFile(scene.video)} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
       </SceneTransition>
       {/* readability gradients for header (top) and subtitles (bottom) */}
-      <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(16,27,50,0.5) 0%, rgba(16,27,50,0) 15%, rgba(16,27,50,0) 60%, rgba(16,27,50,0.45) 100%)' }} />
+      {/* (scene.noScrim: opt out, e.g. pure-white BENGIS shadowbox / character sheets) */}
+      {!(scene as any).noScrim && <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(16,27,50,0.5) 0%, rgba(16,27,50,0) 15%, rgba(16,27,50,0) 60%, rgba(16,27,50,0.45) 100%)' }} />}
       <FxLayer fx={scene.fx ?? []} anchors={anchors} />
       {scene.monitor && <HeartMonitor cfg={scene.monitor} />}
       <LabelLayer labels={scene.labels} anchors={anchors} />
