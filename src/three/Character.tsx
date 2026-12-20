@@ -146,7 +146,7 @@ const robeAB = (z: number): [number, number] => {
   return [P[P.length - 1][1], P[P.length - 1][2]];
 };
 /** open-front V: half-gap (fraction of the circumference) per height: wide at the throat, narrower at the waist, open to the hem */
-const robeGap = (z: number) => { const P: Array<[number, number]> = [[0.515, 0.115], [0.3, 0.085], [0.05, 0.075], [-0.4, 0.065]];
+const robeGap = (z: number) => { const P: Array<[number, number]> = [[0.515, 0.062], [0.3, 0.04], [0.05, 0.032], [-0.4, 0.03]];
   for (let i = 1; i < P.length; i++) if (z >= P[i][0]) { const t = (z - P[i][0]) / (P[i - 1][0] - P[i][0]); return P[i][1] + (P[i - 1][1] - P[i][1]) * t; }
   return P[P.length - 1][1]; };
 /** kind: 'main' = blue shell between the two V edges; 'lapL'/'lapR' = shawl lapel strips riding the V edges (width w, pushed out by k) */
@@ -234,20 +234,20 @@ const hairlinePhi = (a: number) => {
   return HAIRLINE[HAIRLINE.length - 1][1];
 };
 const hairShell = (dphi = 0, frontLift = 0) => {
-  const SEG = 96, ROWS = 18, pos: number[] = [], idx: number[] = [];
+  const SEG = 96, ROWS = 18, pos: number[] = [], idx: number[] = [], uv: number[] = [];
   for (let j = 0; j <= SEG; j++) {
     const az = -Math.PI + (j / SEG) * Math.PI * 2; // 0 = front (-y)
     const pm = hairlinePhi(az) + dphi - frontLift * Math.max(0, Math.cos(az));
     for (let i = 0; i <= ROWS; i++) {
       const ph = (i / ROWS) * pm;
-      pos.push(Math.sin(ph) * Math.sin(az), -Math.sin(ph) * Math.cos(az), Math.cos(ph));
+      pos.push(Math.sin(ph) * Math.sin(az), -Math.sin(ph) * Math.cos(az), Math.cos(ph)); uv.push(j / SEG, 1 - i / ROWS);
     }
   }
   for (let j = 0; j < SEG; j++) for (let i = 0; i < ROWS; i++) {
     const a = j * (ROWS + 1) + i, b = (j + 1) * (ROWS + 1) + i;
     idx.push(a, a + 1, b, b, a + 1, b + 1);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   const n = g.getAttribute('normal'); const k = Math.floor(ROWS / 2); // flip winding if normals point inward
   if (n.getZ(k) * pos[k * 3 + 2] + n.getX(k) * pos[k * 3] + n.getY(k) * pos[k * 3 + 1] < 0) {
     const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals();
@@ -255,6 +255,22 @@ const hairShell = (dphi = 0, frontLift = 0) => {
   return g;
 };
 const HAIRCAP_GEO = hairShell();
+/** short-crop hair texture (u = around the head, v = crown 1 -> hairline 0): near-black base, soft lighter crown sheen,
+ *  fine short strokes for texture and a slightly lighter, softened hairline (no dots or blobs) */
+const hairTex = (base: string) => canvasTex(`hair|${base}`, 1024, 256, (g, w, h) => {
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(110,110,130,0.0)'); sh.addColorStop(0.25, 'rgba(110,110,130,0.16)'); sh.addColorStop(0.5, 'rgba(110,110,130,0.0)');
+  g.fillStyle = sh; g.fillRect(0, 0, w, h);
+  let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  g.lineCap = 'round';
+  for (let i = 0; i < 2600; i++) {
+    const x = r() * w, y = r() * h, l = 4 + r() * 7;
+    g.strokeStyle = `rgba(150,150,170,${0.05 + r() * 0.07})`; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y + l); g.stroke();
+  }
+  const ed = g.createLinearGradient(0, h * 0.86, 0, h); ed.addColorStop(0, 'rgba(70,52,42,0)'); ed.addColorStop(1, 'rgba(70,52,42,0.55)');
+  g.fillStyle = ed; g.fillRect(0, h * 0.86, w, h * 0.14);
+});
 /** nape/side fade band: same hairline pushed ~0.13 rad lower (back/sides only), drawn just under the main shell in a hair-skin blend */
 const HAIRFADE_GEO = hairShell(0.13, 0.13);
 
@@ -294,7 +310,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
     const k = look.capBack ? 1.04 : 1.065;
     return (
       <group position={[0, 0, 0.21]}>
-        <mesh geometry={HAIRCAP_GEO} material={m.hair} scale={[RX * k, RY * k, RZ * (k - 0.01)]} castShadow receiveShadow />
+        <mesh geometry={HAIRCAP_GEO} material={texMat(`hair${look.hair}`, hairTex(look.hair))} scale={[RX * k, RY * k, RZ * (k - 0.01)]} castShadow receiveShadow />
         <mesh geometry={HAIRCAP_GEO} material={outlineMat(0.005)} scale={[RX * k, RY * k, RZ * (k - 0.01)]} />
         <mesh geometry={HAIRFADE_GEO} material={toon(look.hairFade ?? '#3A2A22')} scale={[RX * 1.018, RY * 1.018, RZ * 1.012]} />
       </group>
@@ -487,8 +503,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {look.robePatches && (
                   <>
                     {/* patches ON the robe front panels (outside the cream lapels), oriented to the panel surface normal, 5 mm proud */}
-                    <mesh geometry={DECAL_GEO} material={texMat('circpatch', circlePatchTex(), true)} position={[0.2464, -0.1173, 0.39]} rotation={[0, 0, 0.9749]} scale={[0.04, 1, 0.04]} />
-                    <mesh geometry={DECAL_GEO} material={texMat('crest', crestTex(), true)} position={[-0.2464, -0.1173, 0.39]} rotation={[0, 0, -0.9749]} scale={[0.04, 1, 0.047]} />
+                    <mesh geometry={DECAL_GEO} material={texMat('circpatch', circlePatchTex(), true)} position={[0.2104, -0.1473, 0.39]} rotation={[0, 0, 0.4507]} scale={[0.04, 1, 0.04]} />
+                    <mesh geometry={DECAL_GEO} material={texMat('crest', crestTex(), true)} position={[-0.2104, -0.1473, 0.39]} rotation={[0, 0, -0.4507]} scale={[0.04, 1, 0.047]} />
                   </>
                 )}
                 {look.robeBack && (
@@ -774,7 +790,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                         <Prim kind="cyl" color={look.robe} pos={[0, 0, -0.15]} scale={[0.088, 0.088, 0.3]} args={{ r2: 0.95, seg: 24 }} outline={0.007} />
                         {look.robePatches && side === 'L' && (
                           /* flag + 'TIMUR' patch on the outer face of the upper-left sleeve */
-                          <mesh geometry={DECAL_GEO} material={texMat('flagpatch', flagTex())} position={[0.092, 0, -0.1]} rotation={[0, 0, Math.PI / 2]} scale={[0.042, 1, 0.036]} />
+                          <>
+                            {[1, -1].map((q) => <mesh key={`flag${q}`} geometry={DECAL_GEO} material={texMat('flagpatch', flagTex())} position={[q * 0.093, 0, -0.1]} rotation={[0, 0, q * Math.PI / 2]} scale={[0.042, 1, 0.036]} />)}
+                          </>
                         )}
                       </>
                     )}
