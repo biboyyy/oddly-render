@@ -428,6 +428,8 @@ export type ActorCfg = {
   /** ep024 opt-in "life": idle breathing everywhere, auto-blinks, subtle head drift, overshoot gestures.
    *  true or { blink?: boolean; head?: number (amp rad); overshoot?: boolean; breath?: number } */
   life?: boolean | { blink?: boolean; head?: number; overshoot?: boolean; breath?: number };
+  /** keyframed choreography (BENGIS shadowbox): sample every frame (no 'on twos') and no idle hip sway, so planted feet don't slide */
+  smooth?: boolean;
 };
 
 type ArmVal = { t: V3; pole: V3; finger: number };
@@ -586,6 +588,25 @@ export class ActorAnim {
         this.head.set(f, this.head.last());
         this.head.set(f + tr, [ev.roll ?? 0, ev.nod ?? 0]);
         break;
+      case 'key': {
+        // raw keyframe on any body channel (choreography builders): root [x,y] (set-local m), yaw (deg), hipsZ, legs {L:[th,kn],R},
+        // arms {L:{t,pole},R} (resolved chest-local, no mirroring), lean [fwd,side], twist, neck [yaw,pitch]; e = easing of the segment ending here
+        const e = ev.e as string | undefined;
+        if (ev.root) { const o = this.origin; this.root.set(f, [o[0] + ev.root[0], o[1] + ev.root[1], this.root.last()[2]], e); }
+        if (ev.yaw !== undefined) this.yaw.set(f, (ev.yaw * Math.PI) / 180, e);
+        if (ev.hipsZ !== undefined) this.hipsZ.set(f, ev.hipsZ, e);
+        for (const s of ['L', 'R'] as const) {
+          if (ev.legs?.[s]) { this.legs[s].th.set(f, ev.legs[s][0], e); this.legs[s].kn.set(f, ev.legs[s][1], e); }
+          if (ev.arms?.[s]) {
+            const a = ev.arms[s]; this.arms[s].t.set(f, a.t, e); this.arms[s].pole.set(f, a.pole, e); this.arms[s].finger.set(f, a.finger ?? 0, e);
+            this.armState[s] = { t: a.t, pole: a.pole, finger: a.finger ?? 0 };
+          }
+        }
+        if (ev.lean) this.lean.set(f, ev.lean, e);
+        if (ev.twist !== undefined) this.twist.set(f, ev.twist, e);
+        if (ev.neck) this.neck.set(f, ev.neck, e);
+        break;
+      }
       case 'lean':
         this.lean.set(f, this.lean.last());
         this.lean.set(f + tr, [ev.fwd ?? 0, ev.side ?? 0]);
@@ -752,7 +773,7 @@ export class ActorAnim {
   poseAt(fRaw: number): CharPose {
     // cel-toon "on twos": limbs/head/torso hold each pose for TWOS_HOLD frames (30fps -> 15 poses/s);
     // root, yaw and face stay smooth. Pure function of frame, so render order is irrelevant.
-    const f = TWOS_HOLD > 1 ? Math.floor(fRaw / TWOS_HOLD) * TWOS_HOLD : fRaw;
+    const f = TWOS_HOLD > 1 && !this.cfg.smooth ? Math.floor(fRaw / TWOS_HOLD) * TWOS_HOLD : fRaw;
     const idleOn = !!this.life || this.idle.some(([a, b]) => f >= a && f <= b);
     const breath = idleOn ? (0.5 + 0.5 * Math.sin((f / 60) * Math.PI * 2)) * (this.life?.breath ?? 1) : 0;
     const arm = (s: 'L' | 'R') => ({ t: this.arms[s].t.at(f) as V3, pole: this.arms[s].pole.at(f) as V3, finger: this.arms[s].finger.at(f) });
@@ -798,7 +819,7 @@ export class ActorAnim {
       yaw: this.yaw.at(fRaw),
       lying: this.lying,
       hipsZ,
-      sway: idleOn ? 0.025 * Math.sin(f / 23) : 0,
+      sway: idleOn && !this.cfg.smooth ? 0.025 * Math.sin(f / 23) : 0,
       lean,
       breath,
       neck: [neck[0], neck[1]],
