@@ -145,12 +145,19 @@ const robeAB = (z: number): [number, number] => {
   for (let i = 1; i < P.length; i++) if (z >= P[i][0]) { const t = (z - P[i][0]) / (P[i - 1][0] - P[i][0]); return [P[i][1] + (P[i - 1][1] - P[i][1]) * t, P[i][2] + (P[i - 1][2] - P[i][2]) * t]; }
   return [P[P.length - 1][1], P[P.length - 1][2]];
 };
-const robeShell = (u0: number, u1: number, k = 1, z0 = -0.4, z1 = 0.515, segU = 80, segZ = 24) => {
+/** open-front V: half-gap (fraction of the circumference) per height: wide at the throat, narrower at the waist, open to the hem */
+const robeGap = (z: number) => { const P: Array<[number, number]> = [[0.515, 0.115], [0.3, 0.085], [0.05, 0.075], [-0.4, 0.065]];
+  for (let i = 1; i < P.length; i++) if (z >= P[i][0]) { const t = (z - P[i][0]) / (P[i - 1][0] - P[i][0]); return P[i][1] + (P[i - 1][1] - P[i][1]) * t; }
+  return P[P.length - 1][1]; };
+/** kind: 'main' = blue shell between the two V edges; 'lapL'/'lapR' = shawl lapel strips riding the V edges (width w, pushed out by k) */
+const robeShell = (kind: 'main' | 'lapL' | 'lapR', k = 1, z0 = -0.4, z1 = 0.515, w = 0.032, segU = 80, segZ = 24) => {
   const pos: number[] = [], idx: number[] = [];
   for (let j = 0; j <= segU; j++) {
-    const u = u0 + ((u1 - u0) * j) / segU; const t = -Math.PI / 2 + (u - 0.5) * Math.PI * 2;
     for (let i = 0; i <= segZ; i++) {
-      const z = z1 + ((z0 - z1) * i) / segZ; const [a, b] = robeAB(z); const [x, y] = superPt(t, a * k, b * k, ROBE_N);
+      const z = z1 + ((z0 - z1) * i) / segZ; const g = robeGap(z);
+      const [u0, u1] = kind === 'main' ? [0.5 + g, 1.5 - g] : kind === 'lapL' ? [0.5 + g - 0.003, 0.5 + g + w] : [1.5 - g - w, 1.5 - g + 0.003];
+      const u = u0 + ((u1 - u0) * j) / segU; const t = -Math.PI / 2 + (u - 0.5) * Math.PI * 2;
+      const [a, b] = robeAB(z); const [x, y] = superPt(t, a * k, b * k, ROBE_N);
       pos.push(x, y, z);
     }
   }
@@ -160,12 +167,24 @@ const robeShell = (u0: number, u1: number, k = 1, z0 = -0.4, z1 = 0.515, segU = 
   if (n.getX(m0) * pos[m0 * 3] + n.getY(m0) * pos[m0 * 3 + 1] < 0) { const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals(); }
   return g;
 };
-const ROBE_GAP = 0.012, ROBE_LAP = 0.03;
-const ROBE_GEO = robeShell(0.5 + ROBE_GAP, 1.5 - ROBE_GAP);
-const ROBE_LAPEL_L = robeShell(0.5 + ROBE_GAP - 0.002, 0.5 + ROBE_GAP + ROBE_LAP, 1.012);
-const ROBE_LAPEL_R = robeShell(1.5 - ROBE_GAP - ROBE_LAP, 1.5 - ROBE_GAP + 0.002, 1.012);
-const ROBE_HEM = robeShell(0.5 + ROBE_GAP - 0.002, 1.5 - ROBE_GAP + 0.002, 1.014, -0.4, -0.37);
-const ROBE_TOP = superCap(0.262, 0.162, ROBE_N, 0.42);
+/** flat shoulder yoke annulus (inner k0..outer k1 of the top profile) over the BACK/shoulders only, between the V edges (+ lapel width) */
+const robeYoke = (k0: number, k1: number, extra: number, seg = 80) => {
+  const [a, b] = robeAB(0.515); const g0 = robeGap(0.515) - extra; const pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= seg; j++) {
+    const u = 0.5 + g0 + ((1 - 2 * g0) * j) / seg; const t = -Math.PI / 2 + (u - 0.5) * Math.PI * 2;
+    const [x, y] = superPt(t, a, b, ROBE_N); pos.push(x * k1, y * k1, 0, x * k0, y * k0, 0);
+  }
+  for (let j = 0; j < seg; j++) { const q = j * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  if (g.getAttribute('normal').getZ(0) < 0) { const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals(); }
+  return g;
+};
+const ROBE_GEO = robeShell('main');
+const ROBE_LAPEL_L = robeShell('lapL', 1.012);
+const ROBE_LAPEL_R = robeShell('lapR', 1.012);
+const ROBE_HEM = robeShell('main', 1.014, -0.4, -0.37);
+const ROBE_TOP = robeYoke(0.42, 1.0, 0);           // blue shoulder top (no front piece: the V is open)
+const ROBE_SHAWL = robeYoke(0.5, 0.86, 0);     // cream shawl collar band round the back of the neck, meeting the lapels
 /** generic text/emblem textures for the robe (no real logos) */
 const robeBackTex = (t1: string, t2: string) => canvasTex(`rback|${t1}|${t2}`, 1024, 512, (g, w, h) => {
   g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -468,19 +487,20 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
               <>
                 {/* BENGIS walkout robe: open-front satin shell (outside torso + waistband), cream shawl lapels down both edges, collar,
                     shoulder cap, hem trim, chest patches (generic), gold crest, gold BENGIS / DARI TIMUR back print */}
-                <mesh geometry={ROBE_GEO} material={toon(look.robe, { side: THREE.DoubleSide })} castShadow receiveShadow />
+                <mesh geometry={ROBE_GEO} material={toon(look.robe)} castShadow receiveShadow />
+                <mesh geometry={ROBE_GEO} material={toon('#141A33', { side: THREE.BackSide })} />
                 <mesh geometry={ROBE_GEO} material={outlineMat(0.007)} />
-                <mesh geometry={ROBE_TOP} material={toon(look.robe)} position={[0, 0, 0.515]} />
+                <mesh geometry={ROBE_TOP} material={toon(look.robe, { side: THREE.DoubleSide })} position={[0, 0, 0.515]} />
+                <mesh geometry={ROBE_SHAWL} material={toon(look.robeLapel ?? '#E8D9A8', { side: THREE.DoubleSide })} position={[0, 0, 0.519]} />
                 {[ROBE_LAPEL_L, ROBE_LAPEL_R].map((gq, i) => <mesh key={`lap${i}`} geometry={gq} material={toon(look.robeLapel ?? '#E8D9A8', { side: THREE.DoubleSide })} />)}
                 <mesh geometry={ROBE_HEM} material={toon(look.robeLapel ?? '#E8D9A8', { side: THREE.DoubleSide })} />
-                <group position={[0, 0.02, 0.53]} rotation={[0.25, 0, 0]}>
-                  <Prim kind="torus" color={look.robeLapel ?? '#E8D9A8'} scale={[0.15, 0.13, 0.14]} args={{ tube: 0.26, seg: 40 }} outline={0.005} />
-                </group>
+                {/* rolled shawl edge round the BACK of the neck only (arc ends at the shoulders; nothing crosses the throat) */}
+                <Prim kind="torus" color={look.robeLapel ?? '#E8D9A8'} pos={[0, 0.0, 0.528]} rot={[0, 0, -0.42]} scale={[0.15, 0.125, 0.11]} args={{ tube: 0.2, seg: 40, arc: Math.PI + 0.84 }} outline={0.005} />
                 {look.robePatches && (
                   <>
-                    <mesh geometry={DECAL_GEO} material={texMat('circpatch', circlePatchTex(), true)} position={[0.175, -0.157, 0.41]} scale={[0.032, 1, 0.032]} />
-                    <mesh geometry={DECAL_GEO} material={texMat('flagpatch', flagTex())} position={[0.175, -0.157, 0.33]} scale={[0.034, 1, 0.029]} />
-                    <mesh geometry={DECAL_GEO} material={texMat('crest', crestTex(), true)} position={[-0.175, -0.157, 0.38]} scale={[0.034, 1, 0.04]} />
+                    <mesh geometry={DECAL_GEO} material={texMat('circpatch', circlePatchTex(), true)} position={[0.172, -0.165, 0.405]} scale={[0.045, 1, 0.045]} />
+                    <mesh geometry={DECAL_GEO} material={texMat('flagpatch', flagTex())} position={[0.172, -0.167, 0.3]} scale={[0.048, 1, 0.041]} />
+                    <mesh geometry={DECAL_GEO} material={texMat('crest', crestTex(), true)} position={[-0.172, -0.165, 0.37]} scale={[0.046, 1, 0.054]} />
                   </>
                 )}
                 {look.robeBack && (
@@ -775,9 +795,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                         <>
                           {/* BENGIS robe forearm sleeve + wide red cuff with white piping (covers the wraps; glove cuff tucks inside) */}
                           <Prim kind="sphere" color={look.robe} pos={[0, 0, 0]} scale={0.084} outline={0.006} />
-                          <Prim kind="cyl" color={look.robe} pos={[0, 0, -0.085]} scale={[0.082, 0.082, 0.17]} args={{ r2: 0.97, seg: 24 }} outline={0.006} />
-                          <Prim kind="cyl" color={look.robeCuff ?? '#C8161E'} pos={[0, 0, -0.205]} scale={[0.092, 0.092, 0.085]} args={{ r2: 0.95, seg: 24 }} outline={0.006} />
-                          {[-0.166, -0.244].map((z) => <Prim key={`pip${z}`} kind="cyl" color="#F4F4F0" pos={[0, 0, z]} scale={[0.0935, 0.0935, 0.008]} args={{ seg: 24 }} outline={false} />)}
+                          <Prim kind="cyl" color={look.robe} pos={[0, 0, -0.05]} scale={[0.082, 0.082, 0.1]} args={{ r2: 0.97, seg: 24 }} outline={0.006} />
+                          <Prim kind="cyl" color={look.robeCuff ?? '#C8161E'} pos={[0, 0, -0.135]} scale={[0.096, 0.096, 0.075]} args={{ r2: 0.97, seg: 24 }} outline={0.006} />
+                          {[-0.099, -0.171].map((z) => <Prim key={`pip${z}`} kind="cyl" color="#F4F4F0" pos={[0, 0, z]} scale={[0.0935, 0.0935, 0.008]} args={{ seg: 24 }} outline={false} />)}
                         </>
                       )}
                       {look.gloves && look.wraps && !look.robe && <Prim kind="cyl" color={look.wraps} pos={[0, 0, -0.165]} scale={[0.053, 0.053, 0.085]} args={{ seg: 24 }} outline={0.005} />}
