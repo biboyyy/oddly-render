@@ -32,15 +32,15 @@ const canvasTex = (key: string, w: number, h: number, draw: (g: CanvasRenderingC
 };
 const FONT = '"Arial Black", Impact, Montserrat, "DejaVu Sans", sans-serif';
 /** waistband: gold band, text centred on the front (u = 0.5) with dark outline */
-const bandTex = (bg: string, text: string) => canvasTex(`band|${bg}|${text}`, 2048, 128, (g, w, h) => {
+const bandTex = (bg: string, text: string) => canvasTex(`band|${bg}|${text}`, 2048, 168, (g, w, h) => {
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
   g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7);
   g.font = `900 ${Math.round(h * 0.78)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   // front text spans ~1/4 of the circumference (readable 3/4 views); a small repeat on the back
-  const tw = g.measureText(text).width; const sx = Math.min(1.2, (w * 0.3) / tw);
+  const tw = g.measureText(text).width; const sx = Math.min(1, (w * 0.19) / tw);
   for (const [cx, sc] of [[w / 2, 1], [0, 0.6], [w, 0.6]] as const) {
     g.save(); g.translate(cx, h / 2 + 2); g.scale(sx * sc, sc);
-    g.lineWidth = 10; g.strokeStyle = '#3A2A06'; g.strokeText(text, 0, 0); g.fillStyle = '#121214'; g.fillText(text, 0, 0);
+    g.lineWidth = 8; g.strokeStyle = '#3A2A06'; g.strokeText(text, 0, 0); g.fillStyle = '#121214'; g.fillText(text, 0, 0);
     g.restore();
   }
 });
@@ -153,7 +153,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
           <Prim kind="cone" mat={m.hair} pos={[0.17, -0.12, (look as any).hatHair ? 0.26 : 0.31]} scale={[0.05, 0.04, 0.12]} rot={[2.6, 0, -0.6]} args={{ seg: 6 }} outline={0.006} />
         </>
       ) : (
-        <Prim kind="sphere" mat={m.hair} pos={[0.02, -0.115, ((look as any).hatHair ? 0.29 : 0.37) + (look.shortHair ? 0.045 : 0)]} scale={look.hairStyle === 'spiky' ? [0.17, 0.09, 0.06] : [0.19, 0.1, 0.07]} rot={[0.35, 0, -0.12]} outline={0.008} />
+        <Prim kind="sphere" mat={m.hair} pos={[0.02, look.shortHair ? -0.105 : -0.115, ((look as any).hatHair ? 0.29 : 0.37) + (look.shortHair ? 0.022 : 0)]} scale={look.shortHair ? [0.19, 0.088, 0.05] : look.hairStyle === 'spiky' ? [0.17, 0.09, 0.06] : [0.19, 0.1, 0.07]} rot={[0.35, 0, -0.12]} outline={0.008} />
       )}
     </>
   );
