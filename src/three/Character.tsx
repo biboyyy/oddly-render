@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { Prim, G } from './prims';
-import { outlineMat, toon, PAL } from './toon';
+import { outlineMat, toon, toonGradient, PAL } from './toon';
 import { CharPose, fk, HIP_Z, L2, Look } from './rig';
 import { Brain, BrainGeo, buildBrain } from './anatomy';
 import { V3 } from './math';
@@ -18,6 +18,84 @@ const faceY = (x: number, z: number, inset = 0.0) => {
   const dx = x / RX;
   return -RY * Math.sqrt(Math.max(0, 1 - dx * dx - dz * dz)) - inset;
 };
+
+// ---------------------------------------------------------------- BENGIS canvas textures (cached per params)
+const texCache = new Map<string, THREE.Texture>();
+const canvasTex = (key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
+  const hit = texCache.get(key);
+  if (hit) return hit;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d')!, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  texCache.set(key, t);
+  return t;
+};
+const FONT = '"Arial Black", Impact, Montserrat, "DejaVu Sans", sans-serif';
+/** waistband: gold band, text centred on the front (u = 0.5) with dark outline */
+const bandTex = (bg: string, text: string) => canvasTex(`band|${bg}|${text}`, 2048, 128, (g, w, h) => {
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7);
+  g.font = `900 ${Math.round(h * 0.78)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  // front text spans ~1/4 of the circumference (readable 3/4 views); a small repeat on the back
+  const tw = g.measureText(text).width; const sx = Math.min(1, (w * 0.24) / tw);
+  for (const [cx, sc] of [[w / 2, 1], [0, 0.6], [w, 0.6]] as const) {
+    g.save(); g.translate(cx, h / 2 + 2); g.scale(sx * sc, sc);
+    g.lineWidth = 10; g.strokeStyle = '#3A2A06'; g.strokeText(text, 0, 0); g.fillStyle = '#121214'; g.fillText(text, 0, 0);
+    g.restore();
+  }
+});
+/** graffiti chest print: white letters, thick accent outline, blue drop shadow, drips (transparent bg) */
+const graffitiTex = (text: string, accent: string) => canvasTex(`graf|${text}|${accent}`, 1024, 512, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = 250; g.font = `italic 900 ${fs}px ${FONT}`;
+  const tw = g.measureText(text).width; if (tw > w * 0.86) { fs = Math.floor(fs * (w * 0.86) / tw); g.font = `italic 900 ${fs}px ${FONT}`; }
+  g.save(); g.translate(w / 2, h * 0.47); g.rotate(-0.07); g.lineJoin = 'round';
+  g.lineWidth = 34; g.strokeStyle = '#2B5FD9'; g.strokeText(text, 10, 12);
+  g.lineWidth = 26; g.strokeStyle = accent; g.strokeText(text, 0, 0);
+  g.fillStyle = '#FFFFFF'; g.fillText(text, 0, 0);
+  // drips under the letters
+  const n = text.length, span = Math.min(w * 0.86, tw);
+  g.fillStyle = '#FFFFFF';
+  for (let i = 0; i < n * 2; i++) {
+    const x = -span / 2 + ((i + 0.5) / (n * 2)) * span; const len = 18 + ((i * 37) % 5) * 14;
+    if (i % 3 === 1) continue;
+    g.beginPath(); g.roundRect(x - 6, fs * 0.36, 12, len, 6); g.fill();
+    g.beginPath(); g.arc(x, fs * 0.36 + len, 9, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+});
+/** round green-blue globe logo (transparent outside the disc) */
+const globeTex = () => canvasTex('globe', 256, 256, (g, w) => {
+  const r = w / 2 - 6, c = w / 2;
+  g.clearRect(0, 0, w, w);
+  g.beginPath(); g.arc(c, c, r + 4, 0, Math.PI * 2); g.fillStyle = '#F2F2F2'; g.fill();
+  const gr = g.createRadialGradient(c - r * 0.3, c - r * 0.3, r * 0.1, c, c, r); gr.addColorStop(0, '#46B8F0'); gr.addColorStop(1, '#1560B8');
+  g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+  g.save(); g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.clip();
+  g.fillStyle = '#2DBE5A';
+  for (const [x, y, rx, ry, a] of [[0.38, 0.35, 0.2, 0.13, 0.4], [0.62, 0.62, 0.16, 0.24, -0.3], [0.3, 0.7, 0.1, 0.08, 0], [0.72, 0.3, 0.1, 0.07, 0.6]]) {
+    g.beginPath(); g.ellipse(x * w, y * w, rx * w, ry * w, a, 0, Math.PI * 2); g.fill();
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 4;
+  for (const k of [-0.5, 0, 0.5]) { g.beginPath(); g.ellipse(c, c, r * Math.abs(Math.cos(k * 1.4)) || 2, r, 0, 0, Math.PI * 2); g.stroke(); }
+  for (const k of [-0.45, 0, 0.45]) { g.beginPath(); g.moveTo(c - r, c + k * r); g.lineTo(c + r, c + k * r); g.stroke(); }
+  g.restore();
+});
+const texMat = (key: string, map: THREE.Texture, transparent = false) => {
+  const k = `tm|${key}`;
+  const hit = texCache.get(k) as unknown as THREE.MeshToonMaterial | undefined;
+  if (hit) return hit;
+  const m = new THREE.MeshToonMaterial({ map, gradientMap: toonGradient(), transparent, alphaTest: transparent ? 0.3 : 0, side: THREE.FrontSide });
+  texCache.set(k, m as unknown as THREE.Texture);
+  return m;
+};
+/** open cylinder band (Blender/toon Z-up local) with the texture centre (u = 0.5) facing -y (front) */
+const BAND_GEO = (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true, -Math.PI, Math.PI * 2); g.rotateX(Math.PI / 2); return g; })();
+/** decal plane facing -y (front), texture upright (+z) */
+const DECAL_GEO = (() => { const g = new THREE.PlaneGeometry(2, 2); g.rotateX(Math.PI / 2); return g; })();
+/** upper hemisphere (dome toward +z) */
+const DOME_GEO = (() => { const g = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2); g.rotateX(Math.PI / 2); return g; })();
 
 type Mats = { skin: THREE.MeshToonMaterial; skinBody: THREE.MeshToonMaterial; hair: THREE.MeshToonMaterial; face: THREE.MeshToonMaterial; mouth: THREE.MeshToonMaterial; top: string; topDark: string; legs: string };
 
@@ -142,6 +220,14 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
     <N m={local.root}>
       <N m={local.hips}>
         <Prim kind="box" mat={legsMat} pos={[0, 0, 0]} scale={[0.18, 0.11, 0.07]} />
+        {look.shorts && (
+          <>
+            {/* BENGIS Muay Thai shorts: pelvis block + wide waistband with the canvas text wrapped round it (front = -y) */}
+            <Prim kind="box" color={look.shorts} pos={[0, 0, -0.012]} scale={[0.205, 0.132, 0.085]} args={{ round: 0.25 }} outline={0.006} />
+            <mesh geometry={BAND_GEO} material={texMat(`band${look.shortsBand}${look.shortsText}`, bandTex(look.shortsBand ?? '#E0B23A', look.shortsText ?? ''))} position={[0, 0, 0.05]} scale={[0.214, 0.142, 0.078]} castShadow receiveShadow />
+            <Prim kind="cyl" color={look.shortsBand ?? '#E0B23A'} pos={[0, 0, 0.05]} scale={[0.211, 0.139, 0.076]} args={{ seg: 48 }} outline={0.006} />
+          </>
+        )}
         <N m={local.spine}>
           <N m={local.breath}>
             {/* torso: tapered rounded box */}
@@ -190,6 +276,40 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {(look as any).pocketPaper && <Prim kind="box" color="#FAF7EE" pos={[0.12, -0.156, 0.1]} scale={[0.05, 0.005, 0.07]} rot={[0, 0.3, 0]} outline={0.004} />}
               </>
             )}
+            {look.tee && (
+              <>
+                {/* BENGIS oversized tee: loose shell (torso + shoulders + long hem), crew collar, graffiti print decal on the flat front */}
+                <Prim kind="box" color={look.tee} pos={[0, 0.003, 0.225]} scale={[0.238, 0.148, 0.3]} args={{ round: 0.12 }} outline={0.008} />
+                <Prim kind="box" color={look.tee} pos={[0, 0.003, 0.43]} scale={[0.262, 0.15, 0.1]} args={{ round: 0.14 }} outline={0.008} />
+                <Prim kind="torus" color="#2A2A30" pos={[0, 0.0, 0.528]} scale={[0.072, 0.068, 0.1]} args={{ tube: 0.2, seg: 28 }} outline={false} />
+                {look.teeText && (
+                  <mesh geometry={DECAL_GEO} material={texMat(`graf${look.teeText}${look.teeAccent}`, graffitiTex(look.teeText, look.teeAccent ?? '#1FB8A6'), true)} position={[0, -0.153, 0.275]} scale={[0.2, 1, 0.1]} />
+                )}
+              </>
+            )}
+            {look.chain && (() => {
+              /* BENGIS silver chain: beads in a U down the tee front (y = -0.158) then over the shoulder top to the neck; small cross pendant */
+              const front = look.tee ? -0.158 : -0.128;
+              const pts: V3[] = [];
+              for (let i = 0; i <= 26; i++) {
+                const ph = -1.38 + (2.76 * i) / 26;
+                pts.push([0.098 * Math.sin(ph), front, 0.525 - 0.13 * Math.cos(ph)]);
+              }
+              for (const sx of [-1, 1]) for (let k = 1; k <= 6; k++) {
+                const u = k / 6; pts.push([sx * (0.096 - 0.024 * u), front + (0.1) * u, 0.512 + 0.026 * Math.sin(u * Math.PI * 0.6)]);
+              }
+              return (
+                <>
+                  {pts.map((p, i) => <Prim key={`ch${i}`} kind="sphere" color={look.chain} pos={p} scale={0.0065} args={{ seg: 8 }} outline={false} shadow={false} />)}
+                  {look.chainCross && (
+                    <>
+                      <Prim kind="box" color={look.chain} pos={[0, front - 0.004, 0.366]} scale={[0.006, 0.004, 0.022]} outline={0.002} />
+                      <Prim kind="box" color={look.chain} pos={[0, front - 0.004, 0.372]} scale={[0.015, 0.004, 0.006]} outline={0.002} />
+                    </>
+                  )}
+                </>
+              );
+            })()}
             {look.hairStyle === 'hijab' && (
               <>
                 {/* khimar: soft cape over the shoulders + rounded front panel to mid-chest + back panel (replaces the old neck cone that poked through the shirt) */}
@@ -263,7 +383,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   <Prim kind="sphere" mat={m.skin} pos={[0, -0.205, 0.175]} scale={[0.02, 0.022, 0.024]} outline={false} />
                   {/* blush */}
                   {[-1, 1].map((sx) => (
-                    <Prim key={`b${sx}`} kind="sphere" mat={toon('#FF9AA8', { opacity: 0.55 * (1 - x) })} pos={[sx * 0.115, faceY(sx * 0.115, 0.15) + 0.002, 0.15]} scale={[0.03, 0.004, 0.014]} outline={false} shadow={false} />
+                    <Prim key={`b${sx}`} kind="sphere" mat={toon(look.blush ?? '#FF9AA8', { opacity: 0.55 * (1 - x) })} pos={[sx * 0.115, faceY(sx * 0.115, 0.15) + 0.002, 0.15]} scale={[0.03, 0.004, 0.014]} outline={false} shadow={false} />
                   ))}
                   <Eye side={1} m={m} pose={pose} />
                   <Eye side={-1} m={m} pose={pose} />
@@ -325,6 +445,24 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     </group>
                   )}
                   <Hair look={look} m={m} />
+                  {look.earring && [-1, 1].map((sx) => (
+                    <Prim key={`er${sx}`} kind="sphere" color={look.earring} pos={[sx * 0.226, -0.012, 0.162]} scale={0.011} outline={0.002} shadow={false} />
+                  ))}
+                  {look.snapback && (
+                    /* BENGIS snapback: structured dome + band + flat brim, globe logo on the front panel, worn tilted (yaw capTilt) */
+                    <group rotation={[0, 0, look.capTilt ?? 0]}>
+                      <group rotation={[-0.08, 0, 0]} position={[0, 0.01, 0.3]}>
+                        <mesh geometry={DOME_GEO} material={toon(look.snapback, { side: THREE.DoubleSide })} scale={[0.226, 0.222, 0.165]} castShadow receiveShadow />
+                        <mesh geometry={DOME_GEO} material={outlineMat(0.008)} scale={[0.226, 0.222, 0.165]} />
+                        <Prim kind="cyl" color={look.snapback} pos={[0, 0, 0.012]} scale={[0.227, 0.223, 0.03]} args={{ seg: 40 }} outline={0.006} />
+                        <Prim kind="sphere" color={look.snapback} pos={[0, 0, 0.163]} scale={[0.018, 0.018, 0.01]} outline={0.003} />
+                        <Prim kind="cyl" color={look.snapback} pos={[0, -0.235, 0.004]} scale={[0.15, 0.13, 0.012]} rot={[0.1, 0, 0]} args={{ seg: 32 }} outline={0.006} />
+                        {look.capLogo && (
+                          <mesh geometry={DECAL_GEO} material={texMat('globe', globeTex(), true)} position={[0, -0.207, 0.07]} rotation={[-0.56, 0, 0]} scale={[0.046, 1, 0.046]} />
+                        )}
+                      </group>
+                    </group>
+                  )}
                   {look.turban && (
                     /* EP022 headcloth (pagri/gamcha): wrapped band + flattened crown */
                     <>
@@ -357,14 +495,39 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     ) : (
                       <Prim kind="cyl" mat={topMat} pos={[0, 0, -0.14]} scale={[0.058, 0.058, 0.29]} args={{ r2: 0.9 }} />
                     )}
+                    {look.tee && <Prim kind="cyl" color={look.tee} pos={[0, 0, -0.1]} scale={[0.084, 0.084, 0.21]} args={{ r2: 0.92, seg: 24 }} outline={0.007} />}
                     <N m={local[`el${side}`]}>
                       <Prim kind="sphere" mat={forearmMat} scale={0.052} outline={0.006} />
                       <Prim kind="cyl" mat={forearmMat} pos={[0, 0, -0.11]} scale={[0.05, 0.05, 0.23]} args={{ r2: 0.85 }} />
                       {look.outfit === 'hoodie' && <Prim kind="cyl" color={m.topDark} pos={[0, 0, -0.215]} scale={[0.048, 0.048, 0.03]} outline={0.005} />}
+                      {/* BENGIS: white hand wraps showing above the glove cuff; white wristband on the right wrist */}
+                      {look.gloves && look.wraps && <Prim kind="cyl" color={look.wraps} pos={[0, 0, -0.165]} scale={[0.053, 0.053, 0.085]} args={{ seg: 24 }} outline={0.005} />}
+                      {look.gloves && look.wraps && [-0.145, -0.185].map((z) => <Prim key={`wr${z}`} kind="cyl" color="#D9D9D2" pos={[0, 0, z]} scale={[0.0545, 0.0545, 0.006]} args={{ seg: 24 }} outline={false} />)}
+                      {look.wristR && side === 'R' && <Prim kind="cyl" color={look.wristR} pos={[0, 0, -0.215]} scale={[0.056, 0.056, 0.05]} args={{ seg: 24 }} outline={0.005} />}
                       <group position={[0, 0, -L2]}>
-                        <Prim kind="sphere" mat={m.skinBody} scale={[0.064, 0.052, 0.068]} outline={0.008} />
-                        <Prim kind="sphere" mat={m.skinBody} pos={[-sx * 0.03, -0.035, 0]} scale={[0.018, 0.018, 0.032]} outline={0.005} />
-                        {pose.arms[side].finger > 0.05 && (
+                        {look.gloves ? (
+                          <>
+                            {/* BENGIS boxing glove: padded fist + thumb + short cuff band */}
+                            <Prim kind="sphere" color={look.gloves} pos={[0, -0.006, -0.012]} scale={[0.085, 0.078, 0.1]} outline={0.008} />
+                            <Prim kind="sphere" color={look.gloves} pos={[-sx * 0.058, -0.04, 0.012]} scale={[0.03, 0.032, 0.05]} rot={[0, -sx * 0.3, 0]} outline={0.006} />
+                            <Prim kind="cyl" color={look.gloves} pos={[0, 0, 0.075]} scale={[0.07, 0.07, 0.05]} args={{ seg: 24 }} outline={0.006} />
+                            <Prim kind="cyl" color="#F4F4F0" pos={[0, 0, 0.075]} scale={[0.0715, 0.0715, 0.012]} args={{ seg: 24 }} outline={false} />
+                          </>
+                        ) : (
+                          <>
+                            <Prim kind="sphere" mat={m.skinBody} scale={[0.064, 0.052, 0.068]} outline={0.008} />
+                            <Prim kind="sphere" mat={m.skinBody} pos={[-sx * 0.03, -0.035, 0]} scale={[0.018, 0.018, 0.032]} outline={0.005} />
+                          </>
+                        )}
+                        {look.mic && side === 'R' && (
+                          <>
+                            {/* BENGIS hand mic: handle along the forearm axis through the fist, grille ball beyond it (toward the mouth) */}
+                            <Prim kind="cyl" color="#26262B" pos={[0, 0, -0.07]} scale={[0.017, 0.017, 0.16]} args={{ r2: 1.25, seg: 16 }} outline={0.004} />
+                            <Prim kind="cyl" color="#8A8E96" pos={[0, 0, -0.152]} scale={[0.024, 0.024, 0.018]} args={{ seg: 16 }} outline={0.003} />
+                            <Prim kind="sphere" color="#B9BDC6" pos={[0, 0, -0.185]} scale={0.036} args={{ seg: 18 }} outline={0.005} />
+                          </>
+                        )}
+                        {!look.gloves && pose.arms[side].finger > 0.05 && (
                           <Prim kind="cyl" mat={m.skinBody} pos={[0, 0, -0.085]} scale={[0.015 * pose.arms[side].finger, 0.015 * pose.arms[side].finger, 0.075 * pose.arms[side].finger]} outline={0.004} />
                         )}
                       </group>
@@ -378,6 +541,13 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
         {(['L', 'R'] as const).map((side) => (
           <N key={side} m={local[`hip${side}`]}>
             <Prim kind="cyl" mat={legsMat} pos={[0, 0, -0.18]} scale={[0.08, 0.08, 0.38]} args={{ r2: 0.85 }} />
+            {look.shorts && (
+              /* BENGIS wide Muay Thai short leg (flared hem, thin gold hem stripe) */
+              <>
+                <Prim kind="cyl" color={look.shorts} pos={[0, 0, -0.1]} scale={[0.128, 0.122, 0.24]} args={{ r2: 0.78, seg: 28 }} outline={0.007} />
+                <Prim kind="cyl" color={look.shortsBand ?? '#E0B23A'} pos={[0, 0, -0.205]} scale={[0.1245, 0.1185, 0.014]} args={{ r2: 0.99, seg: 28 }} outline={false} />
+              </>
+            )}
             <N m={local[`knee${side}`]}>
               <Prim kind="sphere" mat={legsMat} scale={0.068} outline={0.006} />
               <Prim kind="cyl" mat={legsMat} pos={[0, 0, -0.16]} scale={[0.066, 0.066, 0.34]} args={{ r2: 0.9 }} />
@@ -391,8 +561,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   </>
                 ) : (
                   <>
-                    <Prim kind="box" color="#F4F6FA" pos={[0, -0.045, -0.015]} scale={[0.066, 0.13, 0.05]} args={{ round: 0.04 }} />
-                    <Prim kind="box" color={PAL.yellow} pos={[0, -0.045, -0.055]} scale={[0.069, 0.133, 0.014]} args={{ round: 0.01 }} outline={0.005} />
+                    <Prim kind="box" color={look.shoe ?? '#F4F6FA'} pos={[0, -0.045, -0.015]} scale={[0.066, 0.13, 0.05]} args={{ round: 0.04 }} />
+                    <Prim kind="box" color={look.sole ?? PAL.yellow} pos={[0, -0.045, -0.055]} scale={[0.069, 0.133, 0.014]} args={{ round: 0.01 }} outline={0.005} />
                   </>
                 )}
               </N>

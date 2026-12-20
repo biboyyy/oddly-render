@@ -14,7 +14,7 @@ export const HIP_Z = 0.78;
 export const HEAD_SCALE = 1.14;
 export const HEAD_C = new THREE.Vector3(0, 0, 0.065 + 0.21 * HEAD_SCALE);
 
-export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 'cap' | 'side' | 'bob' | 'hijab'; outfit: 'hoodie' | 'gown' | 'scrubs' | 'labcoat' | 'tee' | 'suit'; helmet?: boolean; patch?: boolean; noNape?: boolean; mustache?: string; mask?: boolean; glasses?: boolean; top?: string; topDark?: string; legs?: string;
+export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 'cap' | 'side' | 'bob' | 'hijab' | 'underhat'; hatHair?: boolean; outfit: 'hoodie' | 'gown' | 'scrubs' | 'labcoat' | 'tee' | 'suit'; helmet?: boolean; patch?: boolean; noNape?: boolean; mustache?: string; mask?: boolean; glasses?: boolean; top?: string; topDark?: string; legs?: string;
   // EP022 (India village): headcloth colour, long kurta skirt, sari drape colour (+ ankle-length skirt), bare feet, bindi
   turban?: string; kurta?: boolean; sari?: string; barefoot?: boolean; bindi?: string;
   // SW17: reading glasses frame colour (thick rims + temple arms, Character.tsx)
@@ -28,7 +28,14 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   // ST02: graduation sash colour (diagonal drape like the sari pallu)
   sash?: string;
   // ST04: short checked sarung worn over bare legs (colour, check-line colour, waistband colour, bottom z below the hips)
-  sarungShort?: string; sarungDark?: string; sarungLight?: string; sarungLen?: number };
+  sarungShort?: string; sarungDark?: string; sarungLight?: string; sarungLen?: number;
+  // BENGIS (Si Bengis dari Timur), all optional / default off:
+  // Muay Thai shorts (colour) + waistband colour/text (canvas texture wrapped round the band); boxing gloves + hand-wrap colour;
+  // stud earrings; blush colour override; oversized tee shell colour + graffiti chest print text/accent; silver chain (+ cross);
+  // right wristband; snapback cap colour (+ globe logo, yaw tilt rad); sneaker upper/sole colours; hand mic in the right hand
+  shorts?: string; shortsBand?: string; shortsText?: string; gloves?: string; wraps?: string; earring?: string; blush?: string;
+  tee?: string; teeText?: string; teeAccent?: string; chain?: string; chainCross?: boolean; wristR?: string;
+  snapback?: string; capLogo?: boolean; capTilt?: number; shoe?: string; sole?: string; mic?: boolean };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -218,6 +225,18 @@ export const LOOKS: Record<string, Look> = {
   istri_reg: { skin: '#EFC5A0', hair: '#5A3B26', hairStyle: 'bob', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2F3A' },
   // SW22: Bu Sumi at night (plum daster to the ankles + grey-blue zip jacket, same green khimar)
   sw22_bu_sumi: { skin: '#D6A07A', hair: '#2F6B4F', hairStyle: 'hijab', outfit: 'tee', top: '#7E4A72', topDark: '#5E3454', legs: '#7E4A72', jacket: '#6E5A52', jacketDark: '#54443E', jacketBands: false },
+  // BENGIS ("Si Bengis dari Timur", content/series/bengis/character.md): Papuan Muay Thai fighter, dark-brown skin, short black hair.
+  // On the ring: shirtless (top = skin), black Muay Thai shorts with a gold 'BENGIS' waistband, red gloves + white wraps, barefoot, stud earrings.
+  bengis_ring: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', outfit: 'tee', top: '#7A4A2E', topDark: '#7A4A2E', legs: '#7A4A2E', barefoot: true,
+    shorts: '#141416', shortsBand: '#E0B23A', shortsText: 'BENGIS', gloves: '#C8161E', wraps: '#F4F4F0', earring: '#E6E8EE', blush: '#A0484A' },
+  // Off the ring: tilted black snapback (green-blue globe logo), oversized black tee with a white graffiti 'BENGIS' (teal accent),
+  // silver chain + cross, white wristband (right), dark jeans, white sneakers; `_mic` = holding a hand mic below the mouth (arm pose 'mic')
+  bengis_street: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', hatHair: true, outfit: 'tee', top: '#17171A', topDark: '#17171A', legs: '#232B3D',
+    tee: '#17171A', teeText: 'BENGIS', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.32,
+    shoe: '#F4F4F2', sole: '#2A2A2E', earring: '#E6E8EE', blush: '#A0484A' },
+  bengis_street_mic: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', hatHair: true, outfit: 'tee', top: '#17171A', topDark: '#17171A', legs: '#232B3D',
+    tee: '#17171A', teeText: 'BENGIS', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.32,
+    shoe: '#F4F4F2', sole: '#2A2A2E', earring: '#E6E8EE', blush: '#A0484A', mic: true },
   // SW23: Pak Wahyu (Dimas' boss, kepala cabang PT KALTIM Balikpapan): light-blue office shirt, dark trousers, greying hair, glasses
   sw23_pak_wahyu: { skin: '#C8916A', hair: '#4A4A50', hairStyle: 'round', outfit: 'tee', top: '#BFD6EA', topDark: '#93B2CC', legs: '#2B2F3A', mustache: '#3A3A3E', specs: '#2A2A2E' },
 };
@@ -256,6 +275,10 @@ export const ARM_POSES: Record<string, Pose> = {
   hammer_hit: { t: [0.1, -0.52, -0.04], pole: [1, 0.4, -1] },
   chisel: { t: [0.06, -0.5, 0.04], pole: [1, 0.3, -1] },
   carry_head: { t: [0.12, -0.04, 0.6], pole: [1, 0.3, -0.2] },
+  // BENGIS: Muay Thai guard (gloves in front of the chest/chin, elbows tucked); hand mic just below the mouth
+  guard: { t: [0.12, -0.3, 0.06], pole: [1, 0.2, -1] },
+  mic: { t: [0.07, -0.3, 0.04], pole: [1, 0.3, -1] },
+  jab: { t: [0.06, -0.6, 0.1], pole: [1, 0.2, -1] },
 };
 
 //               browZ  browRot eyes  smile frown open round
@@ -272,6 +295,8 @@ export const EXPRESSIONS: Record<string, number[]> = {
   cry: [0.012, 0.42, 0.22, 0.95, 1, 0.95, 0],
   shock: [0.05, 0.0, 1.45, 0.0, 0, 1.15, 1],
   proud: [0.014, -0.06, 0.55, 1.3, 0, 0.0, 0],
+  // BENGIS sheet: smug half-closed eyes, calm grin
+  smug: [0.006, -0.08, 0.45, 1.0, 0, 0, 0],
   sad: [0.01, 0.34, 0.7, 0.6, 1, 0, 0],
   softsmile: [0.006, 0.16, 0.72, 0.95, 0, 0, 0],
   angry: [-0.006, -0.34, 0.82, 0.25, 1, 0, 0],
