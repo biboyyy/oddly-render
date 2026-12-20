@@ -43,7 +43,9 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   // snapback worn backwards (brim + logo at the back, adjuster opening above the forehead)
   capBack?: boolean;
   // ear shell colour (BENGIS solid ears, shortHair looks)
-  ear?: string };
+  ear?: string;
+  // BENGIS walkout robe: satin colour, lapel/collar/hem trim, cuff colour, generic chest patches, back print text
+  robe?: string; robeLapel?: string; robeCuff?: string; robePatches?: boolean; robeBack?: string; robeBackSub?: string };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -239,6 +241,10 @@ export const LOOKS: Record<string, Look> = {
     shorts: '#141416', shortsBand: '#E0B23A', shortsText: 'BENGIS', gloves: '#C8161E', wraps: '#F4F4F0', earring: '#E6E8EE', blush: '#A0484A', iris: '#3A2414', shortHair: true, abs: '#5C3620', ear: '#8A5636' },
   // Off the ring: tilted black snapback (green-blue globe logo), oversized black tee with a white graffiti 'BENGIS' (teal accent),
   // silver chain + cross, white wristband (right), dark jeans, white sneakers; `_mic` = holding a hand mic below the mouth (arm pose 'mic')
+  // walkout robe (ref clip2, generic patches only): royal-blue satin, cream shawl lapels, red cuffs w/ white piping, gold back print
+  bengis_robe: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', outfit: 'tee', top: '#7A4A2E', topDark: '#7A4A2E', legs: '#7A4A2E', barefoot: true,
+    shorts: '#141416', shortsBand: '#E0B23A', shortsText: 'BENGIS', gloves: '#C8161E', wraps: '#F4F4F0', earring: '#E6E8EE', blush: '#A0484A', iris: '#3A2414', shortHair: true, abs: '#5C3620', ear: '#8A5636',
+    robe: '#1F4FD8', robeLapel: '#EAD9A6', robeCuff: '#C8161E', robePatches: true, robeBack: 'BENGIS', robeBackSub: 'DARI TIMUR' },
   bengis_street: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', hatHair: true, outfit: 'tee', top: '#17171A', topDark: '#17171A', legs: '#232B3D',
     tee: '#17171A', teeText: 'BENGIS', teeBack: 'DARI TIMUR', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.2, capBack: true,
     shoe: '#26262C', sole: '#F4F4F2', ear: '#8A5636', earring: '#E6E8EE', blush: '#A0484A', iris: '#3A2414', shortHair: true },

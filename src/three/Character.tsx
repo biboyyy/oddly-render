@@ -136,6 +136,66 @@ const superCap = (a: number, b: number, n: number, k: number, seg = 96) => {
   const nz = g.getAttribute('normal').getZ(0); if (nz < 0) { const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals(); }
   return g;
 };
+/** BENGIS robe: open-front superellipse shell following a z profile [z, a, b] (torso/breath frame, Z-up, front = -y).
+ *  Angular span u0..u1 (u 0.5 = front, measured like superTube); scale k pushes a layer (lapel) slightly outside the shell. */
+const ROBE_PROF: Array<[number, number, number]> = [[0.515, 0.262, 0.162], [0.3, 0.258, 0.164], [0.05, 0.262, 0.172], [-0.15, 0.278, 0.188], [-0.4, 0.302, 0.212]];
+const ROBE_N = 4;
+const robeAB = (z: number): [number, number] => {
+  const P = ROBE_PROF;
+  for (let i = 1; i < P.length; i++) if (z >= P[i][0]) { const t = (z - P[i][0]) / (P[i - 1][0] - P[i][0]); return [P[i][1] + (P[i - 1][1] - P[i][1]) * t, P[i][2] + (P[i - 1][2] - P[i][2]) * t]; }
+  return [P[P.length - 1][1], P[P.length - 1][2]];
+};
+const robeShell = (u0: number, u1: number, k = 1, z0 = -0.4, z1 = 0.515, segU = 80, segZ = 24) => {
+  const pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= segU; j++) {
+    const u = u0 + ((u1 - u0) * j) / segU; const t = -Math.PI / 2 + (u - 0.5) * Math.PI * 2;
+    for (let i = 0; i <= segZ; i++) {
+      const z = z1 + ((z0 - z1) * i) / segZ; const [a, b] = robeAB(z); const [x, y] = superPt(t, a * k, b * k, ROBE_N);
+      pos.push(x, y, z);
+    }
+  }
+  for (let j = 0; j < segU; j++) for (let i = 0; i < segZ; i++) { const a = j * (segZ + 1) + i, b = (j + 1) * (segZ + 1) + i; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const n = g.getAttribute('normal'); const m0 = Math.floor(segU / 2) * (segZ + 1) + Math.floor(segZ / 2);
+  if (n.getX(m0) * pos[m0 * 3] + n.getY(m0) * pos[m0 * 3 + 1] < 0) { const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals(); }
+  return g;
+};
+const ROBE_GAP = 0.012, ROBE_LAP = 0.03;
+const ROBE_GEO = robeShell(0.5 + ROBE_GAP, 1.5 - ROBE_GAP);
+const ROBE_LAPEL_L = robeShell(0.5 + ROBE_GAP - 0.002, 0.5 + ROBE_GAP + ROBE_LAP, 1.012);
+const ROBE_LAPEL_R = robeShell(1.5 - ROBE_GAP - ROBE_LAP, 1.5 - ROBE_GAP + 0.002, 1.012);
+const ROBE_HEM = robeShell(0.5 + ROBE_GAP - 0.002, 1.5 - ROBE_GAP + 0.002, 1.014, -0.4, -0.37);
+const ROBE_TOP = superCap(0.262, 0.162, ROBE_N, 0.42);
+/** generic text/emblem textures for the robe (no real logos) */
+const robeBackTex = (t1: string, t2: string) => canvasTex(`rback|${t1}|${t2}`, 1024, 512, (g, w, h) => {
+  g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#FFE58A'); gold.addColorStop(0.5, '#E0B23A'); gold.addColorStop(1, '#B8861E');
+  let fs = 250; g.font = `900 ${fs}px ${FONT}`; const tw = g.measureText(t1).width; if (tw > w * 0.94) { fs = Math.floor(fs * (w * 0.94) / tw); g.font = `900 ${fs}px ${FONT}`; }
+  g.lineWidth = 22; g.strokeStyle = '#3A2606'; g.strokeText(t1, w / 2, h * 0.36); g.fillStyle = gold; g.fillText(t1, w / 2, h * 0.36);
+  g.font = `900 ${Math.round(fs * 0.42)}px ${FONT}`; g.lineWidth = 12; g.strokeText(t2, w / 2, h * 0.8); g.fillText(t2, w / 2, h * 0.8);
+});
+const crestTex = () => canvasTex('crest', 256, 300, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  const gold = g.createLinearGradient(0, 0, w, h); gold.addColorStop(0, '#FFE58A'); gold.addColorStop(1, '#B8861E');
+  g.beginPath(); g.moveTo(w * 0.1, h * 0.08); g.lineTo(w * 0.9, h * 0.08); g.lineTo(w * 0.9, h * 0.5); g.quadraticCurveTo(w * 0.9, h * 0.85, w * 0.5, h * 0.97); g.quadraticCurveTo(w * 0.1, h * 0.85, w * 0.1, h * 0.5); g.closePath();
+  g.fillStyle = gold; g.fill(); g.lineWidth = 12; g.strokeStyle = '#6A4A10'; g.stroke();
+  g.fillStyle = '#6A4A10'; g.beginPath(); // simple star
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 28 : 62, a = -Math.PI / 2 + (i * Math.PI) / 5; g.lineTo(w / 2 + r * Math.cos(a), h * 0.45 + r * Math.sin(a)); }
+  g.closePath(); g.fill();
+});
+const flagTex = () => canvasTex('flagpatch', 256, 220, (g, w, h) => {
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#D71A28'; g.fillRect(0, 0, w, h * 0.42); g.fillStyle = '#F4F4F4'; g.fillRect(0, h * 0.42, w, h * 0.3);
+  g.fillStyle = '#121214'; g.fillRect(0, h * 0.72, w, h * 0.28);
+  g.fillStyle = '#FFFFFF'; g.font = `900 ${Math.round(h * 0.2)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TIMUR', w / 2, h * 0.86);
+  g.strokeStyle = '#E0B23A'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
+});
+const circlePatchTex = () => canvasTex('circpatch', 256, 256, (g, w) => {
+  g.clearRect(0, 0, w, w); const c = w / 2;
+  g.beginPath(); g.arc(c, c, c - 6, 0, Math.PI * 2); g.fillStyle = '#E0B23A'; g.fill();
+  g.beginPath(); g.arc(c, c, c - 20, 0, Math.PI * 2); g.fillStyle = '#D71A28'; g.fill();
+  g.fillStyle = '#FFFFFF'; g.font = `900 ${Math.round(w * 0.42)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('B', c, c + 6);
+});
 const WAIST_GEO = superTube(0.228, 0.142, 6, 0.11, 384);
 const WAIST_CAP = superCap(0.229, 0.143, 6, 0.8);
 /** decal plane facing -y (front), texture upright (+z) */
@@ -402,6 +462,30 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {(look as any).jacketBands !== false && [0.31, 0.15].map((z) => <Prim key={`b${z}`} kind="box" color="#C9CFC9" pos={[0, 0.157, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
                 {[-1, 1].map((sx) => <Prim key={sx} kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[sx * 0.125, -0.151, 0.06]} scale={[0.06, 0.004, 0.012]} outline={0.003} />)}
                 {(look as any).pocketPaper && <Prim kind="box" color="#FAF7EE" pos={[0.12, -0.156, 0.1]} scale={[0.05, 0.005, 0.07]} rot={[0, 0.3, 0]} outline={0.004} />}
+              </>
+            )}
+            {look.robe && (
+              <>
+                {/* BENGIS walkout robe: open-front satin shell (outside torso + waistband), cream shawl lapels down both edges, collar,
+                    shoulder cap, hem trim, chest patches (generic), gold crest, gold BENGIS / DARI TIMUR back print */}
+                <mesh geometry={ROBE_GEO} material={toon(look.robe, { side: THREE.DoubleSide })} castShadow receiveShadow />
+                <mesh geometry={ROBE_GEO} material={outlineMat(0.007)} />
+                <mesh geometry={ROBE_TOP} material={toon(look.robe)} position={[0, 0, 0.515]} />
+                {[ROBE_LAPEL_L, ROBE_LAPEL_R].map((gq, i) => <mesh key={`lap${i}`} geometry={gq} material={toon(look.robeLapel ?? '#E8D9A8', { side: THREE.DoubleSide })} />)}
+                <mesh geometry={ROBE_HEM} material={toon(look.robeLapel ?? '#E8D9A8', { side: THREE.DoubleSide })} />
+                <group position={[0, 0.02, 0.53]} rotation={[0.25, 0, 0]}>
+                  <Prim kind="torus" color={look.robeLapel ?? '#E8D9A8'} scale={[0.15, 0.13, 0.14]} args={{ tube: 0.26, seg: 40 }} outline={0.005} />
+                </group>
+                {look.robePatches && (
+                  <>
+                    <mesh geometry={DECAL_GEO} material={texMat('circpatch', circlePatchTex(), true)} position={[0.175, -0.157, 0.41]} scale={[0.032, 1, 0.032]} />
+                    <mesh geometry={DECAL_GEO} material={texMat('flagpatch', flagTex())} position={[0.175, -0.157, 0.33]} scale={[0.034, 1, 0.029]} />
+                    <mesh geometry={DECAL_GEO} material={texMat('crest', crestTex(), true)} position={[-0.175, -0.157, 0.38]} scale={[0.034, 1, 0.04]} />
+                  </>
+                )}
+                {look.robeBack && (
+                  <mesh geometry={DECAL_GEO} material={texMat(`rback${look.robeBack}${look.robeBackSub}`, robeBackTex(look.robeBack, look.robeBackSub ?? ''), true)} position={[0, 0.168, 0.26]} rotation={[0, 0, Math.PI]} scale={[0.2, 1, 0.1]} />
+                )}
               </>
             )}
             {look.shorts && (
@@ -675,13 +759,29 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                       <Prim kind="cyl" mat={topMat} pos={[0, 0, -0.14]} scale={[0.058, 0.058, 0.29]} args={{ r2: 0.9 }} />
                     )}
                     {look.tee && <Prim kind="cyl" color={look.tee} pos={[0, 0, -0.1]} scale={[0.084, 0.084, 0.21]} args={{ r2: 0.92, seg: 24 }} outline={0.007} />}
+                    {look.robe && (
+                      <>
+                        {/* BENGIS robe sleeve (upper arm) + shoulder puff blending into the robe shoulder */}
+                        <Prim kind="sphere" color={look.robe} pos={[0, 0, -0.01]} scale={0.092} outline={0.007} />
+                        <Prim kind="cyl" color={look.robe} pos={[0, 0, -0.15]} scale={[0.088, 0.088, 0.3]} args={{ r2: 0.95, seg: 24 }} outline={0.007} />
+                      </>
+                    )}
                     <N m={local[`el${side}`]}>
                       <Prim kind="sphere" mat={forearmMat} scale={0.052} outline={0.006} />
                       <Prim kind="cyl" mat={forearmMat} pos={[0, 0, -0.11]} scale={[0.05, 0.05, 0.23]} args={{ r2: 0.85 }} />
                       {look.outfit === 'hoodie' && <Prim kind="cyl" color={m.topDark} pos={[0, 0, -0.215]} scale={[0.048, 0.048, 0.03]} outline={0.005} />}
                       {/* BENGIS: white hand wraps showing above the glove cuff; white wristband on the right wrist */}
-                      {look.gloves && look.wraps && <Prim kind="cyl" color={look.wraps} pos={[0, 0, -0.165]} scale={[0.053, 0.053, 0.085]} args={{ seg: 24 }} outline={0.005} />}
-                      {look.gloves && look.wraps && [-0.145, -0.185].map((z) => <Prim key={`wr${z}`} kind="cyl" color="#D9D9D2" pos={[0, 0, z]} scale={[0.0545, 0.0545, 0.006]} args={{ seg: 24 }} outline={false} />)}
+                      {look.robe && (
+                        <>
+                          {/* BENGIS robe forearm sleeve + wide red cuff with white piping (covers the wraps; glove cuff tucks inside) */}
+                          <Prim kind="sphere" color={look.robe} pos={[0, 0, 0]} scale={0.084} outline={0.006} />
+                          <Prim kind="cyl" color={look.robe} pos={[0, 0, -0.085]} scale={[0.082, 0.082, 0.17]} args={{ r2: 0.97, seg: 24 }} outline={0.006} />
+                          <Prim kind="cyl" color={look.robeCuff ?? '#C8161E'} pos={[0, 0, -0.205]} scale={[0.092, 0.092, 0.085]} args={{ r2: 0.95, seg: 24 }} outline={0.006} />
+                          {[-0.166, -0.244].map((z) => <Prim key={`pip${z}`} kind="cyl" color="#F4F4F0" pos={[0, 0, z]} scale={[0.0935, 0.0935, 0.008]} args={{ seg: 24 }} outline={false} />)}
+                        </>
+                      )}
+                      {look.gloves && look.wraps && !look.robe && <Prim kind="cyl" color={look.wraps} pos={[0, 0, -0.165]} scale={[0.053, 0.053, 0.085]} args={{ seg: 24 }} outline={0.005} />}
+                      {look.gloves && look.wraps && !look.robe && [-0.145, -0.185].map((z) => <Prim key={`wr${z}`} kind="cyl" color="#D9D9D2" pos={[0, 0, z]} scale={[0.0545, 0.0545, 0.006]} args={{ seg: 24 }} outline={false} />)}
                       {look.wristR && side === 'R' && <Prim kind="cyl" color={look.wristR} pos={[0, 0, -0.215]} scale={[0.056, 0.056, 0.05]} args={{ seg: 24 }} outline={0.005} />}
                       <group position={[0, 0, -L2]}>
                         {look.gloves ? (
