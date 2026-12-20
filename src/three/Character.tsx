@@ -191,7 +191,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
             <Prim key={`nape${i}`} kind="sphere" mat={m.hair} pos={q} scale={[0.032, 0.022, 0.03]} outline={0.004} />
           ))}
           {!(look as any).hatHair && ([[-0.12, 0.205, 0.3], [0, 0.243, 0.27], [0.12, 0.205, 0.3], [-0.07, 0.191, 0.38], [0.07, 0.191, 0.38], [-0.16, 0.168, 0.2], [0.16, 0.168, 0.2], [-0.06, 0.218, 0.16], [0.06, 0.218, 0.16], [0, 0.217, 0.36]] as V3[]).map((q, i) => (
-            <Prim key={`tuft${i}`} kind="sphere" color="#34343E" pos={q} scale={[0.034, 0.012, 0.022]} rot={[0, 0, (i % 3 - 1) * 0.5]} outline={false} shadow={false} />
+            <Prim key={`tuft${i}`} kind="sphere" color="#24242A" pos={q} scale={[0.04, 0.01, 0.014]} rot={[0, 0, (i % 3 - 1) * 0.5]} outline={false} shadow={false} />
           ))}
         </>
       )}
@@ -298,12 +298,13 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
   return (
     <N m={local.root}>
       <N m={local.hips}>
-        <Prim kind="box" mat={legsMat} pos={[0, 0, 0]} scale={[0.18, 0.11, 0.07]} />
+        {/* (hidden under Muay Thai shorts: its front corners poke through the waistband when the torso twists) */}
+        {!look.shorts && <Prim kind="box" mat={legsMat} pos={[0, 0, 0]} scale={[0.18, 0.11, 0.07]} />}
         {look.shorts && (
           <>
             {/* BENGIS Muay Thai shorts pelvis: elliptic cylinder (stays inside the waistband even when the torso twists);
                 its top (z 0.015) tucks up inside the waistband, which lives in the torso (breath) frame below */}
-            <Prim kind="cyl" color={look.shorts} pos={[0, 0, -0.05]} scale={[0.2, 0.128, 0.13]} args={{ seg: 40 }} outline={0.006} />
+            <Prim kind="cyl" color={look.shorts} pos={[0, 0, -0.05]} scale={[0.2, 0.128, 0.13]} args={{ seg: 40, r2: 0.85 }} outline={0.006} />
           </>
         )}
         <N m={local.spine}>
@@ -499,7 +500,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     {mArc > 0.02 && (
                       (f.skew ?? 0) > 0.3 ? (
                         /* crooked one-sided smirk: flat line on one side curling up on the other (quarter arc + short bar) */
-                        <group position={[0.012 * (f.skew ?? 0), 0, 0.006]}>
+                        <group position={[0.012 * (f.skew ?? 0), 0, 0.006]} scale={[1.3, 1, 1.3]}>
                           <Prim kind="box" mat={m.mouth} pos={[-0.02, 0, 0]} scale={[0.026, 0.007, 0.0065]} outline={false} shadow={false} />
                           <G pos={[0.006, 0, 0.026]} rot={[-Math.PI / 2, 0, 0]} scale={[0.026, 0.026, 0.026]}>
                             <Prim kind="torus" mat={m.mouth} args={{ arc: Math.PI / 2, tube: 0.26, seg: 8 }} outline={false} />
@@ -653,8 +654,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
             {look.shorts && (
               /* BENGIS wide Muay Thai short leg (flared hem, thin gold hem stripe) */
               <>
-                <Prim kind="cyl" color={look.shorts} pos={[0, 0, -0.1]} scale={[0.128, 0.122, 0.24]} args={{ r2: 0.78, seg: 28 }} outline={0.007} />
-                <Prim kind="cyl" color={look.shortsBand ?? '#E0B23A'} pos={[0, 0, -0.205]} scale={[0.1245, 0.1185, 0.014]} args={{ r2: 0.99, seg: 28 }} outline={false} />
+                <Prim kind="cyl" color={look.shorts} pos={[0, 0, -0.125]} scale={[0.128, 0.122, 0.24]} args={{ r2: 0.78, seg: 28 }} outline={0.007} />
+                <Prim kind="cyl" color={look.shortsBand ?? '#E0B23A'} pos={[0, 0, -0.232]} scale={[0.1295, 0.1235, 0.014]} args={{ r2: 0.99, seg: 28 }} outline={false} />
               </>
             )}
             <N m={local[`knee${side}`]}>
