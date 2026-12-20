@@ -145,7 +145,7 @@ const DOME_GEO = (() => { const g = new THREE.SphereGeometry(1, 40, 16, 0, Math.
 
 /** short-crop hair shell (unit sphere, Z-up, front = -y) whose lower edge follows a hairline: polar angle limit phiMax(|azimuth from front|).
  *  Forehead edge high (just under a cap rim), temples covered, sideburn down to mid-ear (phi ~1.66 = below the ear centre), nape low. */
-const HAIRLINE: Array<[number, number]> = [[0, 1.02], [0.45, 1.08], [0.9, 1.3], [1.25, 1.62], [1.45, 1.72], [1.7, 1.5], [2.1, 1.7], [2.6, 1.9], [Math.PI, 1.98]];
+const HAIRLINE: Array<[number, number]> = [[0, 1.02], [0.4, 1.06], [0.7, 1.26], [0.95, 1.52], [1.2, 1.74], [1.4, 1.8], [1.65, 1.58], [2.1, 1.75], [2.6, 1.9], [Math.PI, 1.98]];
 const hairlinePhi = (a: number) => {
   const x = Math.abs(a);
   for (let i = 1; i < HAIRLINE.length; i++) if (x <= HAIRLINE[i][0]) {
