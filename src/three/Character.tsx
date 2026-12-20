@@ -37,7 +37,7 @@ const bandTex = (bg: string, text: string) => canvasTex(`band|${bg}|${text}`, 20
   g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7);
   g.font = `900 ${Math.round(h * 0.78)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   // front text spans ~1/4 of the circumference (readable 3/4 views); a small repeat on the back
-  const tw = g.measureText(text).width; const sx = Math.min(1, (w * 0.24) / tw);
+  const tw = g.measureText(text).width; const sx = Math.min(1.2, (w * 0.3) / tw);
   for (const [cx, sc] of [[w / 2, 1], [0, 0.6], [w, 0.6]] as const) {
     g.save(); g.translate(cx, h / 2 + 2); g.scale(sx * sc, sc);
     g.lineWidth = 10; g.strokeStyle = '#3A2A06'; g.strokeText(text, 0, 0); g.fillStyle = '#121214'; g.fillText(text, 0, 0);
@@ -153,20 +153,20 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
           <Prim kind="cone" mat={m.hair} pos={[0.17, -0.12, (look as any).hatHair ? 0.26 : 0.31]} scale={[0.05, 0.04, 0.12]} rot={[2.6, 0, -0.6]} args={{ seg: 6 }} outline={0.006} />
         </>
       ) : (
-        <Prim kind="sphere" mat={m.hair} pos={[0.02, -0.115, (look as any).hatHair ? 0.29 : 0.37]} scale={look.hairStyle === 'spiky' ? [0.17, 0.09, 0.06] : [0.19, 0.1, 0.07]} rot={[0.35, 0, -0.12]} outline={0.008} />
+        <Prim kind="sphere" mat={m.hair} pos={[0.02, -0.115, ((look as any).hatHair ? 0.29 : 0.37) + (look.shortHair ? 0.045 : 0)]} scale={look.hairStyle === 'spiky' ? [0.17, 0.09, 0.06] : [0.19, 0.1, 0.07]} rot={[0.35, 0, -0.12]} outline={0.008} />
       )}
     </>
   );
 };
 
 /** Anime-style eye: dark iris + 2 highlights + lid line. */
-const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose }> = ({ side, m, pose }) => {
+const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string }> = ({ side, m, pose, iris }) => {
   const ex = side * 0.078, ez = 0.215;
   const [ox, oz] = pose.face.eyeOff;
   return (
     <group position={[ex + ox, faceY(ex, ez), ez + oz]} scale={[1, 1, Math.max(0.06, pose.face.eyes)]}>
       <Prim kind="sphere" mat={m.face} scale={[0.032, 0.012, 0.046]} outline={false} />
-      <Prim kind="sphere" mat={toon('#2865A5')} pos={[0, -0.006, -0.014]} scale={[0.022, 0.008, 0.02]} outline={false} />
+      <Prim kind="sphere" mat={toon(iris ?? '#2865A5')} pos={[0, -0.006, -0.014]} scale={[0.022, 0.008, 0.02]} outline={false} />
       <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[side * 0.01, -0.012, 0.016]} scale={[0.01, 0.004, 0.011]} outline={false} shadow={false} />
       <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[-side * 0.008, -0.012, -0.018]} scale={[0.005, 0.003, 0.005]} outline={false} shadow={false} />
     </group>
@@ -223,9 +223,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
         {look.shorts && (
           <>
             {/* BENGIS Muay Thai shorts: pelvis block + wide waistband with the canvas text wrapped round it (front = -y) */}
-            <Prim kind="box" color={look.shorts} pos={[0, 0, -0.012]} scale={[0.205, 0.132, 0.085]} args={{ round: 0.25 }} outline={0.006} />
-            <mesh geometry={BAND_GEO} material={texMat(`band${look.shortsBand}${look.shortsText}`, bandTex(look.shortsBand ?? '#E0B23A', look.shortsText ?? ''))} position={[0, 0, 0.05]} scale={[0.214, 0.142, 0.078]} castShadow receiveShadow />
-            <Prim kind="cyl" color={look.shortsBand ?? '#E0B23A'} pos={[0, 0, 0.05]} scale={[0.211, 0.139, 0.076]} args={{ seg: 48 }} outline={0.006} />
+            <Prim kind="box" color={look.shorts} pos={[0, 0, -0.05]} scale={[0.2, 0.126, 0.06]} args={{ round: 0.25 }} outline={0.006} />
+            <mesh geometry={BAND_GEO} material={texMat(`band${look.shortsBand}${look.shortsText}`, bandTex(look.shortsBand ?? '#E0B23A', look.shortsText ?? ''))} position={[0, 0, 0.045]} scale={[0.216, 0.144, 0.092]} castShadow receiveShadow />
+            <Prim kind="cyl" color={look.shortsBand ?? '#E0B23A'} pos={[0, 0, 0.045]} scale={[0.212, 0.14, 0.09]} args={{ seg: 48 }} outline={0.006} />
           </>
         )}
         <N m={local.spine}>
@@ -274,6 +274,14 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {(look as any).jacketBands !== false && [0.31, 0.15].map((z) => <Prim key={`b${z}`} kind="box" color="#C9CFC9" pos={[0, 0.157, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
                 {[-1, 1].map((sx) => <Prim key={sx} kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[sx * 0.125, -0.151, 0.06]} scale={[0.06, 0.004, 0.012]} outline={0.003} />)}
                 {(look as any).pocketPaper && <Prim kind="box" color="#FAF7EE" pos={[0.12, -0.156, 0.1]} scale={[0.05, 0.005, 0.07]} rot={[0, 0.3, 0]} outline={0.004} />}
+              </>
+            )}
+            {look.abs && (
+              <>
+                {/* BENGIS lean athletic torso: subtle pec + ab lines (darker skin) flush on the flat torso front */}
+                {[-1, 1].map((sx) => <Prim key={`pec${sx}`} kind="box" color={look.abs} pos={[sx * 0.085, -0.119, 0.335]} scale={[0.075, 0.003, 0.0045]} rot={[0, sx * -0.18, 0]} outline={false} shadow={false} />)}
+                <Prim kind="box" color={look.abs} pos={[0, -0.119, 0.2]} scale={[0.0035, 0.003, 0.1]} outline={false} shadow={false} />
+                {[0.24, 0.17].map((z) => <Prim key={`ab${z}`} kind="box" color={look.abs} pos={[0, -0.119, z]} scale={[0.05, 0.003, 0.0035]} outline={false} shadow={false} />)}
               </>
             )}
             {look.tee && (
@@ -385,8 +393,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   {[-1, 1].map((sx) => (
                     <Prim key={`b${sx}`} kind="sphere" mat={toon(look.blush ?? '#FF9AA8', { opacity: 0.55 * (1 - x) })} pos={[sx * 0.115, faceY(sx * 0.115, 0.15) + 0.002, 0.15]} scale={[0.03, 0.004, 0.014]} outline={false} shadow={false} />
                   ))}
-                  <Eye side={1} m={m} pose={pose} />
-                  <Eye side={-1} m={m} pose={pose} />
+                  <Eye side={1} m={m} pose={pose} iris={look.iris} />
+                  <Eye side={-1} m={m} pose={pose} iris={look.iris} />
                   {[1, -1].map((sx) => {
                     const extra = 0;
                     return (
