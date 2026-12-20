@@ -143,6 +143,9 @@ const DECAL_GEO = (() => { const g = new THREE.PlaneGeometry(2, 2); g.rotateX(Ma
 /** upper hemisphere (dome toward +z) */
 const DOME_GEO = (() => { const g = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2); g.rotateX(Math.PI / 2); return g; })();
 
+/** spherical cap around +z (polar angle 0..1.25 rad) for the backwards-cap hair shell */
+const HAIRCAP_GEO = (() => { const g = new THREE.SphereGeometry(1, 36, 16, 0, Math.PI * 2, 0, 1.25); g.rotateX(Math.PI / 2); return g; })();
+
 type Mats = { skin: THREE.MeshToonMaterial; skinBody: THREE.MeshToonMaterial; hair: THREE.MeshToonMaterial; face: THREE.MeshToonMaterial; mouth: THREE.MeshToonMaterial; top: string; topDark: string; legs: string };
 
 const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
@@ -170,6 +173,22 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
       <>
         <Prim kind="sphere" mat={toon('#2E8F89')} pos={[0, 0.015, 0.29]} scale={[0.228, 0.228, 0.16]} />
         <Prim kind="torus" mat={toon('#2E8F89')} pos={[0, 0.012, 0.27]} scale={[0.215, 0.215, 0.2]} args={{ tube: 0.08 }} outline={0.006} />
+      </>
+    );
+  }
+  if (look.capBack) {
+    // BENGIS backwards snapback: clean hair shell (spherical cap 3.5% outside the head shell) whose hairline is tilted (higher at the
+    // forehead, z ~0.31, lower at the nape) so the exposed forehead shows a tidy hairline instead of z-fighting hair spheres; plus nape
+    return (
+      <>
+        <group position={[0, 0, 0.21]} rotation={[-0.14, 0, 0]}>
+          <mesh geometry={HAIRCAP_GEO} material={m.hair} scale={[RX * 1.035, RY * 1.035, RZ * 1.035]} castShadow receiveShadow />
+          <mesh geometry={HAIRCAP_GEO} material={outlineMat(0.006)} scale={[RX * 1.035, RY * 1.035, RZ * 1.035]} />
+        </group>
+        <Prim kind="sphere" mat={m.hair} pos={[0, 0.07, 0.19]} scale={[0.207, 0.162, 0.172]} outline={0.008} />
+        {([[-0.1, 0.15, 0.075], [-0.05, 0.18, 0.085], [0, 0.178, 0.075], [0.05, 0.18, 0.085], [0.1, 0.15, 0.075]] as V3[]).map((q, i) => (
+          <Prim key={`nape${i}`} kind="sphere" mat={m.hair} pos={q} scale={[0.032, 0.022, 0.03]} outline={0.004} />
+        ))}
       </>
     );
   }
