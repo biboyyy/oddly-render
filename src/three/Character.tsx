@@ -143,8 +143,38 @@ const DECAL_GEO = (() => { const g = new THREE.PlaneGeometry(2, 2); g.rotateX(Ma
 /** upper hemisphere (dome toward +z) */
 const DOME_GEO = (() => { const g = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2); g.rotateX(Math.PI / 2); return g; })();
 
-/** spherical cap around +z (polar angle 0..1.25 rad) for the backwards-cap hair shell */
-const HAIRCAP_GEO = (() => { const g = new THREE.SphereGeometry(1, 36, 16, 0, Math.PI * 2, 0, 1.25); g.rotateX(Math.PI / 2); return g; })();
+/** short-crop hair shell (unit sphere, Z-up, front = -y) whose lower edge follows a hairline: polar angle limit phiMax(|azimuth from front|).
+ *  Forehead edge high (just under a cap rim), temples covered, sideburn down to mid-ear (phi ~1.66 = below the ear centre), nape low. */
+const HAIRLINE: Array<[number, number]> = [[0, 1.02], [0.45, 1.08], [0.9, 1.3], [1.25, 1.62], [1.45, 1.72], [1.7, 1.5], [2.1, 1.7], [2.6, 1.9], [Math.PI, 1.98]];
+const hairlinePhi = (a: number) => {
+  const x = Math.abs(a);
+  for (let i = 1; i < HAIRLINE.length; i++) if (x <= HAIRLINE[i][0]) {
+    const [a0, p0] = HAIRLINE[i - 1], [a1, p1] = HAIRLINE[i]; const t = (x - a0) / (a1 - a0); const k = t * t * (3 - 2 * t);
+    return p0 + (p1 - p0) * k;
+  }
+  return HAIRLINE[HAIRLINE.length - 1][1];
+};
+const HAIRCAP_GEO = (() => {
+  const SEG = 96, ROWS = 18, pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= SEG; j++) {
+    const az = -Math.PI + (j / SEG) * Math.PI * 2; // 0 = front (-y)
+    const pm = hairlinePhi(az);
+    for (let i = 0; i <= ROWS; i++) {
+      const ph = (i / ROWS) * pm;
+      pos.push(Math.sin(ph) * Math.sin(az), -Math.sin(ph) * Math.cos(az), Math.cos(ph));
+    }
+  }
+  for (let j = 0; j < SEG; j++) for (let i = 0; i < ROWS; i++) {
+    const a = j * (ROWS + 1) + i, b = (j + 1) * (ROWS + 1) + i;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const n = g.getAttribute('normal'); const k = Math.floor(ROWS / 2); // flip winding if normals point inward
+  if (n.getZ(k) * pos[k * 3 + 2] + n.getX(k) * pos[k * 3] + n.getY(k) * pos[k * 3 + 1] < 0) {
+    const r: number[] = []; for (let i = 0; i < idx.length; i += 3) r.push(idx[i], idx[i + 2], idx[i + 1]); g.setIndex(r); g.computeVertexNormals();
+  }
+  return g;
+})();
 
 type Mats = { skin: THREE.MeshToonMaterial; skinBody: THREE.MeshToonMaterial; hair: THREE.MeshToonMaterial; face: THREE.MeshToonMaterial; mouth: THREE.MeshToonMaterial; top: string; topDark: string; legs: string };
 
@@ -181,9 +211,9 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
     // forehead, z ~0.31, lower at the nape) so the exposed forehead shows a tidy hairline instead of z-fighting hair spheres; plus nape
     return (
       <>
-        <group position={[0, 0, 0.21]} rotation={[-0.22, 0, 0]}>
-          <mesh geometry={HAIRCAP_GEO} material={m.hair} scale={[RX * 1.035, RY * 1.035, RZ * 1.035]} castShadow receiveShadow />
-          <mesh geometry={HAIRCAP_GEO} material={outlineMat(0.006)} scale={[RX * 1.035, RY * 1.035, RZ * 1.035]} />
+        <group position={[0, 0, 0.21]}>
+          <mesh geometry={HAIRCAP_GEO} material={m.hair} scale={[RX * 1.04, RY * 1.04, RZ * 1.03]} castShadow receiveShadow />
+          <mesh geometry={HAIRCAP_GEO} material={outlineMat(0.005)} scale={[RX * 1.04, RY * 1.04, RZ * 1.03]} />
         </group>
         <Prim kind="sphere" mat={m.hair} pos={[0, 0.07, 0.19]} scale={[0.207, 0.162, 0.172]} outline={0.008} />
         {([[-0.1, 0.15, 0.075], [-0.05, 0.18, 0.085], [0, 0.178, 0.075], [0.05, 0.18, 0.085], [0.1, 0.15, 0.075]] as V3[]).map((q, i) => (
@@ -496,7 +526,15 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     <mesh geometry={HEAD_GEO} material={m.skin} position={[0, -0.03, 0.12]} scale={[0.165, 0.15, 0.11]} castShadow receiveShadow />
                   </group>
                   {look.hairStyle !== 'hijab' && [-1, 1].map((sx) => (
+                    look.shortHair ? (
+                      /* BENGIS ear: solid shaded shell (slightly darker skin rim) + darker concha, set out from the hair shell */
+                      <group key={sx}>
+                        <Prim kind="sphere" mat={toon(look.ear ?? look.skin)} pos={[sx * 0.214, 0.01, 0.198]} scale={[0.03, 0.032, 0.052]} rot={[0, sx * 0.2, 0]} outline={0.006} />
+                        <Prim kind="sphere" mat={toon(look.abs ?? '#5C3620')} pos={[sx * 0.236, 0.008, 0.196]} scale={[0.009, 0.018, 0.03]} rot={[0, sx * 0.2, 0]} outline={false} shadow={false} />
+                      </group>
+                    ) : (
                     <Prim key={sx} kind="sphere" mat={m.skin} pos={[sx * 0.205, 0, 0.2]} scale={[0.035, 0.025, 0.05]} outline={x > 0.5 ? false : 0.006} />
+                    )
                   ))}
                   <Prim kind="sphere" mat={m.skin} pos={[0, -0.205, 0.175]} scale={[0.02, 0.022, 0.024]} outline={false} />
                   {/* blush */}
@@ -575,7 +613,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   )}
                   <Hair look={look} m={m} />
                   {look.earring && [-1, 1].map((sx) => (
-                    <Prim key={`er${sx}`} kind="sphere" color={look.earring} pos={[sx * 0.226, -0.012, 0.162]} scale={0.011} outline={0.002} shadow={false} />
+                    <Prim key={`er${sx}`} kind="sphere" color={look.earring} pos={look.shortHair ? [sx * 0.238, -0.002, 0.156] : [sx * 0.226, -0.012, 0.162]} scale={0.011} outline={0.002} shadow={false} />
                   ))}
                   {look.snapback && (
                     /* BENGIS snapback: structured dome + band + flat brim, globe logo on the front panel, worn tilted (yaw capTilt) */

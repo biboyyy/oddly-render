@@ -41,7 +41,9 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   // small back print text on the tee (upper back)
   teeBack?: string;
   // snapback worn backwards (brim + logo at the back, adjuster opening above the forehead)
-  capBack?: boolean };
+  capBack?: boolean;
+  // ear shell colour (BENGIS solid ears, shortHair looks)
+  ear?: string };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -234,15 +236,15 @@ export const LOOKS: Record<string, Look> = {
   // BENGIS ("Si Bengis dari Timur", content/series/bengis/character.md): Papuan Muay Thai fighter, dark-brown skin, short black hair.
   // On the ring: shirtless (top = skin), black Muay Thai shorts with a gold 'BENGIS' waistband, red gloves + white wraps, barefoot, stud earrings.
   bengis_ring: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', outfit: 'tee', top: '#7A4A2E', topDark: '#7A4A2E', legs: '#7A4A2E', barefoot: true,
-    shorts: '#141416', shortsBand: '#E0B23A', shortsText: 'BENGIS', gloves: '#C8161E', wraps: '#F4F4F0', earring: '#E6E8EE', blush: '#A0484A', iris: '#3A2414', shortHair: true, abs: '#5C3620' },
+    shorts: '#141416', shortsBand: '#E0B23A', shortsText: 'BENGIS', gloves: '#C8161E', wraps: '#F4F4F0', earring: '#E6E8EE', blush: '#A0484A', iris: '#3A2414', shortHair: true, abs: '#5C3620', ear: '#8A5636' },
   // Off the ring: tilted black snapback (green-blue globe logo), oversized black tee with a white graffiti 'BENGIS' (teal accent),
   // silver chain + cross, white wristband (right), dark jeans, white sneakers; `_mic` = holding a hand mic below the mouth (arm pose 'mic')
   bengis_street: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', hatHair: true, outfit: 'tee', top: '#17171A', topDark: '#17171A', legs: '#232B3D',
     tee: '#17171A', teeText: 'BENGIS', teeBack: 'DARI TIMUR', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.2, capBack: true,
-    shoe: '#F4F4F2', sole: '#2A2A2E', earring: '#E6E8EE', blush: '#A0484A', iris: '#3A2414', shortHair: true },
+    shoe: '#26262C', sole: '#F4F4F2', ear: '#8A5636', earring: '#E6E8EE', blush: '#A0484A', iris: '#3A2414', shortHair: true },
   bengis_street_mic: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', hatHair: true, outfit: 'tee', top: '#17171A', topDark: '#17171A', legs: '#232B3D',
     tee: '#17171A', teeText: 'BENGIS', teeBack: 'DARI TIMUR', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.2, capBack: true,
-    shoe: '#F4F4F2', sole: '#2A2A2E', earring: '#E6E8EE', blush: '#A0484A', mic: true, iris: '#3A2414', shortHair: true },
+    shoe: '#26262C', sole: '#F4F4F2', ear: '#8A5636', earring: '#E6E8EE', blush: '#A0484A', mic: true, iris: '#3A2414', shortHair: true },
   // SW23: Pak Wahyu (Dimas' boss, kepala cabang PT KALTIM Balikpapan): light-blue office shirt, dark trousers, greying hair, glasses
   sw23_pak_wahyu: { skin: '#C8916A', hair: '#4A4A50', hairStyle: 'round', outfit: 'tee', top: '#BFD6EA', topDark: '#93B2CC', legs: '#2B2F3A', mustache: '#3A3A3E', specs: '#2A2A2E' },
 };
