@@ -70,15 +70,15 @@ const bar = (a: number[], b: number[], r: number) => { const A = new THREE.Vecto
 const toonM = (c: string, e?: string, ei = 0) => new THREE.MeshToonMaterial({ color: c, gradientMap: toonGradient(), emissive: e ?? '#000', emissiveIntensity: ei });
 
 /** many soft glow sprites in one draw call: pts [x,y,z,size], per point brightness */
-const PT_V = 'attribute float sz; attribute vec3 col; varying vec3 vc; uniform float H; void main(){ vc = col; vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = min(700., sz * projectionMatrix[1][1] * H * 0.5 / max(0.1, -mv.z)); }';
-const PT_F = 'varying vec3 vc; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; float a = exp(-d*d*5.0) - 0.0067; gl_FragColor = vec4(vc * a, 1.0); }';
+const PT_V = 'attribute vec3 ip; attribute float sz; attribute vec3 col; varying vec3 vc; varying vec2 vq; void main(){ vc = col; vq = position.xy * 2.0; vec4 mv = modelViewMatrix * vec4(ip, 1.0); mv.xy += position.xy * sz; mv.z += 0.05; gl_Position = projectionMatrix * mv; }';
+const PT_F = 'varying vec3 vc; varying vec2 vq; void main(){ float d = length(vq); if (d > 1.0) discard; float a = exp(-d*d*5.0) - 0.0067; gl_FragColor = vec4(vc * a, 1.0); }';
 const Glows: React.FC<{ pts: number[][]; cols: THREE.Color[] }> = ({ pts, cols }) => {
-  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: PT_V, fragmentShader: PT_F, uniforms: { H: { value: 1920 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), []);
-  const geo = useMemo(() => { const g = new THREE.BufferGeometry(); const n = pts.length; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('sz', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return g; }, [pts.length]);
-  const P = geo.attributes.position.array as Float32Array, S = geo.attributes.sz.array as Float32Array, C = geo.attributes.col.array as Float32Array;
+  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: PT_V, fragmentShader: PT_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), []);
+  const geo = useMemo(() => { const g = new THREE.InstancedBufferGeometry(); const n = pts.length; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; g.setAttribute('ip', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('sz', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); g.setAttribute('col', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); return g; }, [pts.length]);
+  const P = geo.attributes.ip.array as Float32Array, S = geo.attributes.sz.array as Float32Array, C = geo.attributes.col.array as Float32Array;
   pts.forEach((p, i) => { P.set([p[0], p[1], p[2]], i * 3); S[i] = p[3]; C.set([cols[i].r, cols[i].g, cols[i].b], i * 3); });
-  geo.attributes.position.needsUpdate = geo.attributes.sz.needsUpdate = geo.attributes.col.needsUpdate = true;
-  return <points geometry={geo} material={mat} frustumCulled={false} renderOrder={10} />;
+  geo.attributes.ip.needsUpdate = geo.attributes.sz.needsUpdate = geo.attributes.col.needsUpdate = true;
+  return pts.length ? <mesh geometry={geo} material={mat} frustumCulled={false} renderOrder={10} /> : null;
 };
 
 // ------------------------------------------------------------------ Christmas tree
@@ -215,8 +215,8 @@ export const NtChurch: React.FC<{ o: O }> = ({ o }) => {
       <Rb s={[2.2, 0.85, 0.8]} p={[0, 0.74, -10.8]} rd={0.03} c="#f4eee0" r={0.9} /><Bx s={[0.6, 0.8, 0.02]} p={[0, 0.72, -10.385]} c="#a8202a" sh={false} /><Bx s={[0.05, 0.42, 0.022]} p={[0, 0.8, -10.375]} c="#e0b84a" sh={false} /><Bx s={[0.24, 0.05, 0.022]} p={[0, 0.88, -10.375]} c="#e0b84a" sh={false} />
       {[-0.8, -0.5, 0.5, 0.8].map((x, k) => <group key={x} position={[x, 1.17, -10.8]}><Cy r0={0.035} h={0.26 + 0.08 * (k % 2)} p={[0, 0.15, 0]} c="#fbf6e8" e="#ffcf90" ei={0.2} /><Flame p={[0, 0.34 + 0.08 * (k % 2), 0]} k={k + 40} s={1.4} /></group>)}
       <group position={[0, 1.18, -10.75]}><Rb s={[0.42, 0.04, 0.3]} p={[0, 0.1, 0]} rot={[-28, 0, 0]} rd={0.01} c="#5a2a18" /><Rb s={[0.38, 0.03, 0.27]} p={[0, 0.125, 0.01]} rot={[-28, 0, 0]} rd={0.01} c="#fbf4e0" /></group>
-      <Tree p={[3.3, 0.16, -10.2]} h={4.1} seed={3} on={tr} light={o.treeLight ?? 5} /><Tree p={[-3.7, 0.16, -10.7]} h={2.5} seed={5} on={tr} />
-      {[-4.4, -2.7, -2.1, -1.5, 1.5, 2.1].map((x, k) => <Poinsettia key={x} p={[x, x < -4 ? 0.16 : 0.16, -8.55 + 0.1 * (k % 2)]} k={k} s={1.15} />)}
+      {!o.noTree && <Tree p={[3.3, 0.16, -10.2]} h={4.1} seed={3} on={tr} light={o.treeLight ?? 5} />}<Tree p={[-3.7, 0.16, -10.7]} h={2.5} seed={5} on={tr} />
+      {(o.noTree ? [-4.4, -2.7] : [-4.4, -2.7, -2.1, -1.5, 1.5, 2.1]).map((x, k) => <Poinsettia key={x} p={[x, x < -4 ? 0.16 : 0.16, -8.55 + 0.1 * (k % 2)]} k={k} s={1.15} />)}
       {/* gift boxes under the tree */}
       {[[2.35, 0.3, '#c8262e', '#f2d27a'], [2.75, 0.22, '#2f7a4a', '#f4eee0'], [4.15, 0.34, '#e8b83a', '#c8262e']].map(([x, s, c, r], k) => <group key={k} position={[x as number, 0.16, -9.2 + 0.1 * k]} rotation={[0, k * 0.5, 0]}><Rb s={[s as number, s as number, s as number]} p={[0, (s as number) / 2, 0]} c={c as string} r={0.6} /><Bx s={[(s as number) * 1.02, (s as number) * 1.01, 0.05]} p={[0, (s as number) / 2, 0]} c={r as string} /></group>)}
       {/* hymn boards */}
@@ -297,7 +297,7 @@ export const NtCrowd: React.FC<{ o: O }> = ({ o }) => {
     if (p.fan) add('fan', TRS(0.2, 0.42 + 0.02 * Math.sin(f / 3), 0.34, -0.3 + 0.35 * Math.sin(f / 3.2 + k), 0.3, 0, 0.2, 0.24, 0.012));
     if (hd === 'candle') {
       add('wax', TRS(0, hy0 + 0.13, hz + 0.01, 0, 0, 0, 0.017, 0.24, 0.017)); add('cup', TRS(0, hy0 + 0.075, hz + 0.01, 0, 0, 0, 0.058, 0.055, 0.058));
-      const on = p.on === undefined ? 1 : c01((fr - p.on) / 7); if (on > 0) { const fk = 0.85 + 0.15 * Math.sin(f / 2.6 + k * 5) + 0.35 * (p.on !== undefined ? Math.max(0, 1 - (fr - p.on) / 14) : 0); const v = new THREE.Vector3(0, hy0 + 0.25, hz + 0.01).applyMatrix4(body); fm.push(new THREE.Matrix4().compose(v, new THREE.Quaternion(), new THREE.Vector3(0.024 * on, 0.066 * on * fk, 0.024 * on))); flames.push([v.x, v.y + 0.03, v.z, 0.5]); fcol.push(new THREE.Color('#ff9a3c').multiplyScalar(0.75 * on * fk)); }
+      const on = p.on === undefined ? 1 : c01((fr - p.on) / 7); if (on > 0) { const fk = 0.85 + 0.15 * Math.sin(f / 2.6 + k * 5) + 0.35 * (p.on !== undefined ? Math.max(0, 1 - (fr - p.on) / 14) : 0); const v = new THREE.Vector3(0, hy0 + 0.25, hz + 0.01).applyMatrix4(body); fm.push(new THREE.Matrix4().compose(v, new THREE.Quaternion(), new THREE.Vector3(0.032 * on, 0.085 * on * fk, 0.032 * on))); flames.push([v.x, v.y + 0.03, v.z, 0.6]); fcol.push(new THREE.Color('#ff9a3c').multiplyScalar(0.75 * on * fk)); }
     }
   });
   const big = (ms: THREE.Matrix4[], g: number) => ms.map((m) => m.clone().multiply(TRS(0, 0, 0, 0, 0, 0, g)));

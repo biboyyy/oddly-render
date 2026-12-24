@@ -32,13 +32,14 @@ export type FilmLook = {
   exposure?: number;   // multiplies the scene exposure
   mblur?: number;      // nt01: camera motion blur, shutter as a fraction of the frame (0 = off). Camera key `mblur` overrides per frame
   msaa?: number;       // nt01: MSAA samples of the scene target (0 = off)
+  dofTaps?: number;    // nt01: depth-of-field samples (40 = the original kernel, above that also jittered)
   dofDead?: number;    // nt01: metres around the focus plane that stay fully sharp
 };
 
 export const FILM_DEFAULT: Required<FilmLook> = {
   aperture: 0.016, dofScale: 2.6, bloom: 1.0, threshold: 1.35, knee: 0.6, bokeh: 2.2, halation: 0.55,
   warm: '#ffb56b', teal: '#1f6f7a', grade: 0.8, contrast: 0.3, saturation: 1.12, lift: 0.006,
-  vignette: 0.58, grain: 0.045, exposure: 1.0, mblur: 0, msaa: 0, dofDead: 0,
+  vignette: 0.58, grain: 0.045, exposure: 1.0, mblur: 0, msaa: 0, dofDead: 0, dofTaps: 40,
 };
 
 export const filmOf = (look: any): Required<FilmLook> | null => {
@@ -116,11 +117,12 @@ void main(){
   vec3 col = texture2D(tColor, vUv).rgb;
   if (cc > 0.75) {
     vec3 acc = col; float ws = 1.0;
-    const int N = 40;
+    float dofJit = DOFN > 40 ? (hash(gl_FragCoord.xy) - 0.5) * 0.5 : 0.0;
+    const int N = DOFN;
     for (int i = 0; i < N; i++) {
       float fi = float(i) + 0.5;
       float r = sqrt(fi / float(N)) * cc;
-      float a = fi * 2.39996323;
+      float a = fi * 2.39996323 + dofJit;
       vec2 suv = vUv + vec2(cos(a), sin(a)) * r * texel;
       float sd = viewDist(suv);
       float sc = cocPx(sd);
@@ -178,12 +180,13 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
       exposure: { value: 1 }, bokeh: { value: 0 }, halation: { value: 0 }, warm: { value: new THREE.Color() }, teal: { value: new THREE.Color() }, grade: { value: 0 }, contrast: { value: 0 },
       saturation: { value: 1 }, lift: { value: 0 }, vignette: { value: 0 }, grain: { value: 0 }, dofDead: { value: 0 }, seed: { value: 0 }, srgbInput: { value: 0 },
     });
+    comp.defines = { DOFN: Math.round(film.dofTaps) };
     const mb = mk(MBLUR, { tColor: { value: null }, tDepth: { value: null }, invVP: { value: new THREE.Matrix4() }, vp0: { value: new THREE.Matrix4() }, vp1: { value: new THREE.Matrix4() }, maxLen: { value: 0.07 }, aspect: { value: 0.5625 }, seed: { value: 0 } });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), comp);
     mesh.frustumCulled = false;
     scene.add(mesh);
     return { scene, cam, mesh, bright, blur, comp, mb };
-  }, []);
+  }, [film.dofTaps]);
   // hard cuts = two `pos` keys one frame apart; the shutter never opens across one
   const cuts = useMemo(() => { const k = camKeys.filter((q) => q.pos !== undefined).sort((a, b) => a.at - b.at); return k.slice(1).filter((q, i) => q.at - k[i].at <= 1.01).map((q) => q.at); }, [camKeys]);
 

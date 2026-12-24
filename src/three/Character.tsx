@@ -505,7 +505,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {[-1, 1].map((sx) => <Prim key={`jl${sx}`} kind="box" color={look.jacketDark ?? '#333'} pos={[sx * 0.075, -0.153, 0.43]} scale={[0.026, 0.008, 0.085]} rot={[0, sx * -0.32, 0]} outline={0.004} />)}
               </>
             )}
-            {look.belly && <Prim kind="sphere" mat={look.jacket ? toon(look.jacket) : topMat} pos={[0, -0.055, 0.135]} scale={look.jacket ? [0.205, 0.128, 0.15] : [0.185, 0.115, 0.15]} outline={0.007} />}
+            {look.belly && <Prim kind="sphere" mat={look.jacket ? toon(look.jacket) : topMat} pos={[0, -0.055, 0.135]} scale={look.jacket ? [0.205, 0.128, 0.15] : [0.185, 0.115 * (look.belly === true ? 1 : look.belly), 0.15]} outline={0.007} />}
             {look.belly && look.jacket && <Prim kind="sphere" mat={topMat} pos={[0, -0.066, 0.135]} scale={[0.052, 0.12, 0.14]} outline={false} />}
             {look.vest && (
               <>
@@ -751,7 +751,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   )}
                   <Hair look={look} m={m} />
                   {/* nt01: hair bun, long back hair, tears */}
-                  {look.bun && <><Prim kind="sphere" mat={m.hair} pos={[0, 0.2, 0.36]} scale={[0.105, 0.1, 0.1]} outline={0.007} /><Prim kind="torus" color="#C8262E" pos={[0, 0.155, 0.335]} rot={[0.95, 0, 0]} scale={[0.075, 0.075, 0.08]} args={{ tube: 0.22, seg: 24 }} outline={0.004} /></>}
+                  {look.bun && <><Prim kind="sphere" mat={m.hair} pos={[0, 0.06, 0.5]} scale={[0.11, 0.105, 0.095]} outline={0.007} /><Prim kind="torus" color="#C8262E" pos={[0, 0.05, 0.435]} rot={[-0.15, 0, 0]} scale={[0.075, 0.075, 0.08]} args={{ tube: 0.22, seg: 24 }} outline={0.004} /></>}
+                  {look.fringe && [[-0.125, 0.302, 0.55], [-0.06, 0.33, 0.35], [0.015, 0.338, 0.2], [0.085, 0.325, -0.3], [0.14, 0.295, -0.6]].map(([x, z, r]) => <Prim key={`fr${x}`} kind="sphere" mat={m.hair} pos={[x, faceY(x, z) + 0.004, z]} scale={[0.052, 0.022, 0.045]} rot={[0.35, r, 0]} outline={0.005} />)}
                   {look.longHair && <><Prim kind="sphere" mat={m.hair} pos={[0, 0.155, 0.02]} scale={[0.215, 0.085, 0.31]} outline={0.008} />{[-1, 1].map((sx) => <Prim key={`lh${sx}`} kind="sphere" mat={m.hair} pos={[sx * 0.195, 0.05, 0.1]} scale={[0.05, 0.1, 0.22]} outline={0.007} />)}</>}
                   {look.wet && [-1, 1].map((sx) => <Prim key={`wt${sx}`} kind="sphere" mat={toon('#D8F0FF', { emissive: '#BFE4FF', emissiveIntensity: 0.55 })} pos={[sx * 0.08, faceY(sx * 0.08, 0.176) - 0.004, 0.176]} scale={[0.026, 0.006, 0.006]} outline={false} shadow={false} />)}
                   {look.wet && [[1, 0.128, 0.0095, 0.017], [1, 0.152, 0.005, 0.02], [-1, 0.142, 0.0075, 0.014]].map(([sx, z, a, b], i) => <Prim key={`td${i}`} kind="sphere" mat={toon('#D8F0FF', { emissive: '#BFE4FF', emissiveIntensity: 0.6 })} pos={[sx * 0.098, faceY(sx * 0.098, z) - 0.004, z]} scale={[a, 0.006, b]} outline={false} shadow={false} />)}

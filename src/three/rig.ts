@@ -52,7 +52,7 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   headphones?: string;
   // nt01 (Kursi Bapak): batik 'base|motif|accent' shirt texture; jacket sleeves + chest/sleeve stripe + open front strip; belly; hair bun; long back hair;
   // vest colour over the shirt; brow colour; wet = teary lower lids + one drop on the cheek
-  batik?: string; jacketSleeves?: boolean; jacketStripe?: string; jacketOpen?: boolean; belly?: boolean; bun?: boolean; longHair?: boolean; vest?: string; brow?: string; wet?: boolean };
+  batik?: string; jacketSleeves?: boolean; jacketStripe?: string; jacketOpen?: boolean; belly?: boolean | number; fringe?: boolean; bun?: boolean; longHair?: boolean; vest?: string; brow?: string; wet?: boolean };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -61,24 +61,24 @@ export const LOOKS: Record<string, Look> = {
   gadis2: { skin: '#E8B98F', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2630' },
   gadis3: { skin: '#F7CBA6', hair: '#6A3B1E', hairStyle: 'spiky', outfit: 'tee', top: '#8E6AE8', topDark: '#6E4DC2', legs: '#2B2630' },
   // nt01 Kursi Bapak: _b = matching Christmas batik (past years), _j = wearing THE JACKET (warm brown, cream stripe), _w = teary
-  nt_bapak: { skin: '#C98E66', hair: '#26242A', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#8A4F26', legs: '#2B2F3A', mustache: '#26242A', batik: '#8E2430|#E8C878|#2F6F4F', jacket: '#8A4F26', jacketDark: '#5C3116', jacketBands: false, jacketSleeves: true, jacketStripe: '#F0DCAE', jacketOpen: true, belly: true, shoe: '#3A2A22', sole: '#1E1612' },
-  nt_bapak_b: { skin: '#C98E66', hair: '#26242A', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2B2F3A', mustache: '#26242A', batik: '#8E2430|#E8C878|#2F6F4F', belly: true, shoe: '#3A2A22', sole: '#1E1612' },
-  nt_ibu_b: { skin: '#E6B48C', hair: '#2E211C', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2F5A44', batik: '#8E2430|#E8C878|#2F6F4F', bun: true, earring: '#F2D27A', shoe: '#7A2A30', sole: '#3A1418' },
-  nt_ibu: { skin: '#E6B48C', hair: '#3A2C28', hairStyle: 'round', outfit: 'tee', top: '#EFE4D0', topDark: '#C9B690', legs: '#5A6A7A', bun: true, earring: '#F2D27A', shoe: '#5A4A46', sole: '#2A2220' },
-  nt_ibu_w: { skin: '#E6B48C', hair: '#3A2C28', hairStyle: 'round', outfit: 'tee', top: '#EFE4D0', topDark: '#C9B690', legs: '#5A6A7A', bun: true, earring: '#F2D27A', shoe: '#5A4A46', sole: '#2A2220', wet: true },
-  nt_kakak_b: { skin: '#EDBC96', hair: '#3A2018', hairStyle: 'side', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2F5A44', batik: '#8E2430|#E8C878|#2F6F4F', longHair: true, earring: '#F2D27A', shoe: '#7A2A30', sole: '#3A1418' },
-  nt_kakak: { skin: '#EDBC96', hair: '#3A2018', hairStyle: 'side', outfit: 'tee', top: '#9DB4C4', topDark: '#7E97A8', legs: '#4A5666', longHair: true, earring: '#F2D27A', shoe: '#5A4A46', sole: '#2A2220' },
-  nt_yosua_b: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2B2F3A', batik: '#8E2430|#E8C878|#2F6F4F', shoe: '#F4F6FA', sole: '#C8262E' },
+  nt_bapak: { skin: '#C98E66', hair: '#26242A', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#8A4F26', legs: '#2B2F3A', mustache: '#26242A', batik: '#8E2430|#E8C878|#2F6F4F', jacket: '#8A4F26', jacketDark: '#5C3116', jacketBands: false, jacketSleeves: true, jacketStripe: '#F0DCAE', jacketOpen: true, belly: true, shoe: '#3A2A22', sole: '#1E1612', shortHair: true, hairFade: '#5A4034' },
+  nt_bapak_b: { skin: '#C98E66', hair: '#26242A', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2B2F3A', mustache: '#26242A', batik: '#8E2430|#E8C878|#2F6F4F', belly: true, shoe: '#3A2A22', sole: '#1E1612', shortHair: true, hairFade: '#5A4034' },
+  nt_ibu_b: { skin: '#E6B48C', hair: '#2E211C', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2F5A44', batik: '#8E2430|#E8C878|#2F6F4F', bun: true, earring: '#F2D27A', shoe: '#7A2A30', sole: '#3A1418', shortHair: true, fringe: true, hairFade: '#4A3630' },
+  nt_ibu: { skin: '#E6B48C', hair: '#3A2C28', hairStyle: 'round', outfit: 'tee', top: '#EFE4D0', topDark: '#C9B690', legs: '#5A6A7A', bun: true, earring: '#F2D27A', shoe: '#5A4A46', sole: '#2A2220', shortHair: true, fringe: true, hairFade: '#4A3630' },
+  nt_ibu_w: { skin: '#E6B48C', hair: '#3A2C28', hairStyle: 'round', outfit: 'tee', top: '#EFE4D0', topDark: '#C9B690', legs: '#5A6A7A', bun: true, earring: '#F2D27A', shoe: '#5A4A46', sole: '#2A2220', wet: true, shortHair: true, fringe: true, hairFade: '#4A3630' },
+  nt_kakak_b: { skin: '#EDBC96', hair: '#3A2018', hairStyle: 'side', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2F5A44', batik: '#8E2430|#E8C878|#2F6F4F', longHair: true, earring: '#F2D27A', shoe: '#7A2A30', sole: '#3A1418', shortHair: true, fringe: true, hairFade: '#3A2018' },
+  nt_kakak: { skin: '#EDBC96', hair: '#3A2018', hairStyle: 'side', outfit: 'tee', top: '#9DB4C4', topDark: '#7E97A8', legs: '#4A5666', longHair: true, earring: '#F2D27A', shoe: '#5A4A46', sole: '#2A2220', shortHair: true, fringe: true, hairFade: '#3A2018' },
+  nt_yosua_b: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2B2F3A', batik: '#8E2430|#E8C878|#2F6F4F', shoe: '#F4F6FA', sole: '#C8262E', shortHair: true, fringe: true, hairFade: '#4A3630' },
   nt_yosua: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#5F7F94', topDark: '#46647A', legs: '#2B2F3A', shoe: '#2A2A32', sole: '#E8E4DA' },
   nt_yosua_w: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#5F7F94', topDark: '#46647A', legs: '#2B2F3A', shoe: '#2A2A32', sole: '#E8E4DA', wet: true },
   nt_yosua_j: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#5F7F94', topDark: '#46647A', legs: '#2B2F3A', jacket: '#8A4F26', jacketDark: '#5C3116', jacketBands: false, jacketSleeves: true, jacketStripe: '#F0DCAE', jacketOpen: true, shoe: '#2A2A32', sole: '#E8E4DA' },
   nt_yosua_jw: { skin: '#E3AE86', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#5F7F94', topDark: '#46647A', legs: '#2B2F3A', jacket: '#8A4F26', jacketDark: '#5C3116', jacketBands: false, jacketSleeves: true, jacketStripe: '#F0DCAE', jacketOpen: true, shoe: '#2A2A32', sole: '#E8E4DA', wet: true },
-  nt_kakek: { skin: '#C48A62', hair: '#ECECEA', hairStyle: 'round', outfit: 'tee', top: '#A8A88E', topDark: '#85856C', legs: '#5A5046', mustache: '#ECECEA', brow: '#D8D8D4', shoe: '#5A3A24', sole: '#2A1A10' },
-  nt_penjaga: { skin: '#B98060', hair: '#8E8E92', hairStyle: 'side', outfit: 'tee', top: '#F2EDE0', topDark: '#C9C0A8', legs: '#2E2A28', vest: '#2F4A3E', brow: '#6E6E72', specs: '#3A2A20', shoe: '#2A2220', sole: '#14100E' },
+  nt_kakek: { skin: '#C48A62', hair: '#ECECEA', hairStyle: 'round', outfit: 'tee', top: '#A8A88E', topDark: '#85856C', legs: '#5A5046', mustache: '#ECECEA', brow: '#D8D8D4', shoe: '#5A3A24', sole: '#2A1A10', shortHair: true, hairFade: '#D4B8A0' },
+  nt_penjaga: { skin: '#B98060', hair: '#8E8E92', hairStyle: 'side', outfit: 'tee', top: '#F2EDE0', topDark: '#C9C0A8', legs: '#2E2A28', vest: '#2F4A3E', brow: '#6E6E72', specs: '#3A2A20', shoe: '#2A2220', sole: '#14100E', shortHair: true, hairFade: '#9A7A68' },
   nt_lady: { skin: '#E0AA82', hair: '#4A2E22', hairStyle: 'bob', outfit: 'tee', top: '#B8743A', topDark: '#8E5626', legs: '#4A3A34', earring: '#F2D27A', shoe: '#6A3A2A', sole: '#2A1A10' },
-  nt_hamil: { skin: '#EBBE98', hair: '#2A1C14', hairStyle: 'bob', outfit: 'tee', top: '#5AA092', topDark: '#3E7E72', legs: '#3B4660', belly: true, shoe: '#5A4A46', sole: '#2A2220' },
-  nt_nenek: { skin: '#CF9A74', hair: '#E4E2DE', hairStyle: 'round', outfit: 'tee', top: '#9A6AA0', topDark: '#744A7A', legs: '#5A4A5E', bun: true, brow: '#C9C9C4', specs: '#7A4A2A', shoe: '#5A4A46', sole: '#2A2220' },
-  nt_ayah: { skin: '#C98E66', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#D9A23A', topDark: '#B5822A', legs: '#2B2F3A', shoe: '#3A2A22', sole: '#1E1612' },
+  nt_hamil: { skin: '#EBBE98', hair: '#2A1C14', hairStyle: 'bob', outfit: 'tee', top: '#5AA092', topDark: '#3E7E72', legs: '#3B4660', belly: 1.45, shoe: '#5A4A46', sole: '#2A2220' },
+  nt_nenek: { skin: '#CF9A74', hair: '#E4E2DE', hairStyle: 'round', outfit: 'tee', top: '#9A6AA0', topDark: '#744A7A', legs: '#5A4A5E', bun: true, brow: '#C9C9C4', specs: '#7A4A2A', shoe: '#5A4A46', sole: '#2A2220', shortHair: true, fringe: true, hairFade: '#D8C8BC' },
+  nt_ayah: { skin: '#C98E66', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#D9A23A', topDark: '#B5822A', legs: '#2B2F3A', shoe: '#3A2A22', sole: '#1E1612', shortHair: true, hairFade: '#4A3630' },
   nt_anak: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#D8442E', topDark: '#A8301E', legs: '#2E4A7A' },
   malaikat: { skin: '#FDEBDD', hair: '#F2E6C8', hairStyle: 'bob', outfit: 'gown', glasses: false },
   cowok_jelek: { skin: '#C98E66', hair: '#2A1C14', hairStyle: 'cap', outfit: 'tee', top: '#7A6A4A', topDark: '#5E503A', legs: '#3B3028', mustache: '#2A1C14' },
@@ -368,7 +368,7 @@ export const EXPRESSIONS: Record<string, number[]> = {
   // nt01: singing with the eyes shut (mouth size comes from the `sing` track), breaking voice, smile through tears, eyes filling up
   singshut: [0.03, 0.24, 0.07, 1.0, 0, 0, 0],
   singcry: [0.014, 0.44, 0.2, 0.75, 0, 0, 0],
-  tearsmile: [0.012, 0.32, 0.62, 1.15, 0, 0, 0],
+  tearsmile: [0.012, 0.32, 0.72, 0.8, 0, 0, 0],
   welling: [0.016, 0.36, 0.95, 0.55, 1, 0, 0],
   unconscious: [0.0, 0.08, 0.02, 0.45, 1, 0.08, 0],
 };
