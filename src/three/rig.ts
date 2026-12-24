@@ -387,6 +387,8 @@ export type CharPose = {
   head: [number, number]; // roll, nod
   arms: Record<'L' | 'R', { t: V3; pole: V3; finger: number }>;
   legs: Record<'L' | 'R', [number, number]>; // thigh, knee
+  /** bg01 roundhouse: extra hip angles per leg [abduction about the forward axis, lift], default 0 */
+  legsX?: Record<'L' | 'R', [number, number]>;
   face: { browZ: number; browRot: number; eyes: number; smile: number; frown: number; open: number; round: number; eyeOff: [number, number]; lid?: number; skew?: number; arc?: number };
   /** optional torso twist (rad, about the spine axis; negative = left shoulder forward) */
   twist?: number;
@@ -414,7 +416,7 @@ export function fk(p: CharPose) {
     m[`sh${side}`] = mul(T(sx * SHOULDER[0], SHOULDER[1], SHOULDER[2]), R);
     m[`el${side}`] = mul(T(0, 0, -L1), Rx(beta));
     m[`hand${side}`] = T(0, 0, -L2);
-    m[`hip${side}`] = mul(T(sx * 0.1, 0, -0.02), Rx(p.legs[side][0]));
+    m[`hip${side}`] = p.legsX ? mul(T(sx * 0.1, 0, -0.02), Rx(p.legsX[side][1]), Ry(p.legsX[side][0]), Rx(p.legs[side][0])) : mul(T(sx * 0.1, 0, -0.02), Rx(p.legs[side][0]));
     m[`knee${side}`] = mul(T(0, 0, -0.37), Rx(p.legs[side][1]));
     m[`ankle${side}`] = T(0, 0, -0.34);
   }
@@ -464,6 +466,7 @@ export class ActorAnim {
   hipsZ: Track<number>;
   arms: Record<'L' | 'R', { t: Track<number[]>; pole: Track<number[]>; finger: Track<number> }>;
   legs: Record<'L' | 'R', { th: Track<number>; kn: Track<number> }>;
+  legsX?: Record<'L' | 'R', { ab: Track<number>; li: Track<number> }>; // bg01: only created when a `key` event carries legsX
   face: Record<string, Track<number>> = {};
   blink = new Track<number>(1);
   talk = new Track<number>(0);
@@ -614,6 +617,10 @@ export class ActorAnim {
         if (ev.hipsZ !== undefined) this.hipsZ.set(f, ev.hipsZ, e);
         for (const s of ['L', 'R'] as const) {
           if (ev.legs?.[s]) { this.legs[s].th.set(f, ev.legs[s][0], e); this.legs[s].kn.set(f, ev.legs[s][1], e); }
+          if (ev.legsX?.[s]) { // bg01 roundhouse: legsX {L:[abduction, lift]}
+            this.legsX ??= { L: { ab: new Track(0), li: new Track(0) }, R: { ab: new Track(0), li: new Track(0) } };
+            this.legsX[s].ab.set(f, ev.legsX[s][0], e); this.legsX[s].li.set(f, ev.legsX[s][1], e);
+          }
           if (ev.arms?.[s]) {
             const a = ev.arms[s]; this.arms[s].t.set(f, a.t, e); this.arms[s].pole.set(f, a.pole, e); this.arms[s].finger.set(f, a.finger ?? 0, e);
             this.armState[s] = { t: a.t, pole: a.pole, finger: a.finger ?? 0 };
@@ -843,6 +850,7 @@ export class ActorAnim {
       head: [head[0], head[1] + this.talkNod.at(f)],
       arms: { L: arm('L'), R: arm('R') },
       legs,
+      ...(this.legsX ? { legsX: { L: [this.legsX.L.ab.at(f), this.legsX.L.li.at(f)], R: [this.legsX.R.ab.at(f), this.legsX.R.li.at(f)] } as CharPose['legsX'] } : {}),
       face: {
         browZ: fc.browZ.at(fRaw), browRot: fc.browRot.at(fRaw), eyes: fc.eyes.at(fRaw) * this.blink.at(fRaw), smile: fc.smile.at(fRaw),
         frown: fc.frown.at(fRaw, true), open: Math.max(fc.open.at(fRaw), this.talk.at(fRaw)), round: fc.round.at(fRaw, true),
