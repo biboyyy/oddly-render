@@ -47,7 +47,9 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   // BENGIS walkout robe: satin colour, lapel/collar/hem trim, cuff colour, generic chest patches, back print text
   // hairFade: nape/side fade band colour (short-crop shell looks)
   hairFade?: string;
-  robe?: string; robeLapel?: string; robeCuff?: string; robePatches?: boolean; robeBack?: string; robeBackSub?: string };
+  robe?: string; robeLapel?: string; robeCuff?: string; robePatches?: boolean; robeBack?: string; robeBackSub?: string;
+  // bg01: studio headphones (cup colour) worn over the hair
+  headphones?: string };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -253,6 +255,8 @@ export const LOOKS: Record<string, Look> = {
   bengis_street_mic: { skin: '#7A4A2E', hair: '#141416', hairStyle: 'round', hatHair: true, outfit: 'tee', top: '#17171A', topDark: '#17171A', legs: '#232B3D',
     tee: '#17171A', teeText: 'BENGIS', teeBack: 'DARI TIMUR', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.2, capBack: true,
     shoe: '#26262C', sole: '#F4F4F2', ear: '#8A5636', earring: '#E6E8EE', blush: '#A0484A', mic: true, iris: '#3A2414', shortHair: true },
+  // bg01: the ODDLY narrator (ordinary guy: messy side hair, glasses, mustard sweater, studio headphones)
+  bg_narrator: { skin: '#E6B58E', hair: '#2E2018', hairStyle: 'side', outfit: 'tee', top: '#D9983A', topDark: '#B4782A', legs: '#3B4660', specs: '#2A2430', headphones: '#23262F' },
   // SW23: Pak Wahyu (Dimas' boss, kepala cabang PT KALTIM Balikpapan): light-blue office shirt, dark trousers, greying hair, glasses
   sw23_pak_wahyu: { skin: '#C8916A', hair: '#4A4A50', hairStyle: 'round', outfit: 'tee', top: '#BFD6EA', topDark: '#93B2CC', legs: '#2B2F3A', mustache: '#3A3A3E', specs: '#2A2A2E' },
 };
@@ -319,6 +323,9 @@ export const EXPRESSIONS: Record<string, number[]> = {
   talkmid: [0.008, 0.0, 1.0, 0.9, 0, 0.42, 0],
   shout: [-0.01, -0.44, 0.9, 1.0, 1, 1.15, 0],
   laughbig: [0.024, 0.06, 1.0, 1.4, 0, 0.95, 0, 0, 0, 1],
+  // bg01: tough = half-closed heavy lids + low brows + turned-down mouth (acting hard); glare = narrowed eyes, brows down
+  tough: [-0.004, -0.22, 0.52, 0.5, 1, 0, 0, 1, 0, 0],
+  glare: [-0.012, -0.36, 0.7, 0.42, 1, 0, 0, 0.7, 0, 0],
   sad: [0.01, 0.34, 0.7, 0.6, 1, 0, 0],
   softsmile: [0.006, 0.16, 0.72, 0.95, 0, 0, 0],
   angry: [-0.006, -0.34, 0.82, 0.25, 1, 0, 0],

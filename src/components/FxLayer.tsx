@@ -8,7 +8,7 @@ import { rng } from '../three/math';
 export type Fx = {
   at: number;
   until: number;
-  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa' | 'letter' | 'product';
+  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa' | 'letter' | 'product' | 'crack' | 'statcards' | 'rec';
   start?: number;
   rate?: number;
   title?: string;
@@ -710,6 +710,56 @@ export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> 
                   )}
                 </div>
               </div>
+            );
+          }
+          case 'crack': {
+            // bg01: cracked lens. Jagged radial cracks from the impact point (x, y) + broken rings; pops in on frame `at`, stays until `until`
+            const r = rng(41); const n = 15; const cx = x, cy = y; const R = 1500;
+            const rays = Array.from({ length: n }, (_, k) => {
+              const a = ((k + (r() - 0.5) * 0.6) / n) * Math.PI * 2; const L = (0.2 + 0.8 * Math.pow(r(), 1.5)) * R; const pts: Array<[number, number]> = [[cx, cy]]; let d = 0; let aa = a;
+              while (d < L) { d += 45 + r() * 85; aa = a + (r() - 0.5) * 0.16; pts.push([cx + Math.cos(aa) * d, cy + Math.sin(aa) * d]); }
+              return pts;
+            });
+            const rings = [70, 150, 265].map((rr) => rays.map((p, k) => { const q = rays[(k + 1) % n]; const at = (pp: Array<[number, number]>) => { let b = pp[pp.length - 1]; for (const v of pp) if (Math.hypot(v[0] - cx, v[1] - cy) >= rr) { b = v; break; } const h = Math.hypot(b[0] - cx, b[1] - cy) || 1; const u = Math.min(1, (rr * (0.85 + 0.3 * r())) / h); return [cx + (b[0] - cx) * u, cy + (b[1] - cy) * u]; }; return r() > 0.3 ? [at(p), at(q)] : null; }).filter(Boolean) as number[][][]);
+            const dStr = [...rays.map((p) => 'M' + p.map((v) => `${v[0].toFixed(0)} ${v[1].toFixed(0)}`).join('L')), ...rings.flat().map((s) => `M${s[0].map((v) => v.toFixed(0)).join(' ')}L${s[1].map((v) => v.toFixed(0)).join(' ')}`)].join('');
+            return (
+              <svg key={i} width={width} height={height} style={{ position: 'absolute', inset: 0, opacity: e.opacity ?? 0.85 }}>
+                <defs><radialGradient id={`crk${i}`}><stop offset="0" stopColor="#fff" stopOpacity="0.55" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient></defs>
+                <circle cx={cx} cy={cy} r={120} fill={`url(#crk${i})`} />
+                <path d={dStr} fill="none" stroke="rgba(6,10,24,0.55)" strokeWidth={6} transform="translate(3 4)" strokeLinejoin="bevel" />
+                <path d={dStr} fill="none" stroke="rgba(235,244,255,0.9)" strokeWidth={2.6} strokeLinejoin="bevel" />
+              </svg>
+            );
+          }
+          case 'statcards': {
+            // bg01: row of small upright record cards. rows [number, label, colour?], times = local frames per card, `sub` = badge on the last card
+            const rows = e.rows ?? []; const W = 272;
+            return (
+              <div key={i} style={{ position: 'absolute', left: 0, right: 0, top: (e.y ?? 0.7) * height, display: 'flex', justifyContent: 'center', gap: 20, fontFamily: FONT }}>
+                {rows.map(([num, lab, col], k) => {
+                  const t0 = e.times?.[k] ?? k * 10; const q = pop(frame, e.at + t0, fps, 11); const on = local >= t0;
+                  return (
+                    <div key={k} style={{ position: 'relative', width: W, opacity: on ? 1 : 0, transform: `scale(${1.5 - 0.5 * q})`, background: 'rgba(10,16,34,0.88)', border: `4px solid ${col ?? COLORS.yellow}`, borderRadius: 22, padding: '14px 8px 16px', textAlign: 'center', boxShadow: '0 12px 28px rgba(0,0,0,0.45)' }}>
+                      <div style={{ color: '#FFFFFF', fontWeight: 900, fontSize: 88, lineHeight: 1 }}>{num}</div>
+                      <div style={{ color: col ?? COLORS.yellow, fontWeight: 900, fontSize: 36, letterSpacing: 2, marginTop: 4 }}>{lab}</div>
+                      {e.sub && k === rows.length - 1 && <div style={{ position: 'absolute', right: -20, top: -34, transform: `rotate(8deg) scale(${pop(frame, e.at + t0 + 9, fps, 9)})`, background: '#FFFFFF', color: col ?? COLORS.navy, fontWeight: 900, fontSize: 40, lineHeight: 1, padding: '10px 14px', borderRadius: 16, border: `4px solid ${col ?? COLORS.navy}` }}>{e.sub}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          }
+          case 'rec': {
+            // bg01: camcorder viewfinder (corner brackets, blinking REC dot, running timecode from `start` seconds)
+            const sec = (e.start ?? 0) + local / fps; const mm = Math.floor(sec / 60), ss = Math.floor(sec % 60), ff = Math.floor((sec % 1) * fps); const p2 = (v: number) => String(v).padStart(2, '0');
+            const c = 'rgba(255,255,255,0.8)', m = 54, L = 70; const B = (st: React.CSSProperties) => <div style={{ position: 'absolute', width: L, height: L, ...st }} />;
+            return (
+              <AbsoluteFill key={i} style={{ fontFamily: FONT, fontWeight: 800, color: '#fff' }}>
+                {B({ left: m, top: 170, borderLeft: `5px solid ${c}`, borderTop: `5px solid ${c}` })}{B({ right: m, top: 170, borderRight: `5px solid ${c}`, borderTop: `5px solid ${c}` })}
+                {B({ left: m, bottom: 210, borderLeft: `5px solid ${c}`, borderBottom: `5px solid ${c}` })}{B({ right: m, bottom: 210, borderRight: `5px solid ${c}`, borderBottom: `5px solid ${c}` })}
+                <div style={{ position: 'absolute', left: m + 26, top: 194, display: 'flex', alignItems: 'center', gap: 14, fontSize: 36, textShadow: '0 2px 8px rgba(0,0,0,0.7)' }}><div style={{ width: 24, height: 24, borderRadius: 99, background: '#FF3B40', opacity: Math.floor(sec * 2) % 2 ? 0.25 : 1 }} />REC</div>
+                <div style={{ position: 'absolute', right: m + 26, top: 196, fontSize: 32, fontVariantNumeric: 'tabular-nums', textShadow: '0 2px 8px rgba(0,0,0,0.7)' }}>{`${p2(mm)}:${p2(ss)}:${p2(ff)}`}</div>
+              </AbsoluteFill>
             );
           }
           case 'vignette': {

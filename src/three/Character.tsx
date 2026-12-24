@@ -750,6 +750,21 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                      </group>
                     </group>
                   )}
+                  {look.headphones && (
+                    /* bg01 studio headphones: band over the crown (torus arc in the x-z plane) + padded cups on the ears */
+                    <>
+                      <G pos={[0, 0.0, 0.215]} rot={[Math.PI / 2, 0, 0]} scale={[0.262, 0.285, 0.262]}>
+                        <Prim kind="torus" color={look.headphones} args={{ arc: Math.PI, tube: 0.07, seg: 40 }} outline={0.005} />
+                      </G>
+                      {[-1, 1].map((sx) => (
+                        <group key={`hp${sx}`}>
+                          <Prim kind="cyl" color="#4A4F5E" pos={[sx * 0.232, 0, 0.2]} rot={[0, Math.PI / 2, 0]} scale={[0.066, 0.066, 0.04]} args={{ seg: 28 }} outline={0.006} />
+                          <Prim kind="cyl" color={look.headphones} pos={[sx * 0.262, 0, 0.2]} rot={[0, Math.PI / 2, 0]} scale={[0.058, 0.058, 0.035]} args={{ seg: 28 }} outline={0.006} />
+                          <Prim kind="cyl" color="#E0B23A" pos={[sx * 0.281, 0, 0.2]} rot={[0, Math.PI / 2, 0]} scale={[0.026, 0.026, 0.004]} args={{ seg: 24 }} outline={false} />
+                        </group>
+                      ))}
+                    </>
+                  )}
                   {look.turban && (
                     /* EP022 headcloth (pagri/gamcha): wrapped band + flattened crown */
                     <>

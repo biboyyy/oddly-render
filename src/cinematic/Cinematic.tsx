@@ -21,6 +21,7 @@ import { ElectricObject, ELECTRIC_TYPES } from './Electric'; // ep024 birds / po
 import { AviationObject, AVIATION_TYPES } from './Aviation'; // ep026 jetliner / recorder / bubbles / truck / tower / forge
 import { CargoObject, CARGO_TYPES } from './Cargo'; // ep027 crate / airliner / newspaper / haze
 import { OjolObject, OJOL_TYPES } from './Ojol'; // sw19 matic scooter / ride-hailing phone / resep paper
+import { BengisObject, BENGIS_TYPES } from './Bengis'; // bg01 Si Bengis sets: arena / street / locker / press / booth, 3D text, number blocks, beams
 import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 
 export type CineObject =
@@ -225,6 +226,9 @@ const Renderer: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
   return null;
 };
 
+// bg01 `bggroup` {pos, o}: one box / cast / bg* object under a translated group
+const renderInner = (o: any) => (o.type === 'cast' ? <Cast o={o} /> : o.type === 'box' ? <Box o={o} /> : BENGIS_TYPES.includes(o.type) ? <BengisObject o={o} /> : null);
+
 const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
   const p = spec.post ?? {};
   const film = filmOf(spec.look);
@@ -287,6 +291,8 @@ const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
             if (AVIATION_TYPES.includes((o as any).type)) return <AviationObject key={(o as any).id} o={o} />;
             if (CARGO_TYPES.includes((o as any).type)) return <CargoObject key={(o as any).id} o={o} />;
             if (OJOL_TYPES.includes((o as any).type)) return <OjolObject key={(o as any).id} o={o} />;
+            if ((o as any).type === 'bggroup') return <group key={(o as any).id} position={(o as any).pos}>{renderInner((o as any).o)}</group>;
+            if (BENGIS_TYPES.includes((o as any).type)) return <BengisObject key={(o as any).id} o={o} />;
             return MEMS_TYPES.includes((o as any).type) ? <MemsObject key={(o as any).id} o={o} /> : null;
         }
       })}
