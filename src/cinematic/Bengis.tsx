@@ -115,7 +115,7 @@ const Crowd: React.FC<{ banks: Array<{ x0: number; x1: number; z0: number; z1: n
 
 const apronTex = () => ctex('bgapron', 1024, 160, (g, w, h) => {
   g.fillStyle = '#101a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#E0B23A'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
-  g.fillStyle = '#F4E6B8'; fitText(g, 'SI BENGIS   DARI TIMUR', w / 2, h / 2 + 4, w * 0.86, 84);
+  g.fillStyle = '#F4E6B8'; fitText(g, 'BENGIS', w * 0.29, h / 2 + 4, w * 0.24, 84); fitText(g, 'DARI TIMUR', w * 0.72, h / 2 + 4, w * 0.26, 84);
 });
 const canvasFloorTex = () => ctex('bgcanvas', 1024, 1024, (g, w, h) => {
   g.fillStyle = '#2b3f7a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a55a0'; g.fillRect(40, 40, w - 80, h - 80);
@@ -171,7 +171,7 @@ const ReflectFloor: React.FC<{ y: number; color: string; strength: number; res: 
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} receiveShadow>
       <planeGeometry args={[60, 60]} />
-      <MeshReflectorMaterial resolution={res} mirror={0.35} blur={[260, 90]} mixBlur={0.9} mixStrength={strength} color={color} roughness={0.55} metalness={0.25} />
+      <MeshReflectorMaterial resolution={res} mirror={0.55} blur={[90, 34]} mixBlur={0.45} mixStrength={strength} color={color} roughness={0.42} metalness={0.2} />
     </mesh>
   );
 };
@@ -185,7 +185,7 @@ export const BgArena: React.FC<{ o: O }> = ({ o }) => {
   return (
     <group>
       {o.reflect === false ? <Pl s={[60, 60]} p={[0, fy, 0]} rot={[-90, 0, 0]} c="#141b30" r={0.45} m={0.2} />
-        : <ReflectFloor y={fy} color={o.floor ?? '#1a2442'} strength={o.reflectStrength ?? 9} res={o.reflectRes ?? 768} />}
+        : <ReflectFloor y={fy} color={o.floor ?? '#26335c'} strength={o.reflectStrength ?? 26} res={o.reflectRes ?? 1024} />}
       <group position={[0, fy, 0]}><Crowd banks={banks} t0={t0} seed={o.seed ?? 1} /></group>
       {ring && <group position={ring.pos}><Ring size={ring.size} h={ring.h} steps={ring.steps !== false} frontRopes={ring.frontRopes !== false} /></group>}
       {arch && (
@@ -389,8 +389,8 @@ export const BgBlock: React.FC<{ o: O }> = ({ o }) => {
   const T1 = useMemo(() => textGeo(o.num, big, 0.05), [o.num, big]), T2 = useMemo(() => textGeo(o.label, sm, 0.04), [o.label, sm]);
   const pos = sample<number[]>(o.keys, 'pos', f, [0, 0, 0]), rot = sample<number[]>(o.keys, 'rot', f, [0, 0, 0]), sc = sample<number>(o.keys, 'scale', f, 1);
   if (sample<number>(o.keys, 'visible', f, 1) < 0.5 || sc < 0.001) return null;
-  const tot = big + sm + h * 0.1, y1 = tot / 2 - big, y2 = -tot / 2; const sx = o.skull ? w * 0.13 : 0;
-  const txt = <meshStandardMaterial color={o.fg ?? '#FFF6DA'} emissive={o.fg ?? '#FFF6DA'} emissiveIntensity={0.3} roughness={0.5} />;
+  const tot = big + sm + h * 0.1, y1 = tot / 2 - big, y2 = -tot / 2; const sx = (o.skull ? w * 0.13 : 0) + (o.tx ?? 0);
+  const txt = <meshStandardMaterial color={o.fg ?? '#FFF6DA'} emissive={o.fg ?? '#FFF6DA'} emissiveIntensity={0.55} roughness={0.5} />;
   return (
     <group position={pos as any} rotation={rad(rot)} scale={sc}>
       <mesh geometry={base} castShadow receiveShadow><meshStandardMaterial color={o.color ?? '#23407F'} roughness={0.55} metalness={0.12} /></mesh>
@@ -487,20 +487,20 @@ export const BgLocker: React.FC<{ o: O }> = ({ o }) => {
       <Pl s={[4.4, 3]} p={[0, 1.5, -4.6]} map={wt} r={0.5} /><Pl s={[4.4, 11]} p={[0, 3, -1.5]} rot={[90, 0, 0]} c="#46555c" />
       {[-1, 1].map((s) => <Pl key={s} s={[11, 3]} p={[s * 2.2, 1.5, -1.5]} rot={[0, -s * 90, 0]} c="#6f8a8b" />)}
       {/* door + exit sign at the back */}
-      <Bx s={[1.0, 2.15, 0.06]} p={[0.95, 1.07, -4.56]} c="#8a4632" r={0.7} /><Bx s={[1.14, 0.08, 0.1]} p={[0.95, 2.19, -4.55]} c="#3a2a26" /><Sp s={0.04} p={[0.56, 1.05, -4.5]} c="#d9b45a" m={0.7} r={0.3} />
-      <Pl s={[0.6, 0.2]} p={[0.95, 2.42, -4.55]} map={ctex('bgexit', 384, 128, (g, w, h) => { g.fillStyle = '#0c5a34'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8fff0'; fitText(g, 'KELUAR', w / 2, h / 2 + 4, w * 0.8, 80); })} e="#ffffff" ei={0.8} />
+      <Bx s={[1.0, 2.15, 0.06]} p={[0.3, 1.07, -4.56]} c="#8a4632" r={0.7} /><Bx s={[1.14, 0.08, 0.1]} p={[0.3, 2.19, -4.55]} c="#3a2a26" /><Sp s={0.04} p={[-0.08, 1.05, -4.5]} c="#d9b45a" m={0.7} r={0.3} />
+      <Pl s={[0.6, 0.2]} p={[0.3, 2.42, -4.55]} map={ctex('bgexit', 384, 128, (g, w, h) => { g.fillStyle = '#0c5a34'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8fff0'; fitText(g, 'KELUAR', w / 2, h / 2 + 4, w * 0.8, 80); })} e="#ffffff" ei={0.8} />
       {/* lockers left + right */}
-      {[-1, 1].map((s) => Array.from({ length: 9 }, (_, k) => (
-        <group key={`${s}${k}`} position={[s * 1.88, 0, -4.2 + k * 0.62]}>
+      {[-1, 1].map((s) => Array.from({ length: s < 0 ? 8 : 6 }, (_, k) => (
+        <group key={`${s}${k}`} position={[s * 1.2, 0, -4.2 + k * 0.62]}>
           <Bx s={[0.6, 2.05, 0.58]} p={[0, 1.1, 0]} c={k % 3 === 1 ? '#2f6f93' : '#285a7c'} r={0.45} m={0.35} />
           {[0, 1, 2].map((q) => <Bx key={q} s={[0.012, 0.016, 0.26]} p={[-s * 0.304, 1.86 - q * 0.06, 0]} c="#12304a" sh={false} />)}
           <Bx s={[0.03, 0.14, 0.03]} p={[-s * 0.31, 1.12, 0.2]} c="#cfd6dd" m={0.7} r={0.3} /><Bx s={[0.62, 0.08, 0.6]} p={[0, 0.04, 0]} c="#17242f" />
         </group>
       )))}
       {/* bench with towel and gloves */}
-      <Bx s={[0.38, 0.05, 1.7]} p={[-1.12, 0.46, -2.9]} c="#b98350" r={0.7} />{[-3.6, -2.2].map((z) => <Bx key={z} s={[0.3, 0.44, 0.05]} p={[-1.12, 0.22, z]} c="#3a4450" m={0.5} r={0.4} />)}
-      <Bx s={[0.4, 0.02, 0.42]} p={[-1.1, 0.495, -2.5]} c="#f0ece0" /><Bx s={[0.02, 0.24, 0.42]} p={[-0.91, 0.39, -2.5]} c="#f0ece0" />
-      {[0, 0.2].map((q) => <Sp key={q} s={[0.085, 0.08, 0.11]} p={[-1.12, 0.56, -3.15 - q]} c="#C8161E" r={0.4} />)}
+      <Bx s={[0.34, 0.05, 1.7]} p={[-0.68, 0.46, -3.0]} c="#b98350" r={0.7} />{[-3.6, -2.2].map((z) => <Bx key={z} s={[0.3, 0.44, 0.05]} p={[-0.68, 0.22, z]} c="#3a4450" m={0.5} r={0.4} />)}
+      <Bx s={[0.4, 0.02, 0.42]} p={[-0.68, 0.495, -2.6]} c="#f0ece0" /><Bx s={[0.02, 0.24, 0.42]} p={[-0.5, 0.39, -2.6]} c="#f0ece0" />
+      {[0, 0.2].map((q) => <Sp key={q} s={[0.085, 0.08, 0.11]} p={[-0.68, 0.56, -3.15 - q]} c="#C8161E" r={0.4} />)}
       {/* heavy bag in the foreground (right) */}
       {o.bag !== false && <group position={o.bag ?? [0.95, 0, 0.9]}><Cy r0={0.23} h={1.25} p={[0, 1.42, 0]} c="#7c1f22" r={0.5} seg={32} />{[0.95, 1.9].map((y) => <Cy key={y} r0={0.234} h={0.05} p={[0, y, 0]} c="#1b1d24" seg={32} />)}{[0, 1, 2, 3].map((q) => <Rod key={q} a={[0.2 * Math.cos(q * 1.571), 2.04, 0.2 * Math.sin(q * 1.571)]} b={[0, 2.5, 0]} r={0.01} c="#b8bec8" m={0.7} />)}<Rod a={[0, 2.5, 0]} b={[0, 3, 0]} r={0.015} c="#b8bec8" m={0.7} /></group>}
       {/* swinging lamp */}
@@ -583,13 +583,13 @@ export const BgBooth: React.FC<{ o: O }> = ({ o }) => {
       <Pl s={[4, 3]} p={[dx, 1.4, Z - 2.1]} c="#7a5c48" e="#7a5c48" ei={0.18} /><Pl s={[4, 2.2]} p={[dx, 0.001, Z - 1.1]} rot={[-90, 0, 0]} c="#6b5648" /><Bx s={[4, 0.12, 0.04]} p={[dx, 0.9, Z - 2.07]} c="#4c372c" />
       <Bx s={[0.9, 0.05, 0.2]} p={[dx, 2.6, Z - 1.2]} c="#fff" e="#fff0d0" ei={1.6} sh={false} /><pointLight position={[dx, 2.3, Z - 0.35]} color="#ffe2b8" intensity={o.hall ?? 4.5} distance={4} decay={1.6} />
       {/* on-air sign */}
-      <group position={[-0.62, 2.18, Z + 0.17]}><Bx s={[0.66, 0.24, 0.08]} p={[0, 0, 0]} c="#1b1420" /><Pl s={[0.6, 0.18]} p={[0, 0, 0.043]} map={ctex('bgonair', 480, 144, (g, w, h) => { g.fillStyle = '#c4121e'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; fitText(g, 'REKAMAN', w / 2, h / 2 + 5, w * 0.84, 96); })} e="#ffffff" ei={0.75 * on} /></group><Halo pos={[-0.62, 2.18, Z + 0.24]} size={1.1} color="#ff3040" opacity={0.28 * on} />
+      <group position={[-0.4, 2.12, Z + 0.17]}><Bx s={[0.66, 0.24, 0.08]} p={[0, 0, 0]} c="#1b1420" /><Pl s={[0.6, 0.18]} p={[0, 0, 0.043]} map={ctex('bgonair', 480, 144, (g, w, h) => { g.fillStyle = '#c4121e'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; fitText(g, 'REKAMAN', w / 2, h / 2 + 5, w * 0.84, 96); })} e="#ffffff" ei={0.75 * on} /></group><Halo pos={[-0.4, 2.12, Z + 0.24]} size={1.1} color="#ff3040" opacity={0.28 * on} />
       {/* desk */}
       <Bx s={[1.9, 0.05, 0.62]} p={[-0.1, 0.71, 0.62]} c="#a8713c" r={0.55} />{[-0.98, 0.78].map((x) => <Bx key={x} s={[0.05, 0.7, 0.55]} p={[x, 0.35, 0.62]} c="#7c4f28" />)}<Bx s={[1.76, 0.32, 0.03]} p={[-0.1, 0.52, 0.9]} c="#8f5e30" />
       {/* boom arm + microphone + pop filter, clear of the face on the left */}
       {(() => { const mx = o.mic ?? [-0.02, 1.05, 0.5]; const b = [0.72, 0.735, 0.6], e = [0.66, 1.3, 0.55]; return (
         <group>
-          <Cy r0={0.05} h={0.05} p={[b[0], b[1] + 0.02, b[2]]} c="#22252f" /><Rod a={b} b={e} r={0.014} c="#3a3f4d" m={0.6} /><Rod a={e} b={[mx[0] + 0.1, mx[1] + 0.02, mx[2]]} r={0.012} c="#3a3f4d" m={0.6} /><Sp s={0.026} p={e} c="#22252f" />
+          <Cy r0={0.05} h={0.05} p={[b[0], b[1] + 0.02, b[2]]} c="#22252f" /><Rod a={b} b={e} r={0.014} c="#3a3f4d" m={0.6} /><Rod a={e} b={[mx[0] + 0.03, mx[1] - 0.03, mx[2]]} r={0.012} c="#3a3f4d" m={0.6} /><Sp s={0.026} p={e} c="#22252f" />
           <group position={mx as any} rotation={[0.1, 0, 0]}><Cy r0={0.045} h={0.15} p={[0, 0, 0]} c="#2b2f3b" r={0.35} m={0.5} seg={28} /><Sp s={[0.045, 0.05, 0.045]} p={[0, 0.08, 0]} c="#aeb4c0" r={0.4} m={0.6} /><Cy r0={0.0465} h={0.014} p={[0, 0.045, 0]} c="#E0B23A" m={0.5} r={0.3} seg={28} />
             <mesh position={[-0.02, 0.05, -0.12]} rotation={[0, 0.2, 0]}><torusGeometry args={[0.075, 0.007, 8, 32]} /><Mat c="#14161e" /></mesh><mesh position={[-0.02, 0.05, -0.12]} rotation={[0, 0.2, 0]}><circleGeometry args={[0.073, 28]} /><Mat c="#0d0f16" op={0.45} ds /></mesh></group>
         </group>); })()}

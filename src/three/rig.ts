@@ -256,7 +256,7 @@ export const LOOKS: Record<string, Look> = {
     tee: '#17171A', teeText: 'BENGIS', teeBack: 'DARI TIMUR', teeAccent: '#1FB8A6', chain: '#D9DDE3', chainCross: true, wristR: '#F6F6F2', snapback: '#121214', capLogo: true, capTilt: 0.2, capBack: true,
     shoe: '#26262C', sole: '#F4F4F2', ear: '#8A5636', earring: '#E6E8EE', blush: '#A0484A', mic: true, iris: '#3A2414', shortHair: true },
   // bg01: the ODDLY narrator (ordinary guy: messy side hair, glasses, mustard sweater, studio headphones)
-  bg_narrator: { skin: '#E6B58E', hair: '#2E2018', hairStyle: 'side', outfit: 'tee', top: '#D9983A', topDark: '#B4782A', legs: '#3B4660', specs: '#2A2430', headphones: '#23262F' },
+  bg_narrator: { skin: '#E6B58E', hair: '#2E2018', hairStyle: 'side', outfit: 'tee', top: '#D9983A', topDark: '#B4782A', legs: '#3B4660', specs: '#2A2430', headphones: '#23262F', iris: '#4A2E1A' },
   // SW23: Pak Wahyu (Dimas' boss, kepala cabang PT KALTIM Balikpapan): light-blue office shirt, dark trousers, greying hair, glasses
   sw23_pak_wahyu: { skin: '#C8916A', hair: '#4A4A50', hairStyle: 'round', outfit: 'tee', top: '#BFD6EA', topDark: '#93B2CC', legs: '#2B2F3A', mustache: '#3A3A3E', specs: '#2A2A2E' },
 };
@@ -325,6 +325,8 @@ export const EXPRESSIONS: Record<string, number[]> = {
   laughbig: [0.024, 0.06, 1.0, 1.4, 0, 0.95, 0, 0, 0, 1],
   // bg01: tough = half-closed heavy lids + low brows + turned-down mouth (acting hard); glare = narrowed eyes, brows down
   tough: [-0.004, -0.22, 0.52, 0.5, 1, 0, 0, 1, 0, 0],
+  // panik = frozen in fear: huge eyes, slanted brows kept under the fringe, small round mouth
+  panik: [-0.012, 0.3, 1.3, 0.1, 0, 0.5, 1],
   glare: [-0.012, -0.36, 0.7, 0.42, 1, 0, 0, 0.7, 0, 0],
   sad: [0.01, 0.34, 0.7, 0.6, 1, 0, 0],
   softsmile: [0.006, 0.16, 0.72, 0.95, 0, 0, 0],

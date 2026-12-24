@@ -471,7 +471,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 <Prim kind="cyl" color="#C9D3E0" pos={[0.06, -0.13, 0.27]} scale={[0.025, 0.025, 0.012]} rot={[Math.PI / 2, 0, 0]} outline={0.004} />
               </>
             )}
-            {look.outfit === 'tee' && look.hairStyle !== 'hijab' && <Prim kind="box" color={m.topDark} pos={[0, -0.118, 0.47]} scale={[0.07, 0.006, 0.02]} outline={0.003} />}
+            {look.outfit === 'tee' && look.hairStyle !== 'hijab' && !look.abs && <Prim kind="box" color={m.topDark} pos={[0, -0.118, 0.47]} scale={[0.07, 0.006, 0.02]} outline={0.003} />}
             {(look as any).jacket && (
               <>
                 {/* sw19: oversized ride-hailing jacket (brand-free): loose shell over the torso + shoulders, short loose hem,
@@ -500,6 +500,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 <mesh geometry={ROBE_HEM} material={toon(look.robeLapel ?? '#E8D9A8', { side: THREE.DoubleSide })} />
                 {/* rolled shawl edge round the BACK of the neck only (arc ends at the shoulders; nothing crosses the throat) */}
                 <Prim kind="torus" color={look.robeLapel ?? '#E8D9A8'} pos={[0, 0.0, 0.528]} rot={[0, 0, -0.42]} scale={[0.15, 0.125, 0.11]} args={{ tube: 0.2, seg: 40, arc: Math.PI + 0.84 }} outline={0.005} />
+                {/* bg01: rounded caps, the open torus ends showed as dark holes beside the neck in close-ups */}
+                {[[0.137, -0.061], [-0.129, -0.044]].map(([cx, cy], i) => <Prim key={`shc${i}`} kind="sphere" color={look.robeLapel ?? '#E8D9A8'} pos={[cx, cy, 0.528]} scale={[0.031, 0.031, 0.0235]} outline={0.005} />)}
                 {look.robePatches && (
                   <>
                     {/* patches ON the robe front panels (outside the cream lapels), oriented to the panel surface normal, 5 mm proud */}
@@ -536,7 +538,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 <Prim kind="box" color={look.tee} pos={[0, 0.003, 0.43]} scale={[0.262, 0.15, 0.1]} args={{ round: 0.14 }} outline={0.008} />
                 <Prim kind="torus" color="#2A2A30" pos={[0, 0.0, 0.528]} scale={[0.072, 0.068, 0.1]} args={{ tube: 0.2, seg: 28 }} outline={false} />
                 {look.teeBack && (
-                  <mesh geometry={DECAL_GEO} material={texMat(`back${look.teeBack}${look.teeAccent}`, backTex(look.teeBack, look.teeAccent ?? '#1FB8A6'), true)} position={[0, 0.153, 0.4]} rotation={[0, 0, Math.PI]} scale={[0.15, 1, 0.0375]} />
+                  <mesh geometry={DECAL_GEO} material={texMat(`back${look.teeBack}${look.teeAccent}`, backTex(look.teeBack, look.teeAccent ?? '#1FB8A6'), true)} position={[0, 0.157, 0.4]} rotation={[0, 0, Math.PI]} scale={[0.15, 1, 0.0375]} />
                 )}
                 {look.teeText && (
                   <mesh geometry={DECAL_GEO} material={texMat(`graf${look.teeText}${look.teeAccent}`, graffitiTex(look.teeText, look.teeAccent ?? '#1FB8A6'), true)} position={[0, -0.153, 0.275]} scale={[0.2, 1, 0.1]} />
@@ -702,7 +704,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     </group>
                   ))}
                   {(look as any).specs && <Prim kind="box" color={(look as any).specs} pos={[0, faceY(0, 0.22) - 0.034, 0.222]} scale={[0.04, 0.009, 0.009]} outline={false} />}
-                  {(look as any).specs && [-1, 1].map((sx) => (
+                  {(look as any).specs && !look.headphones && [-1, 1].map((sx) => (
                     <Prim key={`spt${sx}`} kind="box" color={(look as any).specs} pos={[sx * 0.15, faceY(sx * 0.13, 0.215) + 0.05, 0.215]} scale={[0.009, 0.13, 0.009]} rot={[0, 0, -sx * 0.35]} outline={false} />
                   ))}
                   {el > 0.02 && (
