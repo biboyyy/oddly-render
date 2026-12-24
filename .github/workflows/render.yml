@@ -86,7 +86,10 @@ jobs:
           set -e
           N=${{ inputs.chunks }}
           COMMON="--gl=swangle --timeout=480000 --log=error"
-          retry() { "$@" || { echo "retry 1"; sleep 5; "$@"; } || { echo "retry 2"; sleep 5; "$@"; }; }
+          # Chrome sometimes hangs mid-chunk: without a limit one chunk held a whole render until the 60 min job timeout
+          LIM=$([ "$N" -ge 32 ] && echo 720 || echo 1500)
+          run() { timeout -k 15 "$LIM" "$@"; }
+          retry() { run "$@" || { echo "retry 1"; sleep 5; run "$@"; } || { echo "retry 2"; sleep 5; run "$@"; }; }
           mkdir -p /tmp/out
           if [ "$IDX" -ge 1000 ]; then
             npx remotion bundle src/index.ts --out-dir /tmp/bundle --log=error
