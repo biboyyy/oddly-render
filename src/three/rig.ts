@@ -325,6 +325,8 @@ export const EXPRESSIONS: Record<string, number[]> = {
   laughbig: [0.024, 0.06, 1.0, 1.4, 0, 0.95, 0, 0, 0, 1],
   // bg01: tough = half-closed heavy lids + low brows + turned-down mouth (acting hard); glare = narrowed eyes, brows down
   tough: [-0.004, -0.22, 0.52, 0.5, 1, 0, 0, 1, 0, 0],
+  // bg01: furious = brows slammed down, eyes wide open under them, teeth-gritted frown (new angry lines)
+  furious: [-0.02, -0.52, 0.88, 0.22, 1, 0.12, 0],
   // panik = frozen in fear: huge eyes, slanted brows kept under the fringe, small round mouth
   panik: [-0.012, 0.3, 1.3, 0.1, 0, 0.5, 1],
   glare: [-0.012, -0.36, 0.7, 0.42, 1, 0, 0, 0.7, 0, 0],
