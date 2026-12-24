@@ -59,8 +59,8 @@ const fit = (g: CanvasRenderingContext2D, txt: string, x: number, y: number, max
 };
 const Inst: React.FC<{ geo: THREE.BufferGeometry; mats: THREE.Matrix4[]; mat: THREE.Material; colors?: string[]; shadow?: boolean }> = ({ geo, mats, mat, colors, shadow }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => { const m = ref.current!; mats.forEach((x, i) => m.setMatrixAt(i, x)); m.instanceMatrix.needsUpdate = true; }, [mats]);
-  useLayoutEffect(() => { const m = ref.current!; if (!colors) return; const c = new THREE.Color(); colors.forEach((x, i) => m.setColorAt(i, c.set(x))); if (m.instanceColor) m.instanceColor.needsUpdate = true; }, [colors]);
+  useLayoutEffect(() => { const m = ref.current; if (!m) return; mats.forEach((x, i) => m.setMatrixAt(i, x)); m.instanceMatrix.needsUpdate = true; }, [mats]);
+  useLayoutEffect(() => { const m = ref.current; if (!m) return; if (!colors) return; const c = new THREE.Color(); colors.forEach((x, i) => m.setColorAt(i, c.set(x))); if (m.instanceColor) m.instanceColor.needsUpdate = true; }, [colors]);
   return mats.length ? <instancedMesh key={mats.length} ref={ref} args={[geo, mat, mats.length]} frustumCulled={false} castShadow={!!shadow} receiveShadow={!!shadow} /> : null;
 };
 const E1 = new THREE.Euler(), Q1 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
@@ -99,7 +99,7 @@ export const Tree: React.FC<{ p: number[]; h?: number; seed?: number; on?: numbe
   const lm = bulbs.map((q, k) => TRS(q[0], q[1], q[2], 0, 0, 0, 0.006 * h + 0.008));
   const cols = bulbs.map((_, k) => new THREE.Color(TREE_COL[k % 5]).multiplyScalar(0.5 + 1.1 * tw(k)));
   const ref = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => { const m = ref.current!; lm.forEach((x, i) => { m.setMatrixAt(i, x); m.setColorAt(i, cols[i].clone().multiplyScalar(2.2)); }); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+  useLayoutEffect(() => { const m = ref.current; if (!m) return; lm.forEach((x, i) => { m.setMatrixAt(i, x); m.setColorAt(i, cols[i].clone().multiplyScalar(2.2)); }); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
   return (
     <group position={p as any}>
       <Cy r0={0.05 * h} r1={0.065 * h} h={0.1 * h} p={[0, 0.05 * h, 0]} c="#a8322a" r={0.6} /><Cy r0={0.02 * h} h={0.12 * h} p={[0, 0.12 * h, 0]} c="#5a3a22" />
