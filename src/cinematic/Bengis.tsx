@@ -410,6 +410,7 @@ export const BgPad: React.FC<{ o: O }> = ({ o }) => {
   const bend = sample<number>(o.keys, 'bend', f, 0); const p = sample<number[]>(o.keys, 'pad', f, [base[0], base[1] + h, base[2]]), r = sample<number[]>(o.keys, 'padRot', f, [0, o.yaw ?? 0, 0]);
   const vis = sample<number>(o.keys, 'visible', f, 1);
   const g = useMemo(() => new RoundedBoxGeometry(0.34, 0.62, 0.16, 4, 0.06), []);
+  if (vis < 0.5) return null; // pad + stand hidden together (before the cut to the wide shot)
   return (
     <group>
       <group position={base as any}>
