@@ -203,7 +203,7 @@ export const LOOKS: Record<string, Look> = {
   // sw17 'Surat yang Nggak Pernah Dikirim': Bapak with reading glasses (night letters), younger Bapak (flashback, darker hair),
   // Dimas SMP (white shirt + navy SMP trousers) and Dimas at the bengkel (grey tee, navy school trousers)
   bapak_kacamata: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#7A5A3E', topDark: '#5E452E', legs: '#3B3F4A', mustache: '#3A3A3A', specs: '#4A2E1A' },
-  bapak_muda: { skin: '#C98E66', hair: '#2E2E30', hairStyle: 'round', outfit: 'tee', top: '#4F6B5A', topDark: '#3B5245', legs: '#3B3F4A', mustache: '#2A2A2A' },
+  bapak_muda_sw17: { skin: '#C98E66', hair: '#2E2E30', hairStyle: 'round', outfit: 'tee', top: '#4F6B5A', topDark: '#3B5245', legs: '#3B3F4A', mustache: '#2A2A2A' },
   dimas_smp: { skin: '#E9B48C', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#F4F4EF', topDark: '#D6D6CE', legs: '#22305E' },
   // SW19 (Ojek Terakhir Malam Itu): Bapak in an oversized green ojol jacket (+ cloth mask / prescription in the pocket), at home in sarung
   bapak_ojol: { skin: '#C98E66', hair: '#7D7D7D', hairStyle: 'round', outfit: 'tee', top: '#3F7A45', topDark: '#2F5E35', legs: '#3B3F4A', mustache: '#3A3A3A', jacket: '#3F7A45', jacketDark: '#264A2B' },

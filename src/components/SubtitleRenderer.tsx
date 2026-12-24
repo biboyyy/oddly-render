@@ -24,7 +24,10 @@ export const SubtitleRenderer: React.FC<{ chunks: SubtitleChunk[]; fontSize?: nu
   const { w, h, centerX } = LAYOUT.subtitle;
   const y = punch ? 1080 : LAYOUT.subtitle.y;
   const len = chunk.words.map((w) => w.text).join(' ').length;
-  const size = punch ? (len > 12 ? fontSize * 0.8 : fontSize) : len > 26 ? fontSize * 0.86 : fontSize;
+  const base = punch ? (len > 12 ? fontSize * 0.8 : fontSize) : len > 26 ? fontSize * 0.86 : fontSize;
+  // Montserrat 900 caps average ~0.76 em per letter: keep the longest word inside the box and the chunk within two lines
+  const longest = Math.max(...chunk.words.map((x) => x.text.length));
+  const size = Math.min(base, w / (longest * 0.76 + 0.4), (2 * w * 0.88) / (len * 0.76 + 0.4));
   const tilt = punch ? ((chunk.start % 3) - 1) * 2.5 : 0;
   return (
     <div
@@ -56,14 +59,16 @@ export const SubtitleRenderer: React.FC<{ chunks: SubtitleChunk[]; fontSize?: nu
       >
         {chunk.words.map((w, i) => {
           const speaking = frame >= w.start && frame < w.end + 2;
+          // the lift grows a word sideways: a fixed 6 % on long words ate the gap to the next one ("SEPULUHKURANG")
+          const lift = 1 + 0.06 * Math.min(1, 4 / w.text.length);
           return (
             <span
               key={i}
               style={{
                 display: 'inline-block',
-                margin: '0 0.16em',
+                margin: '0 0.2em',
                 color: w.hl ? COLORS.yellow : COLORS.white,
-                transform: speaking ? 'translateY(-4px) scale(1.06)' : 'none',
+                transform: speaking ? `translateY(-4px) scale(${lift})` : 'none',
                 ...stroke(size * 0.16),
               }}
             >

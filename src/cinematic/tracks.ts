@@ -18,9 +18,20 @@ const easeFn = (e: Key['ease'], t: number) => {
 const lerp = (a: any, b: any, t: number): any =>
   Array.isArray(a) ? a.map((v, i) => lerp(v, b?.[i] ?? v, t)) : typeof a === 'number' && typeof b === 'number' ? a + (b - a) * t : t < 0.5 ? a : b;
 
+// filtered + sorted keys per (array, field): sample() runs ~5x per object per frame and key arrays never change after load
+const NO_KEYS: Key[] = [];
+const keyCache = new WeakMap<Key[], Map<string, Key[]>>();
+const fieldKeys = (keys: Key[], field: string): Key[] => {
+  let m = keyCache.get(keys);
+  if (!m) keyCache.set(keys, (m = new Map()));
+  let ks = m.get(field);
+  if (!ks) m.set(field, (ks = keys.filter((k) => k[field] !== undefined).sort((a, b) => a.at - b.at)));
+  return ks;
+};
+
 /** value of `field` at frame f; holds before the first / after the last key */
 export function sample<T = any>(keys: Key[] | undefined, field: string, f: number, fallback: T): T {
-  const ks = (keys ?? []).filter((k) => k[field] !== undefined).sort((a, b) => a.at - b.at);
+  const ks = keys ? fieldKeys(keys, field) : NO_KEYS;
   if (!ks.length) return fallback;
   if (f <= ks[0].at) return ks[0][field];
   for (let i = 0; i < ks.length - 1; i++) {
