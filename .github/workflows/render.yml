@@ -87,11 +87,11 @@ jobs:
           N=${{ inputs.chunks }}
           COMMON="--gl=swangle --timeout=480000 --log=error"
           # Chrome sometimes hangs mid-chunk: without a limit one chunk held a whole render until the 60 min job timeout
-          LIM=$([ "$N" -ge 32 ] && echo 720 || echo 1500)
+          LIM=$([ "$N" -ge 80 ] && echo 720 || echo 1500)
           run() { timeout -k 15 "$LIM" "$@"; }
           retry() { run "$@" || { echo "retry 1"; sleep 5; run "$@"; } || { echo "retry 2"; sleep 5; run "$@"; }; }
           mkdir -p /tmp/out
-          if [ "$IDX" -ge 1000 ]; then
+          if [ "$IDX" -ge 1000 ] && [ "$IDX" -lt 10000000 ]; then
             npx remotion bundle src/index.ts --out-dir /tmp/bundle --log=error
             python3 - > /tmp/jobs.txt <<'E'
           import os
@@ -110,9 +110,11 @@ jobs:
             retry npx remotion render src/index.ts "ODDLY-$EP" /tmp/out/audio.wav --codec=wav $COMMON
             OUT=/tmp/out/audio.wav; NAME=audio
           else
+            if [ "$IDX" -ge 10000000 ]; then S=$(( (IDX - 10000000) / 1000 )); E=$(( S + (IDX - 10000000) % 1000 - 1 )); else
             read S E < <(python3 -c "import json,math;t=int(json.load(open('src/generated/$EP.json'))['durationInFrames']);n=$N;sz=math.ceil(t/n);s=$IDX*sz;print(s,min(s+sz,t)-1)")
+            fi
             if [ "$S" -gt "$E" ]; then echo "empty chunk"; exit 0; fi
-            NAME=$(printf "part_%05d" "$S")
+            NAME=$(printf "part_%05d" "$S"); [ "$IDX" -ge 10000000 ] && NAME=$(printf "sub_%05d" "$S")
             retry npx remotion render src/index.ts "ODDLY-$EP" "/tmp/out/$NAME.mp4" --frames=$S-$E --muted --codec=h264 --crf=17 --pixel-format=yuv420p --concurrency=4 $COMMON
             OUT=/tmp/out/$NAME.mp4
           fi
