@@ -10,8 +10,8 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCurrentFrame } from 'remotion';
-import { Key, sample } from './tracks';
+import { useCurrentFrame, useVideoConfig } from 'remotion';
+import { camPose, DEG, Key, sample } from './tracks';
 
 export type FilmLook = {
   bokeh?: number;      // extra weight of bright samples in the DOF gather (pops bokeh discs on practical lights)
@@ -30,12 +30,15 @@ export type FilmLook = {
   vignette?: number;
   grain?: number;
   exposure?: number;   // multiplies the scene exposure
+  mblur?: number;      // nt01: camera motion blur, shutter as a fraction of the frame (0 = off). Camera key `mblur` overrides per frame
+  msaa?: number;       // nt01: MSAA samples of the scene target (0 = off)
+  dofDead?: number;    // nt01: metres around the focus plane that stay fully sharp
 };
 
 export const FILM_DEFAULT: Required<FilmLook> = {
   aperture: 0.016, dofScale: 2.6, bloom: 1.0, threshold: 1.35, knee: 0.6, bokeh: 2.2, halation: 0.55,
   warm: '#ffb56b', teal: '#1f6f7a', grade: 0.8, contrast: 0.3, saturation: 1.12, lift: 0.006,
-  vignette: 0.58, grain: 0.045, exposure: 1.0,
+  vignette: 0.58, grain: 0.045, exposure: 1.0, mblur: 0, msaa: 0, dofDead: 0,
 };
 
 export const filmOf = (look: any): Required<FilmLook> | null => {
@@ -69,17 +72,33 @@ void main(){
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// camera motion blur: rebuild the world point from depth, project it with the camera at shutter open / close, average along that path
+const MBLUR = `
+uniform sampler2D tColor; uniform sampler2D tDepth; uniform mat4 invVP; uniform mat4 vp0; uniform mat4 vp1; uniform float maxLen; uniform float aspect; uniform float seed; varying vec2 vUv;
+float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 cl(vec2 v){ float l = length(v * vec2(aspect, 1.0)); return l > maxLen ? v * (maxLen / l) : v; }
+void main(){
+  float d = texture2D(tDepth, vUv).x;
+  vec4 w = invVP * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); w /= w.w;
+  vec4 a = vp0 * w, b = vp1 * w;
+  vec2 va = a.w > 0.0 ? cl(a.xy / a.w * 0.5 + 0.5 - vUv) : vec2(0.0), vb = b.w > 0.0 ? cl(b.xy / b.w * 0.5 + 0.5 - vUv) : vec2(0.0);
+  float j = hash(gl_FragCoord.xy + seed) - 0.5;
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < 12; i++) { float u = (float(i) + 0.5 + j * 0.8) / 12.0 * 2.0 - 1.0; acc += min(texture2D(tColor, clamp(vUv + (u < 0.0 ? -u * va : u * vb), 0.001, 0.999)).rgb, vec3(24.0)); }
+  gl_FragColor = vec4(acc / 12.0, 1.0);
+}`;
+
 const COMPOSITE = `
 #include <packing>
 uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tBloom;
 uniform float cNear; uniform float cFar; uniform float focus; uniform float aperture; uniform float dofScale;
 uniform vec2 res; uniform float bloom; uniform float exposure; uniform float bokeh; uniform float halation;
 uniform vec3 warm; uniform vec3 teal; uniform float grade; uniform float contrast; uniform float saturation; uniform float lift;
-uniform float vignette; uniform float grain; uniform float seed; uniform float srgbInput;
+uniform float dofDead; uniform float vignette; uniform float grain; uniform float seed; uniform float srgbInput;
 varying vec2 vUv;
 
 float viewDist(vec2 uv){ float d = texture2D(tDepth, uv).x; return -perspectiveDepthToViewZ(d, cNear, cFar); }
-float cocPx(float dist){ return aperture * res.y * clamp(abs(dist - focus) / max(dist, 1e-3) * dofScale, 0.0, 1.0); }
+float cocPx(float dist){ return aperture * res.y * clamp(max(0.0, abs(dist - focus) - dofDead) / max(dist, 1e-3) * dofScale, 0.0, 1.0); }
 
 vec3 RRTAndODTFit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 aces(vec3 color){
@@ -140,9 +159,10 @@ void main(){
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
 
-type Targets = { w: number; h: number; main: THREE.WebGLRenderTarget; a: THREE.WebGLRenderTarget; b: THREE.WebGLRenderTarget; half: boolean };
+type Targets = { w: number; h: number; main: THREE.WebGLRenderTarget; a: THREE.WebGLRenderTarget; b: THREE.WebGLRenderTarget; half: boolean; mb?: THREE.WebGLRenderTarget };
 
-export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; exposure: number }> = ({ film, camKeys, exposure }) => {
+export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; exposure: number; cam?: { fov?: number; keys: Key[]; shake?: number } }> = ({ film, camKeys, exposure, cam: camSpec }) => {
+  const { fps } = useVideoConfig();
   const gl = useThree((s) => s.gl);
   const frame = useCurrentFrame();
   const tg = useRef<Targets | null>(null);
@@ -156,24 +176,27 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
       tColor: { value: null }, tDepth: { value: null }, tBloom: { value: null }, cNear: { value: 0.05 }, cFar: { value: 5000 },
       focus: { value: 5 }, aperture: { value: 0 }, dofScale: { value: 1 }, res: { value: new THREE.Vector2(1, 1) }, bloom: { value: 0 },
       exposure: { value: 1 }, bokeh: { value: 0 }, halation: { value: 0 }, warm: { value: new THREE.Color() }, teal: { value: new THREE.Color() }, grade: { value: 0 }, contrast: { value: 0 },
-      saturation: { value: 1 }, lift: { value: 0 }, vignette: { value: 0 }, grain: { value: 0 }, seed: { value: 0 }, srgbInput: { value: 0 },
+      saturation: { value: 1 }, lift: { value: 0 }, vignette: { value: 0 }, grain: { value: 0 }, dofDead: { value: 0 }, seed: { value: 0 }, srgbInput: { value: 0 },
     });
+    const mb = mk(MBLUR, { tColor: { value: null }, tDepth: { value: null }, invVP: { value: new THREE.Matrix4() }, vp0: { value: new THREE.Matrix4() }, vp1: { value: new THREE.Matrix4() }, maxLen: { value: 0.07 }, aspect: { value: 0.5625 }, seed: { value: 0 } });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), comp);
     mesh.frustumCulled = false;
     scene.add(mesh);
-    return { scene, cam, mesh, bright, blur, comp };
+    return { scene, cam, mesh, bright, blur, comp, mb };
   }, []);
+  // hard cuts = two `pos` keys one frame apart; the shutter never opens across one
+  const cuts = useMemo(() => { const k = camKeys.filter((q) => q.pos !== undefined).sort((a, b) => a.at - b.at); return k.slice(1).filter((q, i) => q.at - k[i].at <= 1.01).map((q) => q.at); }, [camKeys]);
 
   useFrame((state) => {
     const { scene, camera } = state;
     const size = gl.getDrawingBufferSize(new THREE.Vector2());
     const w = Math.max(1, Math.floor(size.x)), h = Math.max(1, Math.floor(size.y));
     if (!tg.current || tg.current.w !== w || tg.current.h !== h) {
-      tg.current?.main.dispose(); tg.current?.a.dispose(); tg.current?.b.dispose();
+      tg.current?.main.dispose(); tg.current?.a.dispose(); tg.current?.b.dispose(); tg.current?.mb?.dispose();
       const half = gl.capabilities.isWebGL2 && (gl.extensions.has('EXT_color_buffer_float') || gl.extensions.has('EXT_color_buffer_half_float'));
       const depthTexture = new THREE.DepthTexture(w, h);
       depthTexture.type = THREE.UnsignedIntType;
-      const main = new THREE.WebGLRenderTarget(w, h, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthTexture, depthBuffer: true, samples: 0 });
+      const main = new THREE.WebGLRenderTarget(w, h, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthTexture, depthBuffer: true, samples: film.msaa });
       if (!half) main.texture.colorSpace = THREE.SRGBColorSpace; // 8-bit fallback: store sRGB-encoded (no dark banding)
       const bw = Math.max(1, Math.floor(w / 4)), bh = Math.max(1, Math.floor(h / 4));
       const opt = { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false };
@@ -188,9 +211,23 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
     // 1. scene -> HDR target (three skips tone mapping/sRGB for render targets: we do both in the composite)
     gl.setRenderTarget(T.main); gl.clear(); gl.render(scene, cam);
     // 2. bloom: bright pass 1/4 res, blur a->b->a twice (growing radius)
-    const { mesh, bright, blur, comp } = quad;
+    const { mesh, bright, blur, comp, mb } = quad;
+    let colorTex = T.main.texture;
+    const shutter = camSpec ? sample<number>(camKeys, 'mblur', frame, film.mblur) : 0;
+    if (shutter > 0.001 && camSpec) {
+      let f0 = frame - shutter / 2, f1 = frame + shutter / 2;
+      for (const c of cuts) { if (frame >= c && f0 < c) f0 = c; if (frame < c && f1 > c - 1) f1 = Math.max(frame, c - 1); }
+      const vp = (fr: number) => {
+        const q = camPose(camSpec, fr, fps), c = new THREE.PerspectiveCamera(q.fov, cam.aspect, cam.near, cam.far);
+        c.position.set(q.pos[0], q.pos[1], q.pos[2]); c.lookAt(q.look[0], q.look[1], q.look[2]); c.rotateZ(q.roll * DEG); c.updateMatrixWorld(true); c.updateProjectionMatrix();
+        return new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+      };
+      if (!T.mb) { T.mb = new THREE.WebGLRenderTarget(w, h, { type: T.half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false }); T.mb.texture.minFilter = T.mb.texture.magFilter = THREE.LinearFilter; if (!T.half) T.mb.texture.colorSpace = THREE.SRGBColorSpace; }
+      const m = mb.uniforms; m.tColor.value = T.main.texture; m.tDepth.value = T.main.depthTexture; m.invVP.value.copy(vp(frame)).invert(); m.vp0.value.copy(vp(f0)); m.vp1.value.copy(vp(f1)); m.aspect.value = w / h; m.seed.value = frame % 61;
+      mesh.material = mb; gl.setRenderTarget(T.mb); gl.render(quad.scene, quad.cam); colorTex = T.mb.texture;
+    }
     mesh.material = bright;
-    bright.uniforms.tColor.value = T.main.texture;
+    bright.uniforms.tColor.value = colorTex;
     bright.uniforms.threshold.value = film.threshold; bright.uniforms.knee.value = film.knee;
     bright.uniforms.texel.value.set(1 / w, 1 / h);
     gl.setRenderTarget(T.a); gl.render(quad.scene, quad.cam);
@@ -208,7 +245,7 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
     const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd);
     const fd = Math.max(0.2, new THREE.Vector3(fp[0] - f.x, fp[1] - f.y, fp[2] - f.z).dot(fwd));
     const u = comp.uniforms;
-    u.tColor.value = T.main.texture; u.tDepth.value = T.main.depthTexture; u.tBloom.value = T.a.texture;
+    u.dofDead.value = film.dofDead; u.tColor.value = colorTex; u.tDepth.value = T.main.depthTexture; u.tBloom.value = T.a.texture;
     u.cNear.value = cam.near; u.cFar.value = cam.far; u.focus.value = fd;
     u.aperture.value = sample<number>(camKeys, 'aperture', frame, film.aperture);
     u.dofScale.value = film.dofScale; u.res.value.set(w, h);

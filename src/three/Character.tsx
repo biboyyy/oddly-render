@@ -90,6 +90,15 @@ const globeTex = () => canvasTex('globe', 256, 256, (g, w) => {
   for (const k of [-0.45, 0, 0.45]) { g.beginPath(); g.moveTo(c - r, c + k * r); g.lineTo(c + r, c + k * r); g.stroke(); }
   g.restore();
 });
+/** nt01 matching Christmas batik: 'base|motif|accent' kawung ovals + holly dots */
+const batikTex = (spec: string) => canvasTex(`batik|${spec}`, 512, 512, (g, w, h) => {
+  const [a, b, c] = spec.split('|'); g.fillStyle = a; g.fillRect(0, 0, w, h); const s = 128;
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+    const x = i * s, y = j * s;
+    for (let k = 0; k < 4; k++) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4 + (k * Math.PI) / 2); g.beginPath(); g.ellipse(36, 0, 25, 13, 0, 0, 7); g.fillStyle = b; g.fill(); g.beginPath(); g.ellipse(36, 0, 14, 5, 0, 0, 7); g.fillStyle = a; g.fill(); g.restore(); }
+    g.save(); g.translate(x + s / 2, y + s / 2); g.fillStyle = c; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.ellipse(0, -17, 9, 16, 0, 0, 7); g.fill(); } g.fillStyle = b; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); g.restore();
+  }
+});
 const texMat = (key: string, map: THREE.Texture, transparent = false) => {
   const k = `tm|${key}`;
   const hit = texCache.get(k) as unknown as THREE.MeshToonMaterial | undefined;
@@ -426,7 +435,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
   const bigMouth = (f.arc ?? 0) > 0.5 || (f.frown > 0.5 && open > 1.0);
   const wideM = bigMouth ? 1.4 : 1, tallM = bigMouth ? 1.25 : 1;
   const legsMat = toon(m.legs);
-  const topMat = toon(m.top);
+  const topMat = look.batik ? texMat(`batik${look.batik}`, batikTex(look.batik)) : toon(m.top);
+  const jkArm = look.jacketSleeves && look.jacket ? toon(look.jacket) : null; // nt01 jacket sleeves
   return (
     <N m={local.root}>
       <N m={local.hips}>
@@ -485,6 +495,24 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {(look as any).jacketBands !== false && [0.31, 0.15].map((z) => <Prim key={`b${z}`} kind="box" color="#C9CFC9" pos={[0, 0.157, z]} scale={[0.234, 0.004, 0.014]} outline={false} />)}
                 {[-1, 1].map((sx) => <Prim key={sx} kind="box" color={(look as any).jacketDark ?? m.topDark} pos={[sx * 0.125, -0.151, 0.06]} scale={[0.06, 0.004, 0.012]} outline={0.003} />)}
                 {(look as any).pocketPaper && <Prim kind="box" color="#FAF7EE" pos={[0.12, -0.156, 0.1]} scale={[0.05, 0.005, 0.07]} rot={[0, 0.3, 0]} outline={0.004} />}
+              </>
+            )}
+            {/* nt01: jacket stripe / open front / belly, caretaker vest */}
+            {look.jacket && look.jacketStripe && [0.335, 0.295].map((z, i) => <Prim key={`js${i}`} kind="box" color={look.jacketStripe} pos={[0, 0.004, z]} scale={[0.2385, 0.1475, i ? 0.006 : 0.02]} args={{ round: 0.13 }} outline={false} />)}
+            {look.jacket && look.jacketOpen && (
+              <>
+                <Prim kind="box" mat={topMat} pos={[0, -0.146, 0.27]} scale={[0.05, 0.007, 0.235]} args={{ round: 0.2 }} outline={0.004} />
+                {[-1, 1].map((sx) => <Prim key={`jl${sx}`} kind="box" color={look.jacketDark ?? '#333'} pos={[sx * 0.075, -0.153, 0.43]} scale={[0.026, 0.008, 0.085]} rot={[0, sx * -0.32, 0]} outline={0.004} />)}
+              </>
+            )}
+            {look.belly && <Prim kind="sphere" mat={look.jacket ? toon(look.jacket) : topMat} pos={[0, -0.055, 0.135]} scale={look.jacket ? [0.205, 0.128, 0.15] : [0.185, 0.115, 0.15]} outline={0.007} />}
+            {look.belly && look.jacket && <Prim kind="sphere" mat={topMat} pos={[0, -0.066, 0.135]} scale={[0.052, 0.12, 0.14]} outline={false} />}
+            {look.vest && (
+              <>
+                <Prim kind="box" color={look.vest} pos={[0, 0.003, 0.225]} scale={[0.217, 0.129, 0.272]} args={{ round: 0.12 }} outline={0.007} />
+                <Prim kind="box" color={m.top} pos={[0, -0.129, 0.4]} scale={[0.05, 0.005, 0.1]} outline={0.003} />
+                {[-1, 1].map((sx) => <Prim key={`vl${sx}`} kind="box" color={look.vest} pos={[sx * 0.055, -0.132, 0.36]} scale={[0.02, 0.005, 0.1]} rot={[0, sx * 0.3, 0]} outline={0.003} />)}
+                {[0.24, 0.17, 0.1].map((z) => <Prim key={z} kind="sphere" color="#E0B84A" pos={[0, -0.131, z]} scale={0.009} outline={false} />)}
               </>
             )}
             {look.robe && (
@@ -657,7 +685,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     const extra = sx === 1 ? (f.skew ?? 0) * 0.024 : 0; // crooked smirk: one raised brow
                     return (
                       <group key={`br${sx}`} position={[sx * 0.08, faceY(sx * 0.08, 0.285) - 0.004, 0.285 + f.browZ + extra]} rotation={[0, f.browRot * sx, 0]}>
-                        <Prim kind="box" mat={m.face} scale={[0.045, 0.008, 0.011]} outline={false} />
+                        <Prim kind="box" mat={look.brow ? toon(look.brow) : m.face} scale={[0.045, 0.008, 0.011]} outline={false} />
                       </group>
                     );
                   })}
@@ -722,6 +750,11 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     </group>
                   )}
                   <Hair look={look} m={m} />
+                  {/* nt01: hair bun, long back hair, tears */}
+                  {look.bun && <><Prim kind="sphere" mat={m.hair} pos={[0, 0.2, 0.36]} scale={[0.105, 0.1, 0.1]} outline={0.007} /><Prim kind="torus" color="#C8262E" pos={[0, 0.155, 0.335]} rot={[0.95, 0, 0]} scale={[0.075, 0.075, 0.08]} args={{ tube: 0.22, seg: 24 }} outline={0.004} /></>}
+                  {look.longHair && <><Prim kind="sphere" mat={m.hair} pos={[0, 0.155, 0.02]} scale={[0.215, 0.085, 0.31]} outline={0.008} />{[-1, 1].map((sx) => <Prim key={`lh${sx}`} kind="sphere" mat={m.hair} pos={[sx * 0.195, 0.05, 0.1]} scale={[0.05, 0.1, 0.22]} outline={0.007} />)}</>}
+                  {look.wet && [-1, 1].map((sx) => <Prim key={`wt${sx}`} kind="sphere" mat={toon('#D8F0FF', { emissive: '#BFE4FF', emissiveIntensity: 0.55 })} pos={[sx * 0.08, faceY(sx * 0.08, 0.176) - 0.004, 0.176]} scale={[0.026, 0.006, 0.006]} outline={false} shadow={false} />)}
+                  {look.wet && [[1, 0.128, 0.0095, 0.017], [1, 0.152, 0.005, 0.02], [-1, 0.142, 0.0075, 0.014]].map(([sx, z, a, b], i) => <Prim key={`td${i}`} kind="sphere" mat={toon('#D8F0FF', { emissive: '#BFE4FF', emissiveIntensity: 0.6 })} pos={[sx * 0.098, faceY(sx * 0.098, z) - 0.004, z]} scale={[a, 0.006, b]} outline={false} shadow={false} />)}
                   {look.earring && [-1, 1].map((sx) => (
                     <Prim key={`er${sx}`} kind="sphere" color={look.earring} pos={look.shortHair ? [sx * 0.238, -0.002, 0.156] : [sx * 0.226, -0.012, 0.162]} scale={0.011} outline={0.002} shadow={false} />
                   ))}
@@ -799,6 +832,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     ) : (
                       <Prim kind="cyl" mat={topMat} pos={[0, 0, -0.14]} scale={[0.058, 0.058, 0.29]} args={{ r2: 0.9 }} />
                     )}
+                    {jkArm && <><Prim kind="sphere" mat={jkArm} pos={[0, 0, -0.012]} scale={0.09} outline={0.007} /><Prim kind="cyl" mat={jkArm} pos={[0, 0, -0.145]} scale={[0.076, 0.076, 0.29]} args={{ r2: 1.06, seg: 24 }} outline={0.007} />{look.jacketStripe && <Prim kind="cyl" color={look.jacketStripe} pos={[0, 0, -0.17]} scale={[0.0795, 0.0795, 0.035]} args={{ seg: 24 }} outline={false} />}</>}
                     {look.tee && <Prim kind="cyl" color={look.tee} pos={[0, 0, -0.1]} scale={[0.084, 0.084, 0.21]} args={{ r2: 0.92, seg: 24 }} outline={0.007} />}
                     {look.robe && (
                       <>
@@ -816,6 +850,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     <N m={local[`el${side}`]}>
                       <Prim kind="sphere" mat={forearmMat} scale={0.052} outline={0.006} />
                       <Prim kind="cyl" mat={forearmMat} pos={[0, 0, -0.11]} scale={[0.05, 0.05, 0.23]} args={{ r2: 0.85 }} />
+                      {jkArm && <><Prim kind="sphere" mat={jkArm} scale={0.074} outline={0.006} /><Prim kind="cyl" mat={jkArm} pos={[0, 0, -0.1]} scale={[0.066, 0.066, 0.2]} args={{ r2: 1.08, seg: 24 }} outline={0.007} /><Prim kind="cyl" color={look.jacketDark ?? '#333'} pos={[0, 0, -0.205]} scale={[0.064, 0.064, 0.035]} args={{ seg: 24 }} outline={0.005} /></>}
                       {look.outfit === 'hoodie' && <Prim kind="cyl" color={m.topDark} pos={[0, 0, -0.215]} scale={[0.048, 0.048, 0.03]} outline={0.005} />}
                       {/* BENGIS: white hand wraps showing above the glove cuff; white wristband on the right wrist */}
                       {look.robe && (

@@ -49,3 +49,20 @@ export function noise1(x: number, seed = 0) {
 }
 
 export const DEG = Math.PI / 180;
+
+/** camera state at a (fractional) frame: single source for CameraRig and the motion-blur reprojection (nt01) */
+export function camPose(cam: { fov?: number; keys: Key[]; shake?: number }, frame: number, fps: number) {
+  const pos = sample<number[]>(cam.keys, 'pos', frame, [0, 1.6, 6]);
+  const look = sample<number[]>(cam.keys, 'look', frame, [0, 1, 0]);
+  const fov = sample<number>(cam.keys, 'fov', frame, cam.fov ?? 35);
+  const roll = sample<number>(cam.keys, 'roll', frame, 0);
+  const sh = sample<number>(cam.keys, 'shake', frame, cam.shake ?? 0.0);
+  const t = frame / fps;
+  const jo = sample<number>(cam.keys, 'jolt', frame, 0); // ep024: impact micro-shake (high frequency, keyed amplitude in m)
+  const jx = jo * noise1(t * 23, 7), jy = jo * noise1(t * 27, 8);
+  return {
+    pos: [pos[0] + sh * noise1(t * 0.9, 1) + jx, pos[1] + sh * noise1(t * 1.1, 2) + jy, pos[2] + sh * 0.5 * noise1(t * 0.7, 3)],
+    look: [look[0] + sh * 0.5 * noise1(t * 0.8, 4) + jx * 0.6, look[1] + sh * 0.5 * noise1(t * 0.6, 5) + jy * 0.6, look[2]],
+    fov, roll,
+  };
+}

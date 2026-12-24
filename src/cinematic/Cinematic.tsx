@@ -12,7 +12,7 @@ import { EffectComposer, Bloom, Vignette, Noise, DepthOfField, BrightnessContras
 import { staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { GLBModel, GLBSpec } from './GLBModel';
 import { Box, Cast, CastSpec, Debris, Embers, Fire, Rain, Sign, Smoke, Steam, Puff, TradeScreen } from './Cast';
-import { DEG, Key, noise1, sample } from './tracks';
+import { camPose, DEG, Key, sample } from './tracks';
 import { Bridge, Terrain, Wind, Flutter, Sky } from './Bridge'; // ep017 procedural bridge/terrain/wind/flutter/sky
 import { Beam, Clock, GpsSat, MapPin, OrbitLine, Phone, Rings, Rocket, WarpGrid } from './GpsFx';
 import { MemsObject, MEMS_TYPES } from './MemsFx'; // ep018 MEMS accelerometer props
@@ -22,6 +22,7 @@ import { AviationObject, AVIATION_TYPES } from './Aviation'; // ep026 jetliner /
 import { CargoObject, CARGO_TYPES } from './Cargo'; // ep027 crate / airliner / newspaper / haze
 import { OjolObject, OJOL_TYPES } from './Ojol'; // sw19 matic scooter / ride-hailing phone / resep paper
 import { BengisObject, BENGIS_TYPES } from './Bengis'; // bg01 Si Bengis sets: arena / street / locker / press / booth, 3D text, number blocks, beams
+import { NatalObject, NATAL_TYPES } from './Natal'; // nt01 Christmas sets: church / congregation / house / exterior / props
 import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 
 export type CineObject =
@@ -63,20 +64,13 @@ const CameraRig: React.FC<{ cam: CinematicSpec['camera'] }> = ({ cam }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const pos = sample<number[]>(cam.keys, 'pos', frame, [0, 1.6, 6]);
-  const look = sample<number[]>(cam.keys, 'look', frame, [0, 1, 0]);
-  const fov = sample<number>(cam.keys, 'fov', frame, cam.fov ?? 35);
-  const roll = sample<number>(cam.keys, 'roll', frame, 0);
-  const sh = sample<number>(cam.keys, 'shake', frame, cam.shake ?? 0.0);
-  const t = frame / fps;
-  const jo = sample<number>(cam.keys, 'jolt', frame, 0); // ep024: impact micro-shake (high frequency, keyed amplitude in m)
-  const jx = jo * noise1(t * 23, 7), jy = jo * noise1(t * 27, 8);
-  camera.position.set(pos[0] + sh * noise1(t * 0.9, 1) + jx, pos[1] + sh * noise1(t * 1.1, 2) + jy, pos[2] + sh * 0.5 * noise1(t * 0.7, 3));
+  const { pos, look, fov, roll } = camPose(cam, frame, fps);
+  camera.position.set(pos[0], pos[1], pos[2]);
   camera.fov = fov;
   camera.near = cam.near ?? 0.05;
   camera.far = cam.far ?? 5000;
   camera.updateProjectionMatrix();
-  camera.lookAt(look[0] + sh * 0.5 * noise1(t * 0.8, 4) + jx * 0.6, look[1] + sh * 0.5 * noise1(t * 0.6, 5) + jy * 0.6, look[2]);
+  camera.lookAt(look[0], look[1], look[2]);
   camera.rotateZ(roll * DEG);
   return null;
 };
@@ -235,7 +229,7 @@ const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
   return (
     <>
       <Renderer spec={spec} />
-      {film && <FilmPass film={film} camKeys={spec.camera.keys} exposure={spec.exposure ?? 1} />}
+      {film && <FilmPass film={film} cam={spec.camera} camKeys={spec.camera.keys} exposure={spec.exposure ?? 1} />}
       <color attach="background" args={[spec.background ?? '#000000']} />
       {spec.fog && (spec.fog.density ? <fogExp2 attach="fog" args={[spec.fog.color, spec.fog.density]} /> : <fog attach="fog" args={[spec.fog.color, spec.fog.near ?? 10, spec.fog.far ?? 120]} />)}
       {spec.env?.hdri && <Environment files={staticFile(spec.env.hdri)} background={spec.env.background ?? false} environmentIntensity={spec.env.intensity ?? 1} backgroundIntensity={spec.env.intensity ?? 1} environmentRotation={[0, (spec.env.rotation ?? 0) * DEG, 0]} backgroundRotation={[0, (spec.env.rotation ?? 0) * DEG, 0]} backgroundBlurriness={spec.env.blur ?? 0} />}
@@ -292,6 +286,7 @@ const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
             if (CARGO_TYPES.includes((o as any).type)) return <CargoObject key={(o as any).id} o={o} />;
             if (OJOL_TYPES.includes((o as any).type)) return <OjolObject key={(o as any).id} o={o} />;
             if ((o as any).type === 'bggroup') return <group key={(o as any).id} position={(o as any).pos}>{renderInner((o as any).o)}</group>;
+            if (NATAL_TYPES.includes((o as any).type)) return <NatalObject key={(o as any).id} o={o} />;
             if (BENGIS_TYPES.includes((o as any).type)) return <BengisObject key={(o as any).id} o={o} />;
             return MEMS_TYPES.includes((o as any).type) ? <MemsObject key={(o as any).id} o={o} /> : null;
         }
