@@ -5,6 +5,7 @@ import { outlineMat, toon, toonGradient, PAL } from './toon';
 import { CharPose, fk, HIP_Z, L2, Look } from './rig';
 import { Brain, BrainGeo, buildBrain } from './anatomy';
 import { V3 } from './math';
+import { Nt2Body, Nt2Boot, Nt2Head } from './Nt2Wear'; // nt02 costume layers (look.nt2 only)
 
 const N: React.FC<{ m: THREE.Matrix4; children?: React.ReactNode }> = ({ m, children }) => (
   <group matrixAutoUpdate={false} matrix={m}>
@@ -358,7 +359,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
 };
 
 /** Anime-style eye: dark iris + 2 highlights + lid line. */
-const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string }> = ({ side, m, pose, iris }) => {
+const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string; wink?: boolean }> = ({ side, m, pose, iris, wink }) => {
   const ex = side * 0.078, ez = 0.215;
   const [ox, oz] = pose.face.eyeOff;
   const arc = pose.face.arc ?? 0, lid = pose.face.lid ?? 0;
@@ -380,7 +381,7 @@ const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string }> = 
         <Prim kind="box" mat={m.face} scale={[0.037, 0.008, 0.006 * lid]} outline={false} shadow={false} />
       </group>
     )}
-    <group position={[ex + ox, faceY(ex, ez), ez + oz]} scale={[1, 1, Math.max(0.06, pose.face.eyes)]}>
+    <group position={[ex + ox, faceY(ex, ez), ez + oz]} scale={[1, 1, Math.max(0.06, wink ? 0.05 : pose.face.eyes)]}>
       <Prim kind="sphere" mat={m.face} scale={[0.032, 0.012, 0.046]} outline={false} />
       <Prim kind="sphere" mat={toon(iris ?? '#2865A5')} pos={[0, -0.006, -0.014]} scale={[0.022, 0.008, 0.02]} outline={false} />
       <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[side * 0.01, -0.012, 0.016]} scale={[0.01, 0.004, 0.011]} outline={false} shadow={false} />
@@ -436,7 +437,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
   const wideM = bigMouth ? 1.4 : 1, tallM = bigMouth ? 1.25 : 1;
   const legsMat = toon(m.legs);
   const topMat = look.batik ? texMat(`batik${look.batik}`, batikTex(look.batik)) : toon(m.top);
-  const jkArm = look.jacketSleeves && look.jacket ? toon(look.jacket) : null; // nt01 jacket sleeves
+  const jkArm = look.jacketSleeves && (look.jacket ?? look.nt2?.sleeves) ? toon((look.jacket ?? look.nt2?.sleeves)!) : null; // nt01 jacket sleeves
   return (
     <N m={local.root}>
       <N m={local.hips}>
@@ -515,6 +516,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                 {[0.24, 0.17, 0.1].map((z) => <Prim key={z} kind="sphere" color="#E0B84A" pos={[0, -0.131, z]} scale={0.009} outline={false} />)}
               </>
             )}
+            {look.nt2 && <Nt2Body n={look.nt2} top={m.top} />}
             {look.robe && (
               <>
                 {/* BENGIS walkout robe: open-front satin shell (outside torso + waistband), cream shawl lapels down both edges, collar,
@@ -680,7 +682,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     <Prim key={`b${sx}`} kind="sphere" mat={toon(look.blush ?? '#FF9AA8', { opacity: 0.55 * (1 - x) })} pos={[sx * 0.115, faceY(sx * 0.115, 0.15) + 0.002, 0.15]} scale={[0.03, 0.004, 0.014]} outline={false} shadow={false} />
                   ))}
                   <Eye side={1} m={m} pose={pose} iris={look.iris} />
-                  <Eye side={-1} m={m} pose={pose} iris={look.iris} />
+                  <Eye side={-1} m={m} pose={pose} iris={look.iris} wink={look.nt2?.wink} />
                   {[1, -1].map((sx) => {
                     const extra = sx === 1 ? (f.skew ?? 0) * 0.024 : 0; // crooked smirk: one raised brow
                     return (
@@ -715,6 +717,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                       </>
                     )}
                   </group>
+                  {look.nt2 && <Nt2Head n={look.nt2} neckYaw={pose.neck?.[0] ?? 0} />}
                   {look.mask && <Prim kind="sphere" color={(look as any).maskColor ?? '#CFEAF7'} pos={[0, -0.06, 0.13]} scale={[0.19, 0.16, 0.1]} outline={0.008} />}
                   {look.mustache && [-1, 1].map((sx) => (
                     <Prim key={`ms${sx}`} kind="sphere" color={look.mustache} pos={[sx * 0.035, faceY(sx * 0.035, 0.15) - 0.012, 0.15]} scale={[0.045, 0.016, 0.017]} rot={[0, sx * 0.3, 0]} outline={0.004} />
@@ -913,6 +916,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
             )}
             <N m={local[`knee${side}`]}>
               <Prim kind="sphere" mat={legsMat} scale={0.068} outline={0.006} />
+              {look.nt2?.santa && <Nt2Boot />}
               <Prim kind="cyl" mat={legsMat} pos={[0, 0, -0.16]} scale={[0.066, 0.066, 0.34]} args={{ r2: 0.9 }} />
               <N m={local[`ankle${side}`]}>
                 {look.outfit === 'gown' && <Prim kind="cyl" mat={m.skinBody} pos={[0, 0, 0.02]} scale={[0.05, 0.05, 0.06]} />}

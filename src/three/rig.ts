@@ -52,7 +52,9 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   headphones?: string;
   // nt01 (Kursi Bapak): batik 'base|motif|accent' shirt texture; jacket sleeves + chest/sleeve stripe + open front strip; belly; hair bun; long back hair;
   // vest colour over the shirt; brow colour; wet = teary lower lids + one drop on the cheek
-  batik?: string; jacketSleeves?: boolean; jacketStripe?: string; jacketOpen?: boolean; belly?: boolean | number; fringe?: boolean; quiff?: boolean; bun?: boolean; longHair?: boolean; vest?: string; brow?: string; wet?: boolean };
+  batik?: string; jacketSleeves?: boolean; jacketStripe?: string; jacketOpen?: boolean; belly?: boolean | number; fringe?: boolean; quiff?: boolean; bun?: boolean; longHair?: boolean; vest?: string; brow?: string; wet?: boolean;
+  // nt02 (Santa Wajib Lapor): costume layers, see Nt2Wear.tsx
+  nt2?: import('./Nt2Wear').Nt2 };
 export const LOOKS: Record<string, Look> = {
   // EP020 UFC: "shirtless" via top = skin tone
   khabib: { skin: '#E3B088', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#E3B088', topDark: '#E3B088', legs: '#23252C', mustache: '#1B1E2B' },
@@ -60,6 +62,21 @@ export const LOOKS: Record<string, Look> = {
   gadis1: { skin: '#F2CBA6', hair: '#2A1C14', hairStyle: 'bob', outfit: 'tee', top: '#E86A8A', topDark: '#C24F6C', legs: '#2B2630' },
   gadis2: { skin: '#E8B98F', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#5AA8C2', topDark: '#3E85A0', legs: '#2B2630' },
   gadis3: { skin: '#F7CBA6', hair: '#6A3B1E', hairStyle: 'spiky', outfit: 'tee', top: '#8E6AE8', topDark: '#6E4DC2', legs: '#2B2630' },
+  // nt02 Santa Wajib Lapor
+  nt2_santa: { skin: '#F2BE9C', hair: '#F7F3EA', hairStyle: 'underhat', noNape: true, outfit: 'tee', top: '#D21F2B', topDark: '#D21F2B', legs: '#B81A26', jacketSleeves: true, jacketDark: '#F7F3EA', brow: '#F7F3EA', blush: '#FF7F7F', shoe: '#17171B', sole: '#0C0C0F', iris: '#3F78B8', nt2: { santa: true, sleeves: '#D21F2B' } },
+  nt2_santa_s: { skin: '#F2BE9C', hair: '#F7F3EA', hairStyle: 'underhat', noNape: true, outfit: 'tee', top: '#D21F2B', topDark: '#D21F2B', legs: '#B81A26', jacketSleeves: true, jacketDark: '#F7F3EA', brow: '#F7F3EA', blush: '#FF7F7F', shoe: '#17171B', sole: '#0C0C0F', iris: '#3F78B8', nt2: { santa: true, sleeves: '#D21F2B', drape: '#2F6B52', drapeLight: '#E8D9B0' } },
+  nt2_ujang: { skin: '#C08558', hair: '#1E1C22', hairStyle: 'round', shortHair: true, hairFade: '#4A3426', outfit: 'tee', top: '#26375E', topDark: '#26375E', legs: '#3C4048', shoe: '#C08558', sole: '#2A5FA8', snapback: '#F0701C', iris: '#4A2E1C', mustache: '#1E1C22', nt2: { vest: '#FF7A1A', vestText: 'PARKIR', towel: true, whistle: 'chest' } },
+  nt2_ujang_m: { skin: '#C08558', hair: '#1E1C22', hairStyle: 'round', shortHair: true, hairFade: '#4A3426', outfit: 'tee', top: '#26375E', topDark: '#26375E', legs: '#3C4048', shoe: '#C08558', sole: '#2A5FA8', snapback: '#F0701C', iris: '#4A2E1C', mustache: '#1E1C22', nt2: { vest: '#FF7A1A', vestText: 'PARKIR', towel: true, whistle: 'mouth' } },
+  nt2_ujang_n: { skin: '#C08558', hair: '#1E1C22', hairStyle: 'round', shortHair: true, hairFade: '#4A3426', outfit: 'tee', top: '#26375E', topDark: '#26375E', legs: '#3C4048', shoe: '#C08558', sole: '#2A5FA8', iris: '#4A2E1C', mustache: '#1E1C22', nt2: { vest: '#FF7A1A', vestText: 'PARKIR', towel: true, whistle: 'chest' } },
+  nt2_ujang_w: { skin: '#C08558', hair: '#1E1C22', hairStyle: 'round', shortHair: true, hairFade: '#4A3426', outfit: 'tee', top: '#26375E', topDark: '#26375E', legs: '#3C4048', shoe: '#C08558', sole: '#2A5FA8', iris: '#4A2E1C', mustache: '#1E1C22', wet: true, nt2: { vest: '#FF7A1A', vestText: 'PARKIR', towel: true, whistle: 'chest' } },
+  nt2_ujang_kid: { skin: '#C98E62', hair: '#1E1C22', hairStyle: 'round', shortHair: true, hairFade: '#4A3426', fringe: true, outfit: 'tee', top: '#F4F0E4', topDark: '#F4F0E4', legs: '#A8322A', iris: '#4A2E1C', shoe: '#C98E62', sole: '#B8784E', nt2: { singlet: true } },
+  nt2_pakrt: { skin: '#B97F54', hair: '#4A4A50', hairStyle: 'round', shortHair: true, hairFade: '#8A7668', outfit: 'tee', top: '#F2EEE2', topDark: '#D8D2C2', legs: '#B97F54', mustache: '#2A2A30', brow: '#2A2A30', jacket: '#5F6B4A', jacketDark: '#434C34', jacketBands: false, jacketSleeves: true, jacketOpen: true, sarungShort: '#7A2F3C', sarungDark: '#3E1820', sarungLight: '#E0C070', sarungLen: 0.66, shoe: '#5A3A24', sole: '#2A1A10', nt2: { peci: '#17171F' } },
+  nt2_parkir2: { skin: '#9C6A44', hair: '#17161B', hairStyle: 'side', outfit: 'tee', top: '#E8D44A', topDark: '#E8D44A', legs: '#2E4A7A', belly: 1.5, shoe: '#9C6A44', sole: '#C8322E', earring: '#F2D27A', nt2: { vest: '#23B45A', vestText: 'PARKIR', shades: true } },
+  nt2_warga: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#7FB0A0', topDark: '#5F9080', legs: '#5A6AA8', shoe: '#D9A17A', sole: '#3A6A48', nt2: {} },
+  nt2_warga_w: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'side', outfit: 'tee', top: '#7FB0A0', topDark: '#5F9080', legs: '#5A6AA8', shoe: '#D9A17A', sole: '#3A6A48', nt2: { wink: true } },
+  nt2_bu: { skin: '#E6B48C', hair: '#3A2018', hairStyle: 'round', outfit: 'tee', top: '#E88AA8', topDark: '#C86A88', legs: '#8A5AA0', earring: '#F2D27A', shoe: '#E6B48C', sole: '#C84A6A', nt2: { curlers: true } },
+  nt2_ronda1: { skin: '#B97F54', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#4F7F9C', topDark: '#3A6371', legs: '#3B3028', shoe: '#5A3A24', sole: '#2A1A10', nt2: { drape: '#2F6B52', drapeLight: '#E8D9B0' } },
+  nt2_ronda2: { skin: '#CF9A70', hair: '#1B1E2B', hairStyle: 'round', shortHair: true, hairFade: '#4A3426', outfit: 'tee', top: '#C9A03A', topDark: '#A8832A', legs: '#2B2F3A', mustache: '#1B1E2B', shoe: '#5A3A24', sole: '#2A1A10', nt2: { drape: '#8A3A2C', drapeLight: '#F0D9A0', peci: '#23233A' } },
   // nt01 Kursi Bapak: _b = matching Christmas batik (past years), _j = wearing THE JACKET (warm brown, cream stripe), _w = teary
   nt_bapak: { skin: '#C98E66', hair: '#26242A', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#8A4F26', legs: '#2B2F3A', mustache: '#26242A', batik: '#8E2430|#E8C878|#2F6F4F', jacket: '#8A4F26', jacketDark: '#5C3116', jacketBands: false, jacketSleeves: true, jacketStripe: '#F0DCAE', jacketOpen: true, belly: true, shoe: '#3A2A22', sole: '#1E1612', shortHair: true, hairFade: '#5A4034' },
   nt_bapak_b: { skin: '#C98E66', hair: '#26242A', hairStyle: 'round', outfit: 'tee', top: '#8E2430', topDark: '#2F6F4F', legs: '#2B2F3A', mustache: '#26242A', batik: '#8E2430|#E8C878|#2F6F4F', belly: true, shoe: '#3A2A22', sole: '#1E1612', shortHair: true, hairFade: '#5A4034' },
@@ -418,7 +435,7 @@ export type CharPose = {
   arms: Record<'L' | 'R', { t: V3; pole: V3; finger: number }>;
   legs: Record<'L' | 'R', [number, number]>; // thigh, knee
   /** bg01 roundhouse: extra hip angles per leg [abduction about the forward axis, lift], default 0 */
-  legsX?: Record<'L' | 'R', [number, number]>;
+  legsX?: Record<'L' | 'R', [number, number, number?]>; // [abduction, lift, nt02: knee splay about the vertical]
   face: { browZ: number; browRot: number; eyes: number; smile: number; frown: number; open: number; round: number; eyeOff: [number, number]; lid?: number; skew?: number; arc?: number };
   /** optional torso twist (rad, about the spine axis; negative = left shoulder forward) */
   twist?: number;
@@ -446,7 +463,7 @@ export function fk(p: CharPose) {
     m[`sh${side}`] = mul(T(sx * SHOULDER[0], SHOULDER[1], SHOULDER[2]), R);
     m[`el${side}`] = mul(T(0, 0, -L1), Rx(beta));
     m[`hand${side}`] = T(0, 0, -L2);
-    m[`hip${side}`] = p.legsX ? mul(T(sx * 0.1, 0, -0.02), Rx(p.legsX[side][1]), Ry(p.legsX[side][0]), Rx(p.legs[side][0])) : mul(T(sx * 0.1, 0, -0.02), Rx(p.legs[side][0]));
+    m[`hip${side}`] = p.legsX ? mul(T(sx * 0.1, 0, -0.02), Rx(p.legsX[side][1]), Ry(p.legsX[side][0]), Rz(p.legsX[side][2] ?? 0), Rx(p.legs[side][0])) : mul(T(sx * 0.1, 0, -0.02), Rx(p.legs[side][0]));
     m[`knee${side}`] = mul(T(0, 0, -0.37), Rx(p.legs[side][1]));
     m[`ankle${side}`] = T(0, 0, -0.34);
   }
@@ -496,7 +513,7 @@ export class ActorAnim {
   hipsZ: Track<number>;
   arms: Record<'L' | 'R', { t: Track<number[]>; pole: Track<number[]>; finger: Track<number> }>;
   legs: Record<'L' | 'R', { th: Track<number>; kn: Track<number> }>;
-  legsX?: Record<'L' | 'R', { ab: Track<number>; li: Track<number> }>; // bg01: only created when a `key` event carries legsX
+  legsX?: Record<'L' | 'R', { ab: Track<number>; li: Track<number>; sp?: Track<number> }>; // bg01: only created when a `key` event carries legsX
   face: Record<string, Track<number>> = {};
   blink = new Track<number>(1);
   talk = new Track<number>(0);
@@ -649,7 +666,7 @@ export class ActorAnim {
           if (ev.legs?.[s]) { this.legs[s].th.set(f, ev.legs[s][0], e); this.legs[s].kn.set(f, ev.legs[s][1], e); }
           if (ev.legsX?.[s]) { // bg01 roundhouse: legsX {L:[abduction, lift]}
             this.legsX ??= { L: { ab: new Track(0), li: new Track(0) }, R: { ab: new Track(0), li: new Track(0) } };
-            this.legsX[s].ab.set(f, ev.legsX[s][0], e); this.legsX[s].li.set(f, ev.legsX[s][1], e);
+            this.legsX[s].ab.set(f, ev.legsX[s][0], e); this.legsX[s].li.set(f, ev.legsX[s][1], e); if (ev.legsX[s][2] !== undefined) (this.legsX[s].sp ??= new Track(0)).set(f, ev.legsX[s][2], e);
           }
           if (ev.arms?.[s]) {
             const a = ev.arms[s]; this.arms[s].t.set(f, a.t, e); this.arms[s].pole.set(f, a.pole, e); this.arms[s].finger.set(f, a.finger ?? 0, e);
@@ -883,7 +900,7 @@ export class ActorAnim {
       head: [head[0], head[1] + this.talkNod.at(f)],
       arms: { L: arm('L'), R: arm('R') },
       legs,
-      ...(this.legsX ? { legsX: { L: [this.legsX.L.ab.at(f), this.legsX.L.li.at(f)], R: [this.legsX.R.ab.at(f), this.legsX.R.li.at(f)] } as CharPose['legsX'] } : {}),
+      ...(this.legsX ? { legsX: { L: [this.legsX.L.ab.at(f), this.legsX.L.li.at(f), this.legsX.L.sp?.at(f) ?? 0], R: [this.legsX.R.ab.at(f), this.legsX.R.li.at(f), this.legsX.R.sp?.at(f) ?? 0] } as CharPose['legsX'] } : {}),
       face: {
         browZ: fc.browZ.at(fRaw), browRot: fc.browRot.at(fRaw), eyes: fc.eyes.at(fRaw) * this.blink.at(fRaw), smile: fc.smile.at(fRaw),
         frown: fc.frown.at(fRaw, true), open: Math.max(fc.open.at(fRaw), this.talk.at(fRaw)), round: fc.round.at(fRaw, true),

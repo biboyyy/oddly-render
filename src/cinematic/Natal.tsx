@@ -442,4 +442,5 @@ export const NtExt: React.FC<{ o: O }> = ({ o }) => {
 export const NATAL_TYPES = ['ntchurch', 'ntcrowd', 'ntprop', 'nthouse', 'ntext'];
 const MAP: Record<string, React.FC<{ o: O }>> = { ntchurch: NtChurch, ntcrowd: NtCrowd, ntprop: NtProp, nthouse: NtHouse, ntext: NtExt };
 export const NatalObject: React.FC<{ o: any }> = ({ o }) => { const C = MAP[o.type]; return C ? <C o={o} /> : null; };
+export { Mat, Bx, Rb, Cy, Sp, Pl, Rod, ctex, rep as repTex, fit as fitText, Inst, TRS, bar, toonM, Glows, Garland, Star, Wreath, Flame, hr, c01, ss, rad, G_T, G_S, G_C, G_B }; // nt02 reuses the kit
 void glowTex;
