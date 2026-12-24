@@ -377,7 +377,7 @@ export const NtHouse: React.FC<{ o: O }> = ({ o }) => {
   const [dx, dw, dh] = [1.25, 1.05, 2.2], Z = -2.3; const wt = rep(plaster('#efdcb8', '#d9bd88', 'l'), 5, 2);
   return (
     <group>
-      <Pl s={[5.4, 6]} p={[0, 0, 0.6]} rot={[-90, 0, 0]} c="#b9875a" r={0.5} />{Array.from({ length: 9 }, (_, k) => <Bx key={k} s={[0.012, 0.004, 6]} p={[-2.4 + k * 0.6, 0.002, 0.6]} c="#8f6238" sh={false} />)}
+      <Pl s={[5.4, 10]} p={[0, 0, 2.6]} rot={[-90, 0, 0]} c="#b9875a" r={0.5} />{Array.from({ length: 9 }, (_, k) => <Bx key={k} s={[0.012, 0.004, 10]} p={[-2.4 + k * 0.6, 0.002, 2.6]} c="#8f6238" sh={false} />)}
       <Bx s={[dx - dw / 2 + 2.7, 3, 0.12]} p={[(dx - dw / 2 - 2.7) / 2, 1.5, Z]} map={wt} /><Bx s={[2.7 - dx - dw / 2, 3, 0.12]} p={[(2.7 + dx + dw / 2) / 2, 1.5, Z]} c="#ecd8b2" /><Bx s={[dw, 3 - dh, 0.12]} p={[dx, (3 + dh) / 2, Z]} c="#ecd8b2" />
       {[-1, 1].map((q) => <Bx key={q} s={[0.12, 3, 6]} p={[q * 2.7, 1.5, 0.6]} c="#e8d2a8" sh={false} />)}<Bx s={[5.4, 0.08, 6]} p={[0, 3.02, 0.6]} c="#f4ead4" sh={false} />
       {/* door frame + door swung outward, wet street behind */}
