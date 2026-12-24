@@ -115,7 +115,7 @@ const Crowd: React.FC<{ banks: Array<{ x0: number; x1: number; z0: number; z1: n
 
 const apronTex = () => ctex('bgapron', 1024, 160, (g, w, h) => {
   g.fillStyle = '#101a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#E0B23A'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
-  g.fillStyle = '#F4E6B8'; fitText(g, 'BENGIS', w * 0.29, h / 2 + 4, w * 0.24, 84); fitText(g, 'DARI TIMUR', w * 0.72, h / 2 + 4, w * 0.26, 84);
+  g.fillStyle = '#F4E6B8'; fitText(g, 'BENGIS', w * 0.31, h / 2 + 4, w * 0.2, 84); fitText(g, 'DARI TIMUR', w * 0.695, h / 2 + 4, w * 0.21, 84);
 });
 const canvasFloorTex = () => ctex('bgcanvas', 1024, 1024, (g, w, h) => {
   g.fillStyle = '#2b3f7a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a55a0'; g.fillRect(40, 40, w - 80, h - 80);
