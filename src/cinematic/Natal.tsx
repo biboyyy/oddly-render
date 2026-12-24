@@ -286,8 +286,8 @@ export const NtCrowd: React.FC<{ o: O }> = ({ o }) => {
     if (Math.abs(want) > 2.6) want = Math.sign(want || 1) * 2.3; const tw = Math.max(-0.6, Math.min(0.6, want * 0.35)) * amt, hy = Math.max(-1.25, Math.min(1.25, want - tw)) * amt + (1 - amt) * (0.28 * Math.sin(f / 55 + k * 5) * (hr(k + 16) > 0.45 ? 1 : 0.25) + (hr(k + 20) > 0.86 ? 0.55 * ss(Math.sin(f / 38 + k) * 2) : 0));
     const body = root.clone().multiply(TRS(0, h, 0, 0, tw, lean)); const add = (key: string, m: THREE.Matrix4, base = body) => A[key].push(base.clone().multiply(m));
     add('torso', TRS(0, 0.25, 0, 0, 0, 0, 0.44, 0.62, 0.26));
-    const hd = p.hold ?? 'none'; const hy0 = hd === 'candle' ? 0.33 : hd === 'book' ? 0.3 : 0.1 - 0.06 * st, hz = hd === 'none' ? 0.3 - 0.18 * st : 0.36, hx = hd === 'candle' ? 0.05 : hd === 'book' ? 0.12 : 0.13 + 0.14 * st;
-    for (const q of [-1, 1]) { const el = [q * 0.31, 0.15, 0.07], ha = [q * hx, hy0, hz]; add('arm', bar([q * 0.245, 0.45, 0], el, 0.066)); add('fore', bar(el, ha, 0.047)); add('hand', TRS(ha[0], ha[1], ha[2], 0, 0, 0, 0.062)); }
+    const hd = p.hold ?? 'none'; const cx = hd === 'candle' ? 0.17 : 0; const hy0 = hd === 'candle' ? 0.43 : hd === 'book' ? 0.3 : 0.1 - 0.06 * st, hz = hd === 'none' ? 0.3 - 0.18 * st : 0.36, hx = hd === 'candle' ? 0.05 : hd === 'book' ? 0.12 : 0.13 + 0.14 * st;
+    for (const q of [-1, 1]) { const el = [q * 0.31, 0.15, 0.07], ha = [q * hx + cx, hy0, hz]; add('arm', bar([q * 0.245, 0.45, 0], el, 0.066)); add('fore', bar(el, ha, 0.047)); add('hand', TRS(ha[0], ha[1], ha[2], 0, 0, 0, 0.062)); }
     add('thigh', TRS(0, -0.03, 0.2 * (1 - st), 0, 0, 0, 0.36, 0.15 + 0.3 * st, 0.17 + 0.32 * (1 - st)), root.clone().multiply(TRS(0, h - 0.18 * st, 0))); add('shin', TRS(0, 0.21, 0.36 * (1 - st), 0, 0, 0, 0.33, 0.42, 0.15), root);
     const nod = 0.05 * Math.sin(f / 33 + k * 4) + (hd === 'book' && amt < 0.3 ? 0.2 : 0) - sing * 0.06; const head = body.clone().multiply(TRS(0, 0.56, 0, 0, hy, 0)).multiply(TRS(0, 0.245, 0, nod, 0, 0.05 * Math.sin(f / 41 + k)));
     add('head', TRS(0, 0, 0, 0, 0, 0, 0.238, 0.256, 0.228), head); add('hair', TRS(0, 0.062, -0.04, 0, 0, 0, 0.254, 0.232, 0.243), head); if (hr(k + 3) > 0.52) add('long', TRS(0, -0.1, -0.1, 0, 0, 0, 0.23, 0.27, 0.14), head);
@@ -296,8 +296,8 @@ export const NtCrowd: React.FC<{ o: O }> = ({ o }) => {
     if (hd === 'book') { add('book', TRS(0, hy0 + 0.05, hz + 0.05, -0.75, 0, 0, 0.27, 0.022, 0.19)); add('page', TRS(0, hy0 + 0.064, hz + 0.043, -0.75, 0, 0, 0.25, 0.022, 0.17)); }
     if (p.fan) add('fan', TRS(0.2, 0.42 + 0.02 * Math.sin(f / 3), 0.34, -0.3 + 0.35 * Math.sin(f / 3.2 + k), 0.3, 0, 0.2, 0.24, 0.012));
     if (hd === 'candle') {
-      add('wax', TRS(0, hy0 + 0.13, hz + 0.01, 0, 0, 0, 0.017, 0.24, 0.017)); add('cup', TRS(0, hy0 + 0.075, hz + 0.01, 0, 0, 0, 0.058, 0.055, 0.058));
-      const on = p.on === undefined ? 1 : c01((fr - p.on) / 7); if (on > 0) { const fk = 0.85 + 0.15 * Math.sin(f / 2.6 + k * 5) + 0.35 * (p.on !== undefined ? Math.max(0, 1 - (fr - p.on) / 14) : 0); const v = new THREE.Vector3(0, hy0 + 0.25, hz + 0.01).applyMatrix4(body); fm.push(new THREE.Matrix4().compose(v, new THREE.Quaternion(), new THREE.Vector3(0.032 * on, 0.085 * on * fk, 0.032 * on))); flames.push([v.x, v.y + 0.03, v.z, 0.6]); fcol.push(new THREE.Color('#ff9a3c').multiplyScalar(0.75 * on * fk)); }
+      add('wax', TRS(cx, hy0 + 0.13, hz + 0.01, 0, 0, 0, 0.017, 0.24, 0.017)); add('cup', TRS(cx, hy0 + 0.075, hz + 0.01, 0, 0, 0, 0.058, 0.055, 0.058));
+      const on = p.on === undefined ? 1 : c01((fr - p.on) / 7); if (on > 0) { const fk = 0.85 + 0.15 * Math.sin(f / 2.6 + k * 5) + 0.35 * (p.on !== undefined ? Math.max(0, 1 - (fr - p.on) / 14) : 0); const v = new THREE.Vector3(cx, hy0 + 0.25, hz + 0.01).applyMatrix4(body); fm.push(new THREE.Matrix4().compose(v, new THREE.Quaternion(), new THREE.Vector3(0.032 * on, 0.085 * on * fk, 0.032 * on))); flames.push([v.x, v.y + 0.03, v.z, 0.6]); fcol.push(new THREE.Color('#ff9a3c').multiplyScalar(1.1 * on * fk)); }
     }
   });
   const big = (ms: THREE.Matrix4[], g: number) => ms.map((m) => m.clone().multiply(TRS(0, 0, 0, 0, 0, 0, g)));
