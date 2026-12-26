@@ -24,7 +24,7 @@ import { OjolObject, OJOL_TYPES } from './Ojol'; // sw19 matic scooter / ride-ha
 import { BengisObject, BENGIS_TYPES } from './Bengis'; // bg01 Si Bengis sets: arena / street / locker / press / booth, 3D text, number blocks, beams
 import { NatalObject, NATAL_TYPES } from './Natal'; // nt01 Christmas sets: church / congregation / house / exterior / props
 import { SantaObject, SANTA_TYPES } from './Santa'; // nt02 kampung night / reindeer / pos ronda / montage / props
-import { VrmNar } from './VrmNar';
+import { VrmNar } from './VrmSlick';
 import { AuraObject, AURA_TYPES } from './Aura'; // af01 dark narrator, night sets, frozen drops, red threads
 import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 

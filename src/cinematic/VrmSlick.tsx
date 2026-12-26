@@ -1,0 +1,35 @@
+// Narrator = face of pixiv VRoid model no. 2 (HairSample_Male, blue eyes, CC0, public/models/narator.vrm, original MToon materials)
+// + ready-made slicked-back hair (mint.gg "Men's Slicked Back Hairstyle", CC0, public/models/slickback.glb, mesh "Hair").
+// o.shape = VRM expressions {aa, ih, ou, ee, oh, blink, angry, happy, sad, relaxed: 0..1}. o.hs / o.hp = hair scale / position. Model units = metres, face +z.
+import React, { useMemo } from 'react';
+import * as THREE from 'three';
+import { useGLTF } from '@react-three/drei';
+import { VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { staticFile } from 'remotion';
+
+export const VrmNar: React.FC<{ o: any }> = ({ o }) => {
+  const gltf = useGLTF(staticFile('models/narator.vrm'), false, false, (l: any) => { l.register((p: any) => new VRMLoaderPlugin(p)); }) as any;
+  const slick = useGLTF(staticFile('models/slickback.glb')) as any;
+  const vrm = gltf.userData.vrm as VRM;
+  const hair = useMemo(() => {
+    const src = slick.scene.getObjectByName('Hair') as THREE.Mesh; const m = new THREE.Mesh(src.geometry, (src.material as THREE.MeshStandardMaterial).clone());
+    const mt = m.material as THREE.MeshStandardMaterial; mt.color.set(o.hc ?? '#8f8aa8'); mt.roughness = 0.5; mt.side = THREE.DoubleSide; m.castShadow = true; m.frustumCulled = false; return m;
+  }, [slick]);
+  useMemo(() => {
+    if (!vrm.scene.userData.ready) {
+      VRMUtils.rotateVRM0(vrm); // face +z
+      vrm.scene.traverse((m: any) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } if (/^Hair/.test(m.name) && !m.isBone) m.visible = false; });
+      vrm.scene.userData.ready = true;
+    }
+    for (const [n, s] of [['leftUpperArm', 1], ['rightUpperArm', -1]] as const) { const b = vrm.humanoid.getNormalizedBoneNode(n); if (b) b.rotation.z = s * 1.25; }
+    vrm.expressionManager?.resetValues();
+    for (const [k, v] of Object.entries(o.shape ?? {})) vrm.expressionManager?.setValue(k, v as number);
+    vrm.update(0);
+  }, [vrm, JSON.stringify(o.shape)]);
+  return (
+    <group position={o.pos ?? [0, 0, 0]} scale={o.scale ?? 1}>
+      <primitive object={vrm.scene} />
+      <group position={o.hp ?? [0, 1.643, 0]} scale={o.hs ?? [1.07, 1.05, 1.04]}><primitive object={hair} /></group>
+    </group>
+  );
+};
