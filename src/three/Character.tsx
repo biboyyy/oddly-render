@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { Prim, G } from './prims';
+import { formOn } from './toon';
 import { outlineMat, toon, toonGradient, PAL } from './toon';
 import { CharPose, fk, HIP_Z, L2, Look } from './rig';
 import { Brain, BrainGeo, buildBrain } from './anatomy';
@@ -676,7 +677,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     </>
                   )}
                   <group>
-                    <mesh geometry={HEAD_GEO} material={m.skin} position={[0, 0, 0.21]} scale={[RX, RY, RZ]} castShadow receiveShadow />
+                    <mesh geometry={HEAD_GEO} material={m.skin} position={[0, 0, 0.21]} scale={[RX, RY, RZ]} castShadow receiveShadow={!formOn()} />
                     <mesh geometry={HEAD_GEO} material={headOutline} position={[0, 0, 0.21]} scale={[RX, RY, RZ]} />
                     <mesh geometry={HEAD_GEO} material={m.skin} position={[0, -0.03, 0.12]} scale={[0.165, 0.15, 0.11]} castShadow receiveShadow />
                   </group>

@@ -37,7 +37,14 @@ export const toonGradient = () => {
 
 /** deeper shadow side for scenes with one clear key light: the default band returns 41 % of EVERY light on the far side, which looks unlit */
 let deep = false;
-export const toonContrast = () => { if (deep) return; deep = true; const g = toonGradient(); (g.image.data as Uint8Array).set([78, 84, 112, 255, 168, 170, 180, 255, 255, 255, 255, 255]); g.needsUpdate = true; };
+export const toonContrast = () => { if (deep) return; deep = true; const g = toonGradient(); (g.image.data as Uint8Array).set([176, 178, 190, 255, 222, 222, 226, 255, 255, 255, 255, 255]); g.needsUpdate = true; };
+
+/** FORMSH: sculpted shadow side shared by toon and standard materials. fsD = world direction to the key light, fsK = strength (0 = off) */
+export const FORM = { fsD: { value: new THREE.Vector3(-0.6, 0.6, 0.5) }, fsK: { value: 0 }, fsC: { value: new THREE.Color(0.3, 0.35, 0.5) } };
+export const FORM_HEAD = 'uniform vec3 fsD; uniform float fsK; uniform vec3 fsC;\n';
+export const FORM_BODY = '{ float fs = smoothstep(-0.22, 0.42, dot(normalize(normal), normalize((viewMatrix * vec4(fsD, 0.0)).xyz))); outgoingLight *= mix(vec3(1.0), mix(fsC, vec3(1.1, 1.07, 1.02), fs), fsK); }\n';
+/** faces do not catch the ragged shadow of their own hair while the form shadow is on */
+export const formOn = () => FORM.fsK.value > 0;
 
 const cache = new Map<string, THREE.Material>();
 
@@ -65,14 +72,15 @@ export const toon = (color: string, o: MatOpts = {}): THREE.MeshToonMaterial => 
 /** crisp stepped rim light on silhouettes (cel-toon): adds a thin hard highlight where the surface turns away from the camera */
 const addRim = (m: THREE.MeshToonMaterial) => {
   m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace(
+    Object.assign(sh.uniforms, FORM);
+    sh.fragmentShader = FORM_HEAD + sh.fragmentShader.replace(
       '#include <opaque_fragment>',
-      `float rimK = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+      `${FORM_BODY}float rimK = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
        outgoingLight += step(0.74, rimK) * 0.10 * vec3(0.75, 0.85, 1.0);
        #include <opaque_fragment>`,
     );
   };
-  m.customProgramCacheKey = () => 'oddly-rim-v1';
+  m.customProgramCacheKey = () => 'oddly-rim-v2';
 };
 
 export const basic = (color: string, opacity = 1) => {

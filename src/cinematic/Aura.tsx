@@ -12,7 +12,7 @@ import { staticFile, useCurrentFrame } from 'remotion';
 import { World } from '../three/world';
 import { Character } from '../three/Character';
 import { CharPose, EXPRESSIONS, fk, HEAD_SCALE, L2, LOOKS, worldOf } from '../three/rig';
-import { toonContrast, toonGradient } from '../three/toon';
+import { FORM, FORM_BODY, FORM_HEAD, toonContrast, toonGradient } from '../three/toon';
 import { DEG, Key, sample } from './tracks';
 import { Halo } from './Electric';
 import { bar, Bx, c01, ctex, Cy, fitText, Glows, G_B, G_C, G_S, G_T, hr, Inst, Mat, Pl, rad, Rb, repTex, Rod, Sp, ss, TRS } from './Natal';
@@ -42,10 +42,10 @@ Object.assign(EXPRESSIONS, { au_cold: [-0.002, -0.12, 0.52, 0, 0, 0, 0, 1, 0, 0]
 const RIM = { rimC: { value: new THREE.Color('#9fd0ff') }, rimD: { value: new THREE.Vector3(-0.8, 0.45, -0.1) }, rimK: { value: 1 } };
 const rimify = <T extends THREE.Material>(m: T, k: number, pw = 2.6): T => {
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, RIM);
-    sh.fragmentShader = 'uniform vec3 rimC; uniform vec3 rimD; uniform float rimK;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 rn = normalize(normal); float rk = pow(1.0 - clamp(dot(rn, normalize(vViewPosition)), 0.0, 1.0), ${pw.toFixed(2)}); float rs = clamp(dot(rn, normalize(rimD)) * 0.85 + 0.25, 0.0, 1.0); outgoingLight += rimC * rk * rs * rimK * ${k.toFixed(3)}; }\n#include <opaque_fragment>`);
+    Object.assign(sh.uniforms, RIM, FORM);
+    sh.fragmentShader = FORM_HEAD + 'uniform vec3 rimC; uniform vec3 rimD; uniform float rimK;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `${FORM_BODY}{ vec3 rn = normalize(normal); float rk = pow(1.0 - clamp(dot(rn, normalize(vViewPosition)), 0.0, 1.0), ${pw.toFixed(2)}); float rs = clamp(dot(rn, normalize(rimD)) * 0.85 + 0.25, 0.0, 1.0); outgoingLight += rimC * rk * rs * rimK * ${k.toFixed(3)}; }\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `au-rim-${k}-${pw}`; return m;
+  m.customProgramCacheKey = () => `au-rim2-${k}-${pw}`; return m;
 };
 const std = (c: string, r = 0.6, m = 0, o: any = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
 const MX = {
@@ -192,6 +192,7 @@ const HAIRG = (() => {
 })();
 const strandTex = () => ctex('austrand', 1024, 64, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) { const v = Math.floor(70 + 150 * hr(i)); g.fillStyle = `rgba(${v},${v},${v},0.55)`; g.fillRect(hr(i + 3) * w, 0, 1 + 3 * hr(i + 5), h); } });
 
+let SHM: THREE.MeshStandardMaterial | null = null; const shellMat = () => (SHM ??= rimify(std('#0b0f18', 0.5, 0, { bumpMap: strandTex(), bumpScale: 1.4, side: THREE.DoubleSide }), 0.001, 3));
 const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: string }> = ({ face, gz, f, chin = 'A' }) => {
   const G = faceOf(chin);
   const c = useCanvas((EX1 - EX0) * EK, (EZ1 - EZ0) * EK), e = useCanvas((EX1 - EX0) * EK / 2, (EZ1 - EZ0) * EK / 2), mo = useCanvas(0.11 * 8000, 0.07 * 8000); const r = (v: number, n = 200) => Math.round(v * n) / n;
@@ -204,7 +205,7 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: s
       <mesh geometry={G.head} material={MX.skinF} castShadow receiveShadow morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open), ...skin]} />
       {EARG.map((g, i) => <mesh key={i} geometry={g} material={EARM} castShadow receiveShadow />)}
       <mesh geometry={G.eyes} material={mE} renderOrder={3} morphTargetInfluences={skin} /><mesh geometry={G.mouth} material={mM} renderOrder={3} />
-      <mesh geometry={HAIRG.shell} castShadow receiveShadow><meshStandardMaterial color="#0b0f18" roughness={0.5} bumpMap={strandTex()} bumpScale={1.4} side={THREE.DoubleSide} /></mesh><mesh geometry={HAIRG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HAIRG.B} material={MX.hair2} castShadow receiveShadow />
+      <mesh geometry={HAIRG.shell} castShadow receiveShadow><primitive object={shellMat()} attach="material" /></mesh><mesh geometry={HAIRG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HAIRG.B} material={MX.hair2} castShadow receiveShadow />
       <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={HAIRG.loose} material={MX.hair} /></group>
     </group>
   );
@@ -333,7 +334,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
 
 const CONV = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
 const AuCast: React.FC<{ o: O }> = ({ o }) => {
-  toonContrast();
+  toonContrast(); FORM.fsK.value = o.kd ? o.kk ?? 0.85 : 0; if (o.kd) FORM.fsD.value.set(o.kd[0], o.kd[1], o.kd[2]).normalize();
   const f = useCurrentFrame();
   const world = useMemo(() => new World({ id: o.id, frames: 99999, sets: { main: [0, 0, 0] }, actors: o.actors.map((a: any) => ({ ...a, set: 'main' })) as any, props: [], shots: [{ at: 0, set: 'main', keys: [{ at: 0, pos: [0, -3, 1.5], aim: [0, 0, 1] }] }] } as any), [o]);
   if (sample<number>(o.keys, 'visible', f, 1) < 0.5) return null; const s = o.sc ?? 1;
