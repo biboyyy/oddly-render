@@ -9,7 +9,7 @@ import { staticFile } from 'remotion';
 
 export const VrmNar: React.FC<{ o: any }> = ({ o }) => {
   const gltf = useGLTF(staticFile('models/narator.vrm'), false, false, (l: any) => { l.register((p: any) => new VRMLoaderPlugin(p)); }) as any;
-  const slick = useGLTF(staticFile('models/slickback.glb')) as any;
+  const slick = useGLTF(staticFile('models/slickback_fit.glb')) as any;
   const vrm = gltf.userData.vrm as VRM;
   const hair = useMemo(() => {
     const src = slick.scene.getObjectByName('Hair') as THREE.Mesh; const m = new THREE.Mesh(src.geometry, (src.material as THREE.MeshStandardMaterial).clone());
@@ -29,7 +29,7 @@ export const VrmNar: React.FC<{ o: any }> = ({ o }) => {
   return (
     <group position={o.pos ?? [0, 0, 0]} scale={o.scale ?? 1}>
       <primitive object={vrm.scene} />
-      <group position={o.hp ?? [0, 1.643, 0]} scale={o.hs ?? [1.07, 1.05, 1.04]}><primitive object={hair} /></group>
+      <group position={o.hp ?? [0, 0, 0]}><primitive object={hair} /></group>
     </group>
   );
 };
