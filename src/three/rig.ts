@@ -442,7 +442,7 @@ export type CharPose = {
   legs: Record<'L' | 'R', [number, number]>; // thigh, knee
   /** bg01 roundhouse: extra hip angles per leg [abduction about the forward axis, lift], default 0 */
   legsX?: Record<'L' | 'R', [number, number, number?]>; // [abduction, lift, nt02: knee splay about the vertical]
-  face: { browZ: number; browRot: number; eyes: number; smile: number; frown: number; open: number; round: number; eyeOff: [number, number]; lid?: number; skew?: number; arc?: number };
+  face: { browZ: number; browRot: number; eyes: number; smile: number; frown: number; open: number; round: number; eyeOff: [number, number]; lid?: number; skew?: number; arc?: number; vis?: { h: number; w: number; r: number; te: number; to: number } | null };
   /** optional torso twist (rad, about the spine axis; negative = left shoulder forward) */
   twist?: number;
   xray: number; // 0 opaque .. 1 x-ray
@@ -538,6 +538,14 @@ export class ActorAnim {
   sitAmt: Track<number> | null = null; // sw06: animated sit<->stand (only set by 'stand'/'sit' events)
   armState: Record<'L' | 'R', ArmVal>;
   exprState = 'neutral';
+  vis: Array<[number, number[] | null]> | null = null;
+  private visAt(f: number) {
+    const k = this.vis; if (!k || !k.length || f < k[0][0]) return null;
+    let i = 0; while (i < k.length - 1 && k[i + 1][0] <= f) i++;
+    const a = k[i], b = k[Math.min(i + 1, k.length - 1)]; if (!a[1]) return null;
+    const v = b[1] ?? a[1]; const u = b[0] > a[0] ? Math.min(1, (f - a[0]) / (b[0] - a[0])) : 0; const e = u * u * (3 - 2 * u); const m = (j: number) => a[1]![j] + (v[j] - a[1]![j]) * e;
+    return { h: b[1] ? m(0) : a[1][0] * (1 - e), w: m(1), r: m(2), te: m(3), to: m(4) };
+  }
   life: { blink: boolean; head: number; overshoot: boolean; breath: number } | null = null;
 
   constructor(public cfg: ActorCfg, public origin: V3, public point: (spec: any, frame?: number) => THREE.Vector3) {
@@ -716,6 +724,9 @@ export class ActorAnim {
         if (ev.nod !== false) for (const [k, w] of (ev.words ?? []).entries()) if (k % 3 === 0) { this.talkNod.set(w[0], 0); this.talkNod.set(w[0] + 5, 0.035 * (k % 2 ? 1 : -1)); this.talkNod.set(w[0] + 12, 0); }
         break;
       }
+      case 'viseme': // articulated lips (tools/viseme.py): keys [[frame, [h, w, round, teeth, tongue] | null], ...]
+        this.vis = [...(this.vis ?? []), ...(ev.keys ?? [])].sort((a: any, b: any) => a[0] - b[0]);
+        break;
       case 'sing': // nt01: sustained mouth: keys [[frame, open], ...]
         for (const [t, v] of ev.keys ?? []) this.talk.set(t, v);
         break;
@@ -911,7 +922,7 @@ export class ActorAnim {
         browZ: fc.browZ.at(fRaw), browRot: fc.browRot.at(fRaw), eyes: fc.eyes.at(fRaw) * this.blink.at(fRaw), smile: fc.smile.at(fRaw),
         frown: fc.frown.at(fRaw, true), open: Math.max(fc.open.at(fRaw), this.talk.at(fRaw)), round: fc.round.at(fRaw, true),
         eyeOff: [Math.max(-0.012, Math.min(0.012, neck[0] * 0.02)), Math.max(-0.01, Math.min(0.01, neck[1] * 0.02))],
-        lid: fc.lid.at(fRaw), skew: fc.skew.at(fRaw), arc: fc.arc.at(fRaw),
+        lid: fc.lid.at(fRaw), skew: fc.skew.at(fRaw), arc: fc.arc.at(fRaw), vis: this.visAt(fRaw),
       },
       twist: this.twist.at(f),
       xray: this.xray.at(f),

@@ -358,6 +358,19 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
   );
 };
 
+/** one articulated mouth: cavity + upper teeth + tongue, pushed-out lips on O/U, pressed line on M/B/P */
+const VisMouth: React.FC<{ v: { h: number; w: number; r: number; te: number; to: number }; mat: THREE.MeshToonMaterial; big: number; smile: number }> = ({ v, mat, big, smile }) => {
+  const W = 0.037 * v.w * (1 + 0.08 * Math.min(1, smile) * (1 - v.r)) * (v.h < 0.05 ? 0.9 : 1) * big, H = (0.0036 + 0.031 * v.h) * big, z = -0.004 * v.h;
+  return (
+    <group position={[0, 0, z]}>
+      {v.r > 0.35 && <Prim kind="sphere" mat={toon('#B8626A')} pos={[0, 0.001, 0]} scale={[W + 0.0075 * v.r, 0.012 + 0.004 * v.r, H + 0.0075 * v.r]} outline={false} shadow={false} />}
+      <Prim kind="sphere" mat={mat} pos={[0, -0.004 * v.r - 0.001, 0]} scale={[W, 0.013, H]} outline={false} shadow={false} />
+      {v.te > 0.25 && v.h > 0.09 && <Prim kind="box" color="#FFFFFF" pos={[0, -0.0105, H * 0.52]} scale={[W * 0.62, 0.003, Math.min(0.0065, H * 0.24) * Math.min(1, v.te * 1.3)]} outline={false} shadow={false} />}
+      {v.to > 0.3 && v.h > 0.22 && <Prim kind="sphere" mat={toon('#E8707F')} pos={[0, -0.006, -H * 0.5]} scale={[W * 0.52, 0.007, H * 0.34 * v.to]} outline={false} shadow={false} />}
+    </group>
+  );
+};
+
 /** Anime-style eye: dark iris + 2 highlights + lid line. */
 const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string; wink?: boolean; blind?: boolean }> = ({ side, m, pose, iris, wink, blind }) => {
   const ex = side * 0.078, ez = 0.215;
@@ -431,8 +444,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
   const open = Math.max(0.0001, f.open);
   const mz = 0.115;
   // hard switch (never both): closed/idle = smile arc, open > 0.06 = single open mouth whose size follows `open`
-  const mOpen = open > 0.06 ? Math.min(1, 0.45 + open * 2.5) : 0;
-  const mArc = open > 0.06 ? 0 : 1;
+  const vis = f.vis ?? null; // articulated lips replace arc + oval while a word is spoken (still exactly one mouth)
+  const mOpen = vis ? 0 : open > 0.06 ? Math.min(1, 0.45 + open * 2.5) : 0;
+  const mArc = vis || open > 0.06 ? 0 : 1;
   // BENGIS sheet: big laugh (arc eyes) / angry shout (frown + open > 1) get a wider, taller open mouth; other expressions unchanged
   const bigMouth = (f.arc ?? 0) > 0.5 || (f.frown > 0.5 && open > 1.0);
   const wideM = bigMouth ? 1.4 : 1, tallM = bigMouth ? 1.25 : 1;
@@ -710,6 +724,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                       </G>
                       )
                     )}
+                    {vis && <VisMouth v={vis} mat={m.mouth} big={bigMouth ? 1.25 : 1} smile={smile} />}
                     {mOpen > 0.02 && (
                       <>
                         <Prim kind="sphere" mat={m.mouth} pos={[0, 0, 0.004 - 0.006 * mOpen]} scale={[(f.round > 0.5 ? 0.024 : 0.036 + 0.01 * Math.min(1, smile)) * (0.55 + 0.45 * mOpen) * wideM, 0.012, (0.006 + 0.026 * Math.min(1, open) * mOpen) * tallM]} outline={false} />
