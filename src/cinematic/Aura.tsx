@@ -83,12 +83,11 @@ const EARG = [1, -1].map((q) => {
   const put = (r: number, th: number, back: boolean) => {
     const cu = Math.cos(th), sv = Math.sin(th); const wd = sv > 0 ? 0.031 : 0.031 - 0.012 * Math.pow(-sv, 1.4); const u = cu * r * wd * (cu < 0 ? 0.78 : 1) + 0.004 * sv * r, v = sv * r * 0.053;
     const rear = ss(c01((cu + 0.55) / 0.7)), lobe = ss(c01((-sv - 0.55) / 0.35)), up = ss(c01((sv + 0.7) / 0.5)); let w = 0, k = 1;
-    if (back) w = -0.012 * Math.sqrt(Math.max(0, 1 - r * r)) * 1.2;
-    else {
+    /* EARSHUT */ {
       const rim = G1(r, 0.9, 0.09) * (0.35 + 0.65 * Math.max(rear, up)) * (1 - 0.7 * lobe), groove = G1(r, 0.72, 0.075) * rear * (1 - lobe), anti = G1(r, 0.55, 0.085) * rear * (1 - lobe); const cx = (u + 0.004) / 0.0135, cz = (v + 0.004) / 0.021, bowl = Math.exp(-(cx * cx + cz * cz)); const tr = Math.exp(-(((u + 0.0195) / 0.0055) ** 2) - (((v + 0.006) / 0.0085) ** 2));
       w = 0.0085 * rim - 0.0035 * groove + 0.0055 * anti - 0.011 * bowl + 0.0085 * tr + 0.003 * lobe * (1 - r * r); k = 1 - 0.34 * groove - 0.42 * bowl * (1 - tr) - 0.1 * G1(r, 0.99, 0.04);
     }
-const zz = 0.19 + v, Y = 0.012 + u * cp, Zn = (zz - HC) / HRZ, t = Math.max(0, -Zn), base = HRX * jawX(CHIN.A, t, zz) * Math.sqrt(Math.max(0.05, 1 - Zn * Zn - (Y / HRY) ** 2)); /* EARCLR */ const X0 = base + 0.007 + w * 0.95 + 0.34 * Math.max(0, u + 0.022) * r, X = back ? X0 - 0.006 : Math.max(X0, base * 1.03 + 0.0035) - 0.012 * ss(c01((r - 0.93) / 0.07)) * (1 - ss(c01((u + 0.012) / 0.014))); P.push(q * X, Y, zz); C.push(k, Math.pow(k, 1.35), Math.pow(k, 1.25));
+const zz = 0.19 + v, Y = 0.012 + u * cp, Zn = (zz - HC) / HRZ, t = Math.max(0, -Zn), base = HRX * jawX(CHIN.A, t, zz) * Math.sqrt(Math.max(0.05, 1 - Zn * Zn - (Y / HRY) ** 2)); /* EARCLR */ const X0 = base + 0.007 + w * 0.95 + 0.34 * Math.max(0, u + 0.022) * r, X = (back ? -0.011 * Math.sqrt(Math.max(0, 1 - r * r)) : 0) + Math.max(X0, base * 1.03 + 0.0035) - 0.012 * ss(c01((r - 0.93) / 0.07)) * (1 - ss(c01((u + 0.012) / 0.014))); if (back) k = 0.94; P.push(q * X, Y, zz); C.push(k, Math.pow(k, 1.35), Math.pow(k, 1.25));
   };
   for (const back of [false, true]) { const o = P.length / 3; for (let i = 0; i <= NR; i++) for (let j = 0; j <= NT; j++) put(i / NR, (j / NT) * 6.28319, back); for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) { const a = o + i * (NT + 1) + j, b = a + NT + 1; if ((q > 0) !== back) I.push(a, b, a + 1, a + 1, b, b + 1); else I.push(a, a + 1, b, a + 1, b + 1, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
