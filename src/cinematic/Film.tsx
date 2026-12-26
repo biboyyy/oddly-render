@@ -49,6 +49,7 @@ export const filmOf = (look: any): Required<FilmLook> | null => {
   return null;
 };
 
+const VERT0 = 'varying vec2 vUv0; void main(){ vUv0 = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'; // composite
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
 const BRIGHT = `
@@ -95,8 +96,8 @@ uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tBloom;
 uniform float cNear; uniform float cFar; uniform float focus; uniform float aperture; uniform float dofScale;
 uniform vec2 res; uniform float bloom; uniform float exposure; uniform float bokeh; uniform float halation;
 uniform vec3 warm; uniform vec3 teal; uniform float grade; uniform float contrast; uniform float saturation; uniform float lift;
-uniform float dofDead; uniform float vignette; uniform float grain; uniform float seed; uniform float srgbInput;
-varying vec2 vUv;
+uniform vec4 ripple; uniform float drain; uniform float dofDead; uniform float vignette; uniform float grain; uniform float seed; uniform float srgbInput;
+varying vec2 vUv0;
 
 float viewDist(vec2 uv){ float d = texture2D(tDepth, uv).x; return -perspectiveDepthToViewZ(d, cNear, cFar); }
 float cocPx(float dist){ return aperture * res.y * clamp(max(0.0, abs(dist - focus) - dofDead) / max(dist, 1e-3) * dofScale, 0.0, 1.0); }
@@ -112,6 +113,9 @@ float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx 
 
 void main(){
   vec2 texel = 1.0 / res;
+  // af01: snap shockwave (ripple = centre uv, radius in frame heights, strength): glass ring that bends the picture; drain = colour loss inside the ring
+  vec2 rv = (vUv0 - ripple.xy) * vec2(res.x / res.y, 1.0); float rd = length(rv); float rw = exp(-pow((rd - ripple.z) / 0.035, 2.0)) - 0.6 * exp(-pow((rd - ripple.z + 0.075) / 0.03, 2.0));
+  vec2 vUv = ripple.w > 0.0 ? clamp(vUv0 - rv / max(rd, 1e-3) * rw * ripple.w * vec2(res.y / res.x, 1.0), 0.001, 0.999) : vUv0;
   float cd = viewDist(vUv);
   float cc = cocPx(cd);
   vec3 col = texture2D(tColor, vUv).rgb;
@@ -151,6 +155,7 @@ void main(){
   c = mix(c, c * c * (3.0 - 2.0 * c), contrast);
   l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, saturation);
+  if (drain > 0.0) { float ins = 1.0 - smoothstep(ripple.z - 0.05, ripple.z + 0.01, rd); vec3 st = mix(vec3(l), c, 0.34) * vec3(0.80, 0.98, 1.22); c = mix(c, clamp(st * 1.04, 0.0, 1.0), drain * ins); c += vec3(0.35, 0.6, 0.8) * ripple.w * 5.0 * max(rw, 0.0) * 0.5; }
   c = lift + c * (1.0 - lift);
   // vignette (portrait: slightly elliptical)
   vec2 q = (vUv - 0.5) * vec2(1.0, 0.82);
@@ -178,9 +183,9 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
       tColor: { value: null }, tDepth: { value: null }, tBloom: { value: null }, cNear: { value: 0.05 }, cFar: { value: 5000 },
       focus: { value: 5 }, aperture: { value: 0 }, dofScale: { value: 1 }, res: { value: new THREE.Vector2(1, 1) }, bloom: { value: 0 },
       exposure: { value: 1 }, bokeh: { value: 0 }, halation: { value: 0 }, warm: { value: new THREE.Color() }, teal: { value: new THREE.Color() }, grade: { value: 0 }, contrast: { value: 0 },
-      saturation: { value: 1 }, lift: { value: 0 }, vignette: { value: 0 }, grain: { value: 0 }, dofDead: { value: 0 }, seed: { value: 0 }, srgbInput: { value: 0 },
+      saturation: { value: 1 }, lift: { value: 0 }, vignette: { value: 0 }, grain: { value: 0 }, ripple: { value: new THREE.Vector4(0.5, 0.5, 9, 0) }, drain: { value: 0 }, dofDead: { value: 0 }, seed: { value: 0 }, srgbInput: { value: 0 },
     });
-    comp.defines = { DOFN: Math.round(film.dofTaps) };
+    comp.vertexShader = VERT0; comp.defines = { DOFN: Math.round(film.dofTaps) };
     const mb = mk(MBLUR, { tColor: { value: null }, tDepth: { value: null }, invVP: { value: new THREE.Matrix4() }, vp0: { value: new THREE.Matrix4() }, vp1: { value: new THREE.Matrix4() }, maxLen: { value: 0.07 }, aspect: { value: 0.5625 }, seed: { value: 0 } });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), comp);
     mesh.frustumCulled = false;
@@ -256,6 +261,7 @@ export const FilmPass: React.FC<{ film: Required<FilmLook>; camKeys: Key[]; expo
     u.warm.value.set(film.warm); u.teal.value.set(film.teal);
     u.grade.value = film.grade; u.contrast.value = film.contrast; u.saturation.value = film.saturation; u.lift.value = film.lift;
     u.vignette.value = film.vignette; u.grain.value = film.grain; u.seed.value = frame % 997; u.srgbInput.value = T.half ? 0 : 1;
+    { const r = sample<number[]>(camKeys, 'ripple', frame, [0.5, 0.5, 9, 0]); u.ripple.value.set(r[0], 1 - r[1], r[2], r[3]); u.drain.value = sample<number>(camKeys, 'drain', frame, 0); u.saturation.value = sample<number>(camKeys, 'sat', frame, film.saturation); } // af01 (defaults = no change)
     mesh.material = comp;
     gl.setRenderTarget(null); gl.render(quad.scene, quad.cam);
   }, 1);

@@ -9,7 +9,7 @@ import { ThreeCanvas } from '@remotion/three';
 import { Environment, useTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, Noise, DepthOfField, BrightnessContrast } from '@react-three/postprocessing';
-import { staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Freeze, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { GLBModel, GLBSpec } from './GLBModel';
 import { Box, Cast, CastSpec, Debris, Embers, Fire, Rain, Sign, Smoke, Steam, Puff, TradeScreen } from './Cast';
 import { camPose, DEG, Key, sample } from './tracks';
@@ -24,6 +24,7 @@ import { OjolObject, OJOL_TYPES } from './Ojol'; // sw19 matic scooter / ride-ha
 import { BengisObject, BENGIS_TYPES } from './Bengis'; // bg01 Si Bengis sets: arena / street / locker / press / booth, 3D text, number blocks, beams
 import { NatalObject, NATAL_TYPES } from './Natal'; // nt01 Christmas sets: church / congregation / house / exterior / props
 import { SantaObject, SANTA_TYPES } from './Santa'; // nt02 kampung night / reindeer / pos ronda / montage / props
+import { AuraObject, AURA_TYPES } from './Aura'; // af01 dark narrator, night sets, frozen drops, red threads
 import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 
 export type CineObject =
@@ -224,19 +225,18 @@ const Renderer: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
 // bg01 `bggroup` {pos, o}: one box / cast / bg* object under a translated group
 const renderInner = (o: any) => (o.type === 'cast' ? <Cast o={o} /> : o.type === 'box' ? <Box o={o} /> : BENGIS_TYPES.includes(o.type) ? <BengisObject o={o} /> : null);
 
-const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
-  const p = spec.post ?? {};
-  const film = filmOf(spec.look);
-  return (
+const Warped: React.FC<{ o: CineObject }> = ({ o }) => {
+  const f = useCurrentFrame(); const w = (o as any).warp as number[]; const one = useMemo(() => [o], [o]);
+  const vis = (o as any).vis as number[][] | undefined, rv = (o as any).rvis as number[][] | undefined; void vis; // `vis` counts source frames, `rvis` real frames
+  if (rv && !rv.some(([a, b]) => f >= a && f < b)) return null;
+  const i = Math.max(0, Math.min(w.length - 1, Math.floor(f))), k = Math.min(w.length - 1, i + 1);
+  return <Freeze frame={w[i] + (w[k] - w[i]) * (Math.max(0, f) - Math.floor(Math.max(0, f)))}><ObjList objects={one} inner /></Freeze>;
+};
+const ObjList: React.FC<{ objects: CineObject[]; inner?: boolean }> = ({ objects, inner }) => (
     <>
-      <Renderer spec={spec} />
-      {film && <FilmPass film={film} cam={spec.camera} camKeys={spec.camera.keys} exposure={spec.exposure ?? 1} />}
-      <color attach="background" args={[spec.background ?? '#000000']} />
-      {spec.fog && (spec.fog.density ? <fogExp2 attach="fog" args={[spec.fog.color, spec.fog.density]} /> : <fog attach="fog" args={[spec.fog.color, spec.fog.near ?? 10, spec.fog.far ?? 120]} />)}
-      {spec.env?.hdri && <Environment files={staticFile(spec.env.hdri)} background={spec.env.background ?? false} environmentIntensity={spec.env.intensity ?? 1} backgroundIntensity={spec.env.intensity ?? 1} environmentRotation={[0, (spec.env.rotation ?? 0) * DEG, 0]} backgroundRotation={[0, (spec.env.rotation ?? 0) * DEG, 0]} backgroundBlurriness={spec.env.blur ?? 0} />}
-      <Lights lights={spec.lights ?? [{ type: 'ambient', intensity: 0.3 }, { type: 'sun' }]} cam={spec.camera} />
-      <CameraRig cam={spec.camera} />
-      {spec.objects.map((o) => {
+      {objects.map((o) => {
+        // af01: `warp` = source frame per output frame (array, holds its last value): slow motion / time freeze for any object type
+        if (!inner && (o as any).warp) return <Warped key={(o as any).id} o={o} />;
         switch (o.type) {
           case 'glb': return <GLBModel key={o.id} spec={o} />;
           case 'planet': return <Planet key={o.id} o={o} />;
@@ -289,10 +289,27 @@ const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
             if ((o as any).type === 'bggroup') return <group key={(o as any).id} position={(o as any).pos}>{renderInner((o as any).o)}</group>;
             if (NATAL_TYPES.includes((o as any).type)) return <NatalObject key={(o as any).id} o={o} />;
             if (SANTA_TYPES.includes((o as any).type)) return <SantaObject key={(o as any).id} o={o} />;
+            if (AURA_TYPES.includes((o as any).type)) return <AuraObject key={(o as any).id} o={o} />;
             if (BENGIS_TYPES.includes((o as any).type)) return <BengisObject key={(o as any).id} o={o} />;
             return MEMS_TYPES.includes((o as any).type) ? <MemsObject key={(o as any).id} o={o} /> : null;
         }
       })}
+    </>
+);
+
+const SceneContent: React.FC<{ spec: CinematicSpec }> = ({ spec }) => {
+  const p = spec.post ?? {};
+  const film = filmOf(spec.look);
+  return (
+    <>
+      <Renderer spec={spec} />
+      {film && <FilmPass film={film} cam={spec.camera} camKeys={spec.camera.keys} exposure={spec.exposure ?? 1} />}
+      <color attach="background" args={[spec.background ?? '#000000']} />
+      {spec.fog && (spec.fog.density ? <fogExp2 attach="fog" args={[spec.fog.color, spec.fog.density]} /> : <fog attach="fog" args={[spec.fog.color, spec.fog.near ?? 10, spec.fog.far ?? 120]} />)}
+      {spec.env?.hdri && <Environment files={staticFile(spec.env.hdri)} background={spec.env.background ?? false} environmentIntensity={spec.env.intensity ?? 1} backgroundIntensity={spec.env.intensity ?? 1} environmentRotation={[0, (spec.env.rotation ?? 0) * DEG, 0]} backgroundRotation={[0, (spec.env.rotation ?? 0) * DEG, 0]} backgroundBlurriness={spec.env.blur ?? 0} />}
+      <Lights lights={spec.lights ?? [{ type: 'ambient', intensity: 0.3 }, { type: 'sun' }]} cam={spec.camera} />
+      <CameraRig cam={spec.camera} />
+      <ObjList objects={spec.objects} />
       {(spec.post as any)?.composer === true && <EffectComposer multisampling={4} enableNormalPass={false}>
         {p.dof ? <DepthOfField focusDistance={p.dof.focus} focalLength={p.dof.range ?? 0.05} bokehScale={p.dof.bokeh ?? 3} /> : <></>}
         <Bloom intensity={p.bloom ?? 0.6} luminanceThreshold={p.threshold ?? 0.8} luminanceSmoothing={0.2} mipmapBlur />

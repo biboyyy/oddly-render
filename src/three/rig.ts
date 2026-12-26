@@ -38,6 +38,8 @@ export type Look = { skin: string; hair: string; hairStyle: 'spiky' | 'round' | 
   snapback?: string; capLogo?: boolean; capTilt?: number; shoe?: string; sole?: string; mic?: boolean;
   // iris colour override, shortHair = fringe lifted off the brows, abs = pec/ab line colour on a shirtless torso
   iris?: string; shortHair?: boolean; abs?: string;
+  // EP029 Dajjal: which eye (1=right/+x, -1=left/-x) renders clouded/blind (no catchlights, pale iris)
+  blindEye?: 1 | -1;
   // small back print text on the tee (upper back)
   teeBack?: string;
   // snapback worn backwards (brim + logo at the back, adjuster opening above the forehead)
@@ -103,6 +105,10 @@ export const LOOKS: Record<string, Look> = {
   gaethje: { skin: '#F0C098', hair: '#C8A050', hairStyle: 'spiky', outfit: 'tee', top: '#F0C098', topDark: '#F0C098', legs: '#B3262E' },
   abdulmanap: { skin: '#D8A87C', hair: '#6A6A72', hairStyle: 'round', outfit: 'tee', top: '#3A4A3E', topDark: '#2C3A30', legs: '#3B4660', mustache: '#6A6A72' },
   raka: { skin: '#F7CBA6', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'hoodie' },
+  // EP029 "Misteri Dajjal": pemuda, rambut keriting/kusut (round = closest puffy hairstyle), satu mata
+  // buta/rusak (blindEye, cloudy pale iris no catchlights), mark samar di dahi antara dua mata (reuses
+  // `bindi` forehead-disc, muted brownish tone — NOT a bright/legible tattoo, per brief's "understated" rule)
+  dajjal: { skin: '#C9A687', hair: '#241F1A', hairStyle: 'round', outfit: 'tee', top: '#3A342C', topDark: '#221E19', legs: '#1E1A17', blindEye: 1, bindi: '#4A3C2E', iris: '#6B4A2E', shoe: '#1E1A17', sole: '#120F0D' },
   // EP024 kite kid
   bocah_layang: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'spiky', outfit: 'tee', top: '#F28C28', topDark: '#C96E15', legs: '#2E4A7A' },
   // EP019 medieval soldiers (Modena = blue/gold, Bologna = red/white); helmets via cinematic attach `helm`

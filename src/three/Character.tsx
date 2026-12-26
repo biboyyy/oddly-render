@@ -359,7 +359,7 @@ const Hair: React.FC<{ look: Look; m: Mats }> = ({ look, m }) => {
 };
 
 /** Anime-style eye: dark iris + 2 highlights + lid line. */
-const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string; wink?: boolean }> = ({ side, m, pose, iris, wink }) => {
+const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string; wink?: boolean; blind?: boolean }> = ({ side, m, pose, iris, wink, blind }) => {
   const ex = side * 0.078, ez = 0.215;
   const [ox, oz] = pose.face.eyeOff;
   const arc = pose.face.arc ?? 0, lid = pose.face.lid ?? 0;
@@ -383,9 +383,10 @@ const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string; wink
     )}
     <group position={[ex + ox, faceY(ex, ez), ez + oz]} scale={[1, 1, Math.max(0.06, wink ? 0.05 : pose.face.eyes)]}>
       <Prim kind="sphere" mat={m.face} scale={[0.032, 0.012, 0.046]} outline={false} />
-      <Prim kind="sphere" mat={toon(iris ?? '#2865A5')} pos={[0, -0.006, -0.014]} scale={[0.022, 0.008, 0.02]} outline={false} />
-      <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[side * 0.01, -0.012, 0.016]} scale={[0.01, 0.004, 0.011]} outline={false} shadow={false} />
-      <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[-side * 0.008, -0.012, -0.018]} scale={[0.005, 0.003, 0.005]} outline={false} shadow={false} />
+      <Prim kind="sphere" mat={toon(blind ? '#D9D4C6' : (iris ?? '#2865A5'))} pos={[0, -0.006, -0.014]} scale={[0.022, 0.008, 0.02]} outline={false} />
+      {!blind && <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[side * 0.01, -0.012, 0.016]} scale={[0.01, 0.004, 0.011]} outline={false} shadow={false} />}
+      {!blind && <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[-side * 0.008, -0.012, -0.018]} scale={[0.005, 0.003, 0.005]} outline={false} shadow={false} />}
+      {blind && <Prim kind="sphere" mat={toon('#C7C2B4', { opacity: 0.4 })} pos={[0, -0.006, -0.005]} scale={[0.026, 0.009, 0.024]} outline={false} shadow={false} />}
     </group>
     </>
   );
@@ -681,8 +682,8 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   {[-1, 1].map((sx) => (
                     <Prim key={`b${sx}`} kind="sphere" mat={toon(look.blush ?? '#FF9AA8', { opacity: 0.55 * (1 - x) })} pos={[sx * 0.115, faceY(sx * 0.115, 0.15) + 0.002, 0.15]} scale={[0.03, 0.004, 0.014]} outline={false} shadow={false} />
                   ))}
-                  <Eye side={1} m={m} pose={pose} iris={look.iris} />
-                  <Eye side={-1} m={m} pose={pose} iris={look.iris} wink={look.nt2?.wink} />
+                  <Eye side={1} m={m} pose={pose} iris={look.iris} blind={look.blindEye === 1} />
+                  <Eye side={-1} m={m} pose={pose} iris={look.iris} wink={look.nt2?.wink} blind={look.blindEye === -1} />
                   {[1, -1].map((sx) => {
                     const extra = sx === 1 ? (f.skew ?? 0) * 0.024 : 0; // crooked smirk: one raised brow
                     return (
