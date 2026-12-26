@@ -44,15 +44,15 @@ const rimify = <T extends THREE.Material>(m: T, k: number, pw = 2.6): T => {
 };
 const std = (c: string, r = 0.6, m = 0, o: any = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
 const MX = {
-  coat: rimify(std('#1a1f2a', 0.62), 1.5), coatIn: rimify(std('#26344c', 0.42, 0.1, { side: THREE.BackSide }), 0.35), lapel: rimify(std('#141821', 0.34, 0.05, { side: THREE.DoubleSide }), 1.3), collar: rimify(std('#1a1f2a', 0.55, 0, { side: THREE.DoubleSide }), 1.3),
-  knit: rimify(std('#0f1218', 0.95), 0.6), pants: rimify(std('#10131a', 0.8), 0.9), shoe: rimify(std('#0b0d12', 0.16, 0.25), 0.9), glove: rimify(std('#171a22', 0.33, 0.08), 1.35, 2.2), seam: std('#07080b', 0.8), steel: std('#c4d4e6', 0.22, 0.9),
-  hair: rimify(std('#0d1017', 0.42, 0.05), 1.15, 2.2), hair2: rimify(std('#1b2334', 0.36, 0.08), 1.2, 2.2),
-  skin: rimify(new THREE.MeshToonMaterial({ color: '#E8C6AE', gradientMap: toonGradient() }), 0.75, 2.4),
+  coat: rimify(std('#0b0e15', 0.86), 0.62, 3.2), coatIn: rimify(std('#1a2a44', 0.7, 0, { side: THREE.BackSide }), 0.2), lapel: rimify(std('#080a10', 0.6, 0, { side: THREE.DoubleSide }), 0.6, 3), collar: rimify(std('#0b0e15', 0.8, 0, { side: THREE.DoubleSide }), 0.7, 3),
+  knit: rimify(std('#07090d', 1), 0.22, 3), pants: rimify(std('#07090e', 0.92), 0.4, 3.2), shoe: rimify(std('#06070b', 0.22, 0), 0.5, 3), glove: rimify(std('#0b0d13', 0.5, 0), 0.7, 2.8), seam: std('#04050a', 0.9), steel: std('#8fa3ba', 0.32, 0.8),
+  hair: rimify(std('#07090f', 0.62, 0), 0.55, 3), hair2: rimify(std('#0d121d', 0.55, 0), 0.6, 3),
+  skin: rimify(std('#dcb59b', 0.72), 0.4, 3),
 };
 
 // ------------------------------------------------------------------ narrator head: one sculpted mesh (narrow jaw), analytic front surface for the painted features
-const HRX = 0.194, HRY = 0.2, HRZ = 0.227, HC = 0.21;
-const jaw = (t: number) => 1 - 0.40 * Math.pow(t, 1.7);
+const HRX = 0.176, HRY = 0.196, HRZ = 0.224, HC = 0.21;
+const jaw = (t: number) => 1 - 0.27 * Math.pow(t, 2.2);
 const headPt = (X: number, Y: number, Z: number) => { const t = Math.max(0, -Z); return [HRX * X * jaw(t), HRY * Y * (1 - 0.12 * t) - 0.026 * t * t, HC + HRZ * Z * (Z < 0 ? 1.1 : 1)]; };
 const faceY = (x: number, z: number) => { let Z = (z - HC) / HRZ; if (Z < 0) Z /= 1.1; const t = Math.max(0, -Z); const X = x / (HRX * jaw(t)); return -HRY * Math.sqrt(Math.max(0, 1 - X * X - Z * Z)) * (1 - 0.12 * t) - 0.026 * t * t; };
 const HEAD = (() => { const g = new THREE.SphereGeometry(1, 64, 48); g.rotateX(Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const q = headPt(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, q[0], q[1], q[2]); } g.computeVertexNormals(); return g; })();
@@ -111,8 +111,8 @@ const lockGeo = (pts: number[][], w: number, th: number, seg = 18) => {
 const skull = (x: number, a: number, k: number) => { const r = Math.sqrt(Math.max(0, 1 - x * x)); return [HRX * x * k, -HRY * r * Math.sin(a) * k, HC + HRZ * r * Math.cos(a) * k]; }; // a: angle from the crown toward the face
 const HAIRG = (() => {
   const A: THREE.BufferGeometry[] = [], B: THREE.BufferGeometry[] = [];
-  for (let k = -5; k <= 5; k++) { const x = k * 0.165; const e = 1.0 - 0.1 * Math.abs(k) / 5 + 0.05 * hr(k + 9); const h = 1.27 - 0.022 * Math.abs(k) + 0.05 * hr(k + 3); (k % 2 ? A : B).push(lockGeo([skull(x * 0.96, e, 1.03), skull(x * 1.0, e - 0.12, h), skull(x * 1.02, e - 0.62, h + 0.01), skull(x * 1.0, e - 1.35, 1.2), skull(x * 0.92, e - 2.05, 1.1), skull(x * 0.8, e - 2.6, 1.04)], 0.031, 0.024)); }
-  for (const q of [-1, 1]) for (let i = 0; i < 5; i++) { const z0 = 0.315 - i * 0.035, y0 = -0.115 + i * 0.022; const R = (y: number, z: number, k: number) => { const Z = (z - HC) / HRZ, Y = y / HRY; return [q * HRX * Math.sqrt(Math.max(0.02, 1 - Z * Z - Y * Y)) * k, y * k, z]; }; (i % 2 ? A : B).push(lockGeo([R(y0, z0, 1.03), R(y0 + 0.05, z0 + 0.012, 1.12), R(y0 + 0.13, z0 + 0.0, 1.14), R(Math.min(0.17, y0 + 0.22), z0 - 0.025, 1.12), [q * 0.06, 0.205, z0 - 0.06]], 0.026, 0.018)); }
+  for (let k = -15; k <= 15; k++) { const x = k * 0.058, ak = Math.abs(k) / 15; const e = 0.98 + 0.1 * ak + 0.07 * hr(k + 9), h = 1.15 - 0.05 * ak + 0.055 * hr(k + 3), dx = 0.05 * (hr(k + 21) - 0.35); (k % 3 ? A : B).push(lockGeo([skull(x * 0.98, e, 1.02), skull(x + dx, e - 0.14, h), skull(x + dx * 1.6, e - 0.6, h + 0.02), skull(x + dx, e - 1.35, 1.14), skull(x * 0.94, e - 2.05, 1.08), skull(x * 0.8, e - 2.6, 1.03)], 0.0165 + 0.005 * hr(k + 5), 0.013, 20)); }
+  for (const q of [-1, 1]) for (let i = 0; i < 10; i++) { const z0 = 0.32 - i * 0.0175, y0 = -0.112 + i * 0.011; const R = (y: number, z: number, k: number) => { const Z = (z - HC) / HRZ, Y = y / HRY; return [q * HRX * Math.sqrt(Math.max(0.02, 1 - Z * Z - Y * Y)) * k, y * k, z]; }; (i % 2 ? A : B).push(lockGeo([R(y0, z0, 1.03), R(y0 + 0.05, z0 + 0.008, 1.07), R(y0 + 0.13, z0 - 0.002, 1.085), R(Math.min(0.17, y0 + 0.22), z0 - 0.022, 1.08), [q * 0.06, 0.2, z0 - 0.055]], 0.0145, 0.0105)); }
   for (let i = -3; i <= 3; i++) A.push(lockGeo([[i * 0.045, 0.19, 0.2], [i * 0.047, 0.205, 0.13], [i * 0.043, 0.185, 0.06]], 0.026, 0.016, 10));
   // scalp shell with a real hairline
   const HL: number[][] = [[0, 1.0], [0.45, 1.02], [0.75, 1.22], [1.0, 1.5], [1.25, 1.78], [1.45, 1.72], [1.7, 1.6], [2.2, 1.85], [2.7, 2.05], [3.1416, 2.1]]; const ph = (a: number) => { const x = Math.abs(a); for (let i = 1; i < HL.length; i++) if (x <= HL[i][0]) { const t = ss((x - HL[i - 1][0]) / (HL[i][0] - HL[i - 1][0])); return lerp(HL[i - 1][1], HL[i][1], t); } return 2.1; };
@@ -130,7 +130,7 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number }> = ({ f
   return (
     <group>
       <mesh geometry={HEAD} material={MX.skin} castShadow receiveShadow />
-      {[-1, 1].map((q) => <mesh key={q} material={MX.skin} position={[q * 0.19, 0.012, 0.196]} rotation={[0, q * 0.18, 0]} scale={[0.024, 0.03, 0.05]} castShadow><sphereGeometry args={[1, 20, 14]} /></mesh>)}
+      {[-1, 1].map((q) => <mesh key={q} material={MX.skin} position={[q * 0.173, 0.012, 0.196]} rotation={[0, q * 0.18, 0]} scale={[0.024, 0.03, 0.05]} castShadow><sphereGeometry args={[1, 20, 14]} /></mesh>)}
       <mesh material={MX.skin} position={[0, faceY(0, 0.152) + 0.004, 0.153]} rotation={[-0.32, 0, 0]} scale={[0.0135, 0.021, 0.034]} castShadow><sphereGeometry args={[1, 20, 14]} /></mesh>
       <mesh geometry={EYES} material={mE} renderOrder={3} /><mesh geometry={MOUTH} material={mM} renderOrder={3} />
       <mesh geometry={HAIRG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HAIRG.B} material={MX.hair2} castShadow receiveShadow />
@@ -141,7 +141,7 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number }> = ({ f
 
 // ------------------------------------------------------------------ the coat
 const sup = (th: number, a: number, b: number, n = 2.7) => { const s = Math.sin(th), c = Math.cos(th); return [a * Math.sign(s) * Math.pow(Math.abs(s), 2 / n), -b * Math.sign(c) * Math.pow(Math.abs(c), 2 / n)]; };
-const PROF: number[][] = [[0.0, 0.2, 0.135, 0.12], [0.1, 0.183, 0.128, 0.1], [0.2, 0.196, 0.134, 0.17], [0.32, 0.219, 0.14, 0.42], [0.42, 0.236, 0.136, 0.6], [0.475, 0.226, 0.124, 0.72], [0.515, 0.165, 0.108, 0.86], [0.545, 0.1, 0.092, 0.95]]; // z, a, b, opening half-angle
+const PROF: number[][] = [[0.0, 0.2, 0.135, 0.12], [0.1, 0.183, 0.128, 0.1], [0.2, 0.196, 0.134, 0.17], [0.32, 0.228, 0.14, 0.36], [0.42, 0.262, 0.136, 0.44], [0.475, 0.262, 0.122, 0.52], [0.515, 0.19, 0.106, 0.66], [0.545, 0.1, 0.092, 0.95]]; // z, a, b, opening half-angle
 const prof = (z: number) => { let i = 1; while (i < PROF.length - 1 && z > PROF[i][0]) i++; const A = PROF[i - 1], B = PROF[i], t = c01((z - A[0]) / (B[0] - A[0])); return A.map((v, k) => lerp(v, B[k], t)); };
 const grid = (nu: number, nv: number, fn: (u: number, v: number) => number[]) => { const P: number[] = [], I: number[] = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...fn(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
 const COAT_UP = grid(64, 26, (u, v) => { const [z, a, b, o] = prof(v * 0.545); const q = sup(lerp(o, 2 * Math.PI - o, u), a, b); return [q[0], q[1], z]; });
@@ -156,13 +156,13 @@ const skirt = (geo: THREE.BufferGeometry, pose: (f: number) => CharPose, f: numb
   const pt = (n: string) => new THREE.Vector3().setFromMatrixPosition(worldOf(l0, n)); const legs = (['L', 'R'] as const).map((s) => [pt(`hip${s}`), pt(`knee${s}`), pt(`ankle${s}`)]);
   const P = geo.attributes.position as THREE.BufferAttribute; const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(); const o0 = PROF[0][3];
   for (let j = 0; j <= NV; j++) {
-    const s = j / NV, lag = 8.5 * Math.pow(s, 1.25); const q = pose(f - lag), M = hip(q), q2 = pose(f - lag - 2); const om = Math.min(1, Math.abs(q.yaw - q2.yaw) * 4.2); const lead = Math.min(1, 0.36 / Math.max(0.001, Math.hypot(q.root[0] - p0.root[0], q.root[1] - p0.root[1])));
+    const s = j / NV, lag = 8.5 * Math.pow(s, 1.25); const q = pose(f - lag), M = hip(q), q2 = pose(f - lag - 2); const om = Math.min(1, Math.abs(q.yaw - q2.yaw) * 4.2); const lead = Math.min(1, 0.13 / Math.max(0.001, Math.hypot(q.root[0] - p0.root[0], q.root[1] - p0.root[1])));
     const e = M.elements; e[12] = p0.root[0] + (q.root[0] - p0.root[0]) * lead; e[13] = p0.root[1] + (q.root[1] - p0.root[1]) * lead;
-    const fl = 1 + s * (0.34 + 0.75 * om), a = 0.2 * fl, b = 0.135 * (1 + s * (0.72 + 0.9 * om)), o = lerp(o0, 0.34 + 0.25 * om, Math.min(1, s * 1.3)), wj = ss(s / 0.2);
+    const fl = 1 + s * (0.34 + 0.75 * om), a = 0.2 * fl, b = 0.135 * (1 + s * (1.05 + 0.7 * om)), o = lerp(o0, 0.2 + 0.25 * om, Math.min(1, s * 1.3)), wj = ss(s / 0.2);
     for (let i = 0; i <= NU; i++) {
       const u = 1 - i / NU, th = lerp(o, 2 * Math.PI - o, u); const fold = 1 + s * 0.075 * Math.sin(th * 7 + 0.6) * (1 - 0.4 * om); const w = flap * s * (0.035 * Math.sin(th * 2.3 + s * 4.2 - f * 0.21) + 0.02 * Math.sin(th * 4.1 - s * 3 - f * 0.34)); const xy = sup(th, (a + w) * fold, (b + w) * fold, lerp(2.7, 2.2, s));
       v1.set(xy[0], xy[1], 0.004 - s * CLEN + 0.5 * om * s * s * 0.22); v2.copy(v1); v1.applyMatrix4(tor); v2.applyMatrix4(M); v1.lerp(v2, wj); v1.x += wind[0] * s * s; v1.y += -wind[2] * s * s; v1.z += wind[1] * s * s;
-      if (sit < 0.99) for (const L of legs) for (let k = 0; k < 2; k++) { d.copy(L[k + 1]).sub(L[k]); const t = c01(c.copy(v1).sub(L[k]).dot(d) / d.lengthSq()); c.copy(L[k]).addScaledVector(d, t); const dx = v1.x - c.x, dy = v1.y - c.y, r = Math.hypot(dx, dy), R = k ? 0.1 : 0.112; if (r < R && Math.abs(v1.z - c.z) < 0.09) { const m = R / Math.max(1e-3, r); v1.x = c.x + dx * m; v1.y = c.y + dy * m; } }
+      if (sit < 0.99) for (const L of legs) for (let k = 0; k < 2; k++) { d.copy(L[k + 1]).sub(L[k]); const t = c01(c.copy(v1).sub(L[k]).dot(d) / d.lengthSq()); c.copy(L[k]).addScaledVector(d, t); const dx = v1.x - c.x, dy = v1.y - c.y, r = Math.hypot(dx, dy), R = k ? 0.1 : 0.112; if (i > 0 && i < NU && v1.y < c.y + 0.03 && v1.y > c.y - 0.4 && Math.abs(dx) < R && Math.abs(v1.z - c.z) < 0.12) v1.y = Math.min(v1.y, c.y - Math.sqrt(R * R - dx * dx)); else if (r < R && Math.abs(v1.z - c.z) < 0.09) { const m = R / Math.max(1e-3, r); v1.x = c.x + dx * m; v1.y = c.y + dy * m; } }
       if (sit > 0.01) { // seated: each half drapes over its own thigh, then hangs past the knee
         const sd = u < 0.5 ? 0 : 1, h = sd ? 1 - u : u, qh = h * 2, L = legs[sd], sg = sd ? -1 : 1; const D = s * CLEN, T = Math.min(1, D / 0.37), kn = ss((D - 0.29) / 0.16); d.copy(L[1]).sub(L[0]).normalize(); const sh = c.copy(L[2]).sub(L[1]).normalize().clone(); const base = L[0].clone().lerp(L[1], T); if (D > 0.37) base.addScaledVector(sh, D - 0.37);
         const lat = new THREE.Vector3(sg, 0, 0).transformDirection(H0), dir = d.clone().lerp(sh, kn).normalize(), nn = lat.clone().cross(dir).normalize(); if (nn.z < -0.2 || (kn > 0.5 && nn.dot(new THREE.Vector3(0, -1, 0).transformDirection(H0)) < 0)) nn.negate(); const ph = lerp(128, -58, qh) * DEG, R = 0.108 + 0.022 * s; const w3 = base.addScaledVector(lat, Math.cos(ph) * R).addScaledVector(nn, Math.sin(ph) * R); v1.lerp(w3, sit * ss(s / 0.12));
@@ -200,7 +200,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
   const rm = o.rim ?? {}; RIM.rimC.value.set(rm.c ?? '#a8d4ff'); RIM.rimK.value = rm.k ?? 1; const rd = rm.d ?? [-0.8, 0.45, -0.1]; RIM.rimD.value.set(rd[0], rd[1], rd[2]);
   const sk = useMemo(() => grid(NU, NV, (u, v) => [u, 0, v]), []); skirt(sk, pose, f, sit, wind, flap); const gz = sample<number[]>(o.gz, 'g', f, [0, 0]);
   const arm = (s: 'L' | 'R') => { const sx = s === 'L' ? 1 : -1; const h = sample<number[]>(o.hk?.[s], 'h', f, HAND0); return (
-    <N m={l[`sh${s}`]}><mesh geometry={S1} material={MX.coat} scale={[0.079, 0.079, 0.076]} position={[0, 0, -0.012]} castShadow /><mesh geometry={tube(0.077, 0.063, 0.29)} material={MX.coat} castShadow receiveShadow />
+    <N m={l[`sh${s}`]}><mesh geometry={S1} material={MX.coat} scale={[0.074, 0.076, 0.07]} position={[-sx * 0.012, 0, -0.014]} castShadow /><mesh geometry={tube(0.071, 0.06, 0.29)} material={MX.coat} castShadow receiveShadow />
       <N m={l[`el${s}`]}><mesh geometry={S1} material={MX.coat} scale={0.0635} castShadow /><mesh geometry={tube(0.0625, 0.054, 0.235)} material={MX.coat} castShadow receiveShadow /><mesh geometry={tube(0.0585, 0.0585, 0.045)} material={MX.lapel} position={[0, 0, -0.19]} castShadow />{[0, 1].map((k) => <mesh key={k} geometry={S1} material={MX.steel} scale={0.0065} position={[-sx * 0.05, 0.03, -0.2 - k * 0.02]} />)}
         <group position={[0, 0, -L2 + 0.018]}><Hand sx={sx} h={h}>{(o.hold ?? []).filter((q: any) => q.hand === s).map((q: any, i: number) => { if (sample<number>(q.keys, 'visible', f, 1) < 0.5) return null; return <group key={i} position={sample<number[]>(q.keys, 'pos', f, q.pos ?? [0, 0, 0]) as any} rotation={rad(sample<number[]>(q.keys, 'rot', f, q.rot ?? [0, 0, 0]))}><PropBody o={q} f={f} /></group>; })}</Hand></group>
       </N></N>); };
@@ -216,7 +216,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
           {[[0.05, 0.075], [0.05, 0.015], [-0.05, 0.075], [-0.05, 0.015]].map(([x, z], i) => <mesh key={i} geometry={S1} material={MX.steel} position={[x, -0.1375, z]} scale={[0.0105, 0.005, 0.0105]} />)}
           <mesh material={MX.lapel} position={[0, 0.131, 0.085]}><boxGeometry args={[0.2, 0.012, 0.034]} /></mesh>{[-1, 1].map((q) => <mesh key={q} geometry={S1} material={MX.steel} position={[q * 0.085, 0.139, 0.085]} scale={[0.01, 0.005, 0.01]} />)}
           <N m={l.chest}><N m={l.neck}><mesh geometry={tube(0.066, 0.076, 0.13)} material={MX.knit} position={[0, 0, 0.082]} /><mesh material={MX.knit} position={[0, 0, 0.076]}><torusGeometry args={[0.061, 0.0145, 10, 32]} /></mesh><mesh geometry={tube(0.056, 0.056, 0.12)} material={MX.skin} position={[0, 0.004, 0.13]} />
-            <N m={l.head}><group scale={(o.hs ?? 0.94) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} /></group></N></N>{arm('L')}{arm('R')}</N>
+            <N m={l.head}><group scale={(o.hs ?? 0.84) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} /></group></N></N>{arm('L')}{arm('R')}</N>
         </N></N>
       </N></N>
     </>
