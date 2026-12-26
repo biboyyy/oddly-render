@@ -60,7 +60,7 @@ export type EpisodeData = {
   header: { brand: string; category: string; episode_label: string; short_title: string };
   music: { src: string; volume: number; duckTo: number; segments?: Array<{ src: string; from: number; to: number }> } | null;
   scenes: SceneData[];
-  outro: { from: number; frames: number; lines: string[] };
+  outro: { from: number; frames: number; lines: string[]; style?: 'blend' | 'card' };
   layout?: EpisodeLayout;
 };
 
