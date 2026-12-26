@@ -181,6 +181,9 @@ importers:
       '@img/sharp-linux-x64':
         specifier: ^0.35.5
         version: 0.35.5
+      '@pixiv/three-vrm':
+        specifier: ^3.7.0
+        version: 3.7.0(three@0.187.0)
       '@react-three/drei':
         specifier: ^10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.2.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(three@0.187.0))(@types/react@19.2.2)(@types/three@0.187.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(three@0.187.0)
@@ -693,6 +696,65 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1
       '@emnapi/runtime': ^1.7.1
+
+  '@pixiv/three-vrm-core@3.7.0':
+    resolution: {integrity: sha512-Cq3Go03qN3F+BCgm+aHwKZDwE5+jCpQulAXqpVNkwVeneMvTXSEcOJwwtlws99XauS2HScbIXmj0UMbfZER06g==}
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/three-vrm-materials-hdr-emissive-multiplier@3.7.0':
+    resolution: {integrity: sha512-6lBS0+wy+aSwsq43HHMqrcLI56XdAE7XvWNlTKlZszRE1DUGkvIwj9wxwoEOqlEuTLOUjPdRyBjkCXoT2Z5gZg==}
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/three-vrm-materials-mtoon@3.7.0':
+    resolution: {integrity: sha512-o/y58bKfd19C21O5ad2Iw5OvAGD1sTaI1P38NyS7IejBWaodaHTdGuBTeXKWVaGG//DsFFHdq5aPDpTCxD+7/A==}
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/three-vrm-materials-v0compat@3.7.0':
+    resolution: {integrity: sha512-XevQx1xtIJ25Jmu+uNiIkXzAguzQd+B4IHw9LnOewTP5GiAxQITe6xrEw2DS066db6mZwQMj31GSCuod8aKEWA==}
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/three-vrm-node-constraint@3.7.0':
+    resolution: {integrity: sha512-0qz8GkGIypea1Pqb68QCyQslt0vwkbW6ZPl8BXVyGqkZkymwEUq5XGvpg1YXcdKX7RsYqfseZa9DMa5tLNP7/w==}
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/three-vrm-springbone@3.7.0':
+    resolution: {integrity: sha512-5mGQDK6IXj1OhWbG6bF6XgcTUUVwGcDMV3Czdp7AzkPQWMSycSx2/TSI4Qo5Of4UxOzfVjH0eSiOOdxWuc/GCA==}
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/three-vrm@3.7.0':
+    resolution: {integrity: sha512-6kqa1kBMoQ7667ZYs3d1qPRR2z82xCIAIwDAW6D+vR2VhF1Ol82FFjugM5/54CKDtMdORIL9ySJoIAU2c3HODg==}
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/types-vrm-0.0@3.7.0':
+    resolution: {integrity: sha512-uXU0S16Z7QqnujtTj4/4WoBwMkyUd4f+9X1/EeSlWDYiWxpd2RGQqDhLQ6XcUXEjUNXJkpxh3WSVKlemVyqj6Q==}
+
+  '@pixiv/types-vrmc-materials-hdr-emissive-multiplier-1.0@3.7.0':
+    resolution: {integrity: sha512-PeDcY36QpjamGlPG6jDmMeYvrawIEI516RpMr90cYvs1rcPga0zg0SpPjh9tIPiloypJFImsd5B+6R2jfUc6NA==}
+
+  '@pixiv/types-vrmc-materials-mtoon-1.0@3.7.0':
+    resolution: {integrity: sha512-WKHqfOEIAseucSVYdpk9sxWBH2/gxC3CHMwCddKPqCCLi1HAeYS5dKaw5pO5fGBLWuJZ5wSEMwHz49aYgI7bEQ==}
+
+  '@pixiv/types-vrmc-node-constraint-1.0@3.7.0':
+    resolution: {integrity: sha512-ncUV1yCzhtXShNrdZ24X4zTTHdjpvF6Rgjh3IqEj+ZtYNUIMukkOPX9v1dBj++05t6KYq8jFFZ5ESUpHUa2C3g==}
+
+  '@pixiv/types-vrmc-springbone-1.0@3.7.0':
+    resolution: {integrity: sha512-pEBBU/96M6LCd8UHgL6koIyB1a4BvjPqGZyKYiuz/v/V8WV8PFNrIQvjm18gdXH+1MHfybsqwn+oRy4yAwrKqA==}
+
+  '@pixiv/types-vrmc-springbone-extended-collider-1.0@3.7.0':
+    resolution: {integrity: sha512-oWNRZWUJlW8r4I701uZtZkwxK7iaRbSekd3sfRIKhgxjqFYRqnkduwJT/jmLpbptS2E4NrHofuVmAQL9KzvsKg==}
+
+  '@pixiv/types-vrmc-springbone-limit-1.0@3.7.0':
+    resolution: {integrity: sha512-CkRh9w6rc8yec8HoFNQOUUKPsQluNXE7S55VjN/hC+rOAqDhiyZUrCEvVsnOUfO0W4XrnFrNn1KDwm1BQvDp+A==}
+
+  '@pixiv/types-vrmc-vrm-1.0@3.7.0':
+    resolution: {integrity: sha512-u39m7mu4dr9ngeStZW5WJ9/fGwcm2umAQUOddeTgxHtf1M6FwhlTTMZFpCblRrbx0/Q1i72g97ije34KvitMtg==}
 
   '@react-three/drei@10.7.9':
     resolution: {integrity: sha512-wP4Y6o58KFi+hT1zCfjJarRtPCT6WW/lo53WMiA/aCORuUvBzW916XsCtadnIB1KB+3IQNcDU5JeVh/gYb8MYw==}
@@ -2429,6 +2491,68 @@ snapshots:
       '@emnapi/runtime': 1.11.3
       '@tybys/wasm-util': 0.10.4
     optional: true
+
+  '@pixiv/three-vrm-core@3.7.0(three@0.187.0)':
+    dependencies:
+      '@pixiv/types-vrm-0.0': 3.7.0
+      '@pixiv/types-vrmc-vrm-1.0': 3.7.0
+      three: 0.187.0
+
+  '@pixiv/three-vrm-materials-hdr-emissive-multiplier@3.7.0(three@0.187.0)':
+    dependencies:
+      '@pixiv/types-vrmc-materials-hdr-emissive-multiplier-1.0': 3.7.0
+      three: 0.187.0
+
+  '@pixiv/three-vrm-materials-mtoon@3.7.0(three@0.187.0)':
+    dependencies:
+      '@pixiv/types-vrm-0.0': 3.7.0
+      '@pixiv/types-vrmc-materials-mtoon-1.0': 3.7.0
+      three: 0.187.0
+
+  '@pixiv/three-vrm-materials-v0compat@3.7.0(three@0.187.0)':
+    dependencies:
+      '@pixiv/types-vrm-0.0': 3.7.0
+      '@pixiv/types-vrmc-materials-mtoon-1.0': 3.7.0
+      three: 0.187.0
+
+  '@pixiv/three-vrm-node-constraint@3.7.0(three@0.187.0)':
+    dependencies:
+      '@pixiv/types-vrmc-node-constraint-1.0': 3.7.0
+      three: 0.187.0
+
+  '@pixiv/three-vrm-springbone@3.7.0(three@0.187.0)':
+    dependencies:
+      '@pixiv/types-vrm-0.0': 3.7.0
+      '@pixiv/types-vrmc-springbone-1.0': 3.7.0
+      '@pixiv/types-vrmc-springbone-extended-collider-1.0': 3.7.0
+      '@pixiv/types-vrmc-springbone-limit-1.0': 3.7.0
+      three: 0.187.0
+
+  '@pixiv/three-vrm@3.7.0(three@0.187.0)':
+    dependencies:
+      '@pixiv/three-vrm-core': 3.7.0(three@0.187.0)
+      '@pixiv/three-vrm-materials-hdr-emissive-multiplier': 3.7.0(three@0.187.0)
+      '@pixiv/three-vrm-materials-mtoon': 3.7.0(three@0.187.0)
+      '@pixiv/three-vrm-materials-v0compat': 3.7.0(three@0.187.0)
+      '@pixiv/three-vrm-node-constraint': 3.7.0(three@0.187.0)
+      '@pixiv/three-vrm-springbone': 3.7.0(three@0.187.0)
+      three: 0.187.0
+
+  '@pixiv/types-vrm-0.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-materials-hdr-emissive-multiplier-1.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-materials-mtoon-1.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-node-constraint-1.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-springbone-1.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-springbone-extended-collider-1.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-springbone-limit-1.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-vrm-1.0@3.7.0': {}
 
   '@react-three/drei@10.7.9(@react-three/fiber@9.8.2(@types/react@19.2.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(three@0.187.0))(@types/react@19.2.2)(@types/three@0.187.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(three@0.187.0)':
     dependencies:
