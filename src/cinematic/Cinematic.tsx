@@ -24,6 +24,7 @@ import { OjolObject, OJOL_TYPES } from './Ojol'; // sw19 matic scooter / ride-ha
 import { BengisObject, BENGIS_TYPES } from './Bengis'; // bg01 Si Bengis sets: arena / street / locker / press / booth, 3D text, number blocks, beams
 import { NatalObject, NATAL_TYPES } from './Natal'; // nt01 Christmas sets: church / congregation / house / exterior / props
 import { SantaObject, SANTA_TYPES } from './Santa'; // nt02 kampung night / reindeer / pos ronda / montage / props
+import { VrmNar } from './VrmNar';
 import { AuraObject, AURA_TYPES } from './Aura'; // af01 dark narrator, night sets, frozen drops, red threads
 import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 
@@ -289,6 +290,7 @@ const ObjList: React.FC<{ objects: CineObject[]; inner?: boolean }> = ({ objects
             if ((o as any).type === 'bggroup') return <group key={(o as any).id} position={(o as any).pos}>{renderInner((o as any).o)}</group>;
             if (NATAL_TYPES.includes((o as any).type)) return <NatalObject key={(o as any).id} o={o} />;
             if (SANTA_TYPES.includes((o as any).type)) return <SantaObject key={(o as any).id} o={o} />;
+            if ((o as any).type === 'auvrm') return <VrmNar key={(o as any).id} o={o} />;
             if (AURA_TYPES.includes((o as any).type)) return <AuraObject key={(o as any).id} o={o} />;
             if (BENGIS_TYPES.includes((o as any).type)) return <BengisObject key={(o as any).id} o={o} />;
             return MEMS_TYPES.includes((o as any).type) ? <MemsObject key={(o as any).id} o={o} /> : null;
