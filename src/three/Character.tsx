@@ -394,7 +394,7 @@ const Eye: React.FC<{ side: 1 | -1; m: Mats; pose: CharPose; iris?: string; wink
         <Prim kind="box" mat={m.face} scale={[0.037, 0.008, 0.006 * lid]} outline={false} shadow={false} />
       </group>
     )}
-    <group position={[ex + ox, faceY(ex, ez), ez + oz]} scale={[1, 1, Math.max(0.06, wink ? 0.05 : pose.face.eyes)]}>
+    <group position={[ex + ox, faceY(ex, ez), ez + oz]} scale={[1, 1, Math.max(0.06, wink ? 0.05 : pose.face.eyes * (1 - 0.14 * Math.min(1, Math.max(0, pose.face.cheek ?? 0))))]}>
       <Prim kind="sphere" mat={m.face} scale={[0.032, 0.012, 0.046]} outline={false} />
       <Prim kind="sphere" mat={toon(blind ? '#D9D4C6' : (iris ?? '#2865A5'))} pos={[0, -0.006, -0.014]} scale={[0.022, 0.008, 0.02]} outline={false} />
       {!blind && <Prim kind="sphere" mat={toon('#FFFFFF', { emissive: '#FFFFFF', emissiveIntensity: 1 })} pos={[side * 0.01, -0.012, 0.016]} scale={[0.01, 0.004, 0.011]} outline={false} shadow={false} />}
@@ -695,10 +695,6 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   {/* blush */}
                   {[-1, 1].map((sx) => (
                     <Prim key={`b${sx}`} kind="sphere" mat={toon(look.blush ?? '#FF9AA8', { opacity: 0.55 * (1 - x) })} pos={[sx * 0.115, faceY(sx * 0.115, 0.15 + 0.012 * (f.cheek ?? 0)) + 0.002 - 0.002 * (f.cheek ?? 0), 0.15 + 0.012 * (f.cheek ?? 0)]} scale={[0.03, 0.004, 0.014 + 0.003 * (f.cheek ?? 0)]} outline={false} shadow={false} />
-                  ))}
-                  {/* raised cheeks push the lower lid up (facial acting) */}
-                  {(f.cheek ?? 0) > 0.12 && f.eyes > 0.3 && [-1, 1].map((sx) => (
-                    <Prim key={`ck${sx}`} kind="sphere" mat={m.skin} pos={[sx * 0.078 + f.eyeOff[0], faceY(sx * 0.078, 0.17) - 0.003, 0.215 - 0.046 * f.eyes - 0.024 + 0.02 * Math.min(1.2, f.cheek ?? 0)]} scale={[0.045, 0.014, 0.024]} outline={false} shadow={false} />
                   ))}
                   <Eye side={1} m={m} pose={pose} iris={look.iris} blind={look.blindEye === 1} />
                   <Eye side={-1} m={m} pose={pose} iris={look.iris} wink={look.nt2?.wink} blind={look.blindEye === -1} />
