@@ -694,12 +694,16 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                   <Prim kind="sphere" mat={m.skin} pos={[0, -0.205, 0.175]} scale={[0.02, 0.022, 0.024]} outline={false} />
                   {/* blush */}
                   {[-1, 1].map((sx) => (
-                    <Prim key={`b${sx}`} kind="sphere" mat={toon(look.blush ?? '#FF9AA8', { opacity: 0.55 * (1 - x) })} pos={[sx * 0.115, faceY(sx * 0.115, 0.15) + 0.002, 0.15]} scale={[0.03, 0.004, 0.014]} outline={false} shadow={false} />
+                    <Prim key={`b${sx}`} kind="sphere" mat={toon(look.blush ?? '#FF9AA8', { opacity: 0.55 * (1 - x) })} pos={[sx * 0.115, faceY(sx * 0.115, 0.15 + 0.012 * (f.cheek ?? 0)) + 0.002 - 0.002 * (f.cheek ?? 0), 0.15 + 0.012 * (f.cheek ?? 0)]} scale={[0.03, 0.004, 0.014 + 0.003 * (f.cheek ?? 0)]} outline={false} shadow={false} />
+                  ))}
+                  {/* raised cheeks push the lower lid up (facial acting) */}
+                  {(f.cheek ?? 0) > 0.12 && f.eyes > 0.3 && [-1, 1].map((sx) => (
+                    <Prim key={`ck${sx}`} kind="sphere" mat={m.skin} pos={[sx * 0.078 + f.eyeOff[0], faceY(sx * 0.078, 0.17) - 0.003, 0.215 - 0.046 * f.eyes - 0.024 + 0.02 * Math.min(1.2, f.cheek ?? 0)]} scale={[0.045, 0.014, 0.024]} outline={false} shadow={false} />
                   ))}
                   <Eye side={1} m={m} pose={pose} iris={look.iris} blind={look.blindEye === 1} />
                   <Eye side={-1} m={m} pose={pose} iris={look.iris} wink={look.nt2?.wink} blind={look.blindEye === -1} />
                   {[1, -1].map((sx) => {
-                    const extra = sx === 1 ? (f.skew ?? 0) * 0.024 : 0; // crooked smirk: one raised brow
+                    const extra = (sx === 1 ? (f.skew ?? 0) * 0.024 : 0) + (f.asym ?? 0) * (sx === 1 ? 0.017 : -0.006); // crooked smirk: one raised brow
                     return (
                       <group key={`br${sx}`} position={[sx * 0.08, faceY(sx * 0.08, 0.285) - 0.004, 0.285 + f.browZ + extra]} rotation={[0, f.browRot * sx, 0]}>
                         <Prim kind="box" mat={look.brow ? toon(look.brow) : m.face} scale={[0.045, 0.008, 0.011]} outline={false} />

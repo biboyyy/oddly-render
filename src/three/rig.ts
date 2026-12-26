@@ -442,7 +442,7 @@ export type CharPose = {
   legs: Record<'L' | 'R', [number, number]>; // thigh, knee
   /** bg01 roundhouse: extra hip angles per leg [abduction about the forward axis, lift], default 0 */
   legsX?: Record<'L' | 'R', [number, number, number?]>; // [abduction, lift, nt02: knee splay about the vertical]
-  face: { browZ: number; browRot: number; eyes: number; smile: number; frown: number; open: number; round: number; eyeOff: [number, number]; lid?: number; skew?: number; arc?: number; vis?: { h: number; w: number; r: number; te: number; to: number } | null };
+  face: { browZ: number; browRot: number; eyes: number; smile: number; frown: number; open: number; round: number; eyeOff: [number, number]; lid?: number; skew?: number; arc?: number; vis?: { h: number; w: number; r: number; te: number; to: number } | null; asym?: number; cheek?: number; gaze?: [number, number] };
   /** optional torso twist (rad, about the spine axis; negative = left shoulder forward) */
   twist?: number;
   xray: number; // 0 opaque .. 1 x-ray
@@ -539,6 +539,11 @@ export class ActorAnim {
   armState: Record<'L' | 'R', ArmVal>;
   exprState = 'neutral';
   vis: Array<[number, number[] | null]> | null = null;
+  perf: number[][] | null = null;
+  private perfAt(f: number): number[] {
+    const k = this.perf; if (!k || !k.length) return [0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+    const x = Math.max(0, Math.min(k.length - 1, f)), i = Math.floor(x), b = k[Math.min(k.length - 1, i + 1)]; return k[i].map((v, j) => v + (b[j] - v) * (x - i));
+  }
   private visAt(f: number) {
     const k = this.vis; if (!k || !k.length || f < k[0][0]) return null;
     let i = 0; while (i < k.length - 1 && k[i + 1][0] <= f) i++;
@@ -724,6 +729,9 @@ export class ActorAnim {
         if (ev.nod !== false) for (const [k, w] of (ev.words ?? []).entries()) if (k % 3 === 0) { this.talkNod.set(w[0], 0); this.talkNod.set(w[0] + 5, 0.035 * (k % 2 ? 1 : -1)); this.talkNod.set(w[0] + 12, 0); }
         break;
       }
+      case 'perf': // whole-face acting (tools/facial.py): one row per frame [browZ, browRot, asym, eyes*, nod, yaw, roll, gazeX, gazeY, cheek]
+        this.perf = ev.keys ?? null;
+        break;
       case 'viseme': // articulated lips (tools/viseme.py): keys [[frame, [h, w, round, teeth, tongue] | null], ...]
         this.vis = [...(this.vis ?? []), ...(ev.keys ?? [])].sort((a: any, b: any) => a[0] - b[0]);
         break;
@@ -876,6 +884,8 @@ export class ActorAnim {
       neck = [neck[0] + h * (Math.sin(f / 41 + s) * 0.6 + Math.sin(f / 17.3 + 2 * s) * 0.25), neck[1] + h * 0.5 * Math.sin(f / 53 + s * 0.7)];
       head = [head[0] + h * 0.4 * Math.sin(f / 37 + s * 1.3), head[1]];
     }
+    const pf = this.perfAt(fRaw);
+    if (this.perf) { neck = [neck[0] + pf[5], neck[1] + pf[4] * 0.5]; head = [head[0] + pf[6], head[1] + pf[4] * 0.6]; }
     let root = this.root.at(fRaw) as V3;
     for (const [a, b, amp] of this.shivers) {
       if (f >= a && f < b) {
@@ -919,9 +929,9 @@ export class ActorAnim {
       legs,
       ...(this.legsX ? { legsX: { L: [this.legsX.L.ab.at(f), this.legsX.L.li.at(f), this.legsX.L.sp?.at(f) ?? 0], R: [this.legsX.R.ab.at(f), this.legsX.R.li.at(f), this.legsX.R.sp?.at(f) ?? 0] } as CharPose['legsX'] } : {}),
       face: {
-        browZ: fc.browZ.at(fRaw), browRot: fc.browRot.at(fRaw), eyes: fc.eyes.at(fRaw) * this.blink.at(fRaw), smile: fc.smile.at(fRaw),
+        browZ: fc.browZ.at(fRaw) + pf[0], browRot: fc.browRot.at(fRaw) + pf[1], asym: pf[2], cheek: pf[9], gaze: [pf[7], pf[8]], eyes: fc.eyes.at(fRaw) * this.blink.at(fRaw) * pf[3], smile: fc.smile.at(fRaw),
         frown: fc.frown.at(fRaw, true), open: Math.max(fc.open.at(fRaw), this.talk.at(fRaw)), round: fc.round.at(fRaw, true),
-        eyeOff: [Math.max(-0.012, Math.min(0.012, neck[0] * 0.02)), Math.max(-0.01, Math.min(0.01, neck[1] * 0.02))],
+        eyeOff: [Math.max(-0.012, Math.min(0.012, neck[0] * 0.02 + pf[7] * 0.011)), Math.max(-0.01, Math.min(0.01, neck[1] * 0.02 + pf[8] * 0.009))],
         lid: fc.lid.at(fRaw), skew: fc.skew.at(fRaw), arc: fc.arc.at(fRaw), vis: this.visAt(fRaw),
       },
       twist: this.twist.at(f),

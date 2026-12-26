@@ -53,24 +53,34 @@ const MX = {
 // ------------------------------------------------------------------ narrator head: one sculpted mesh (narrow jaw), analytic front surface for the painted features
 const HRX = 0.176, HRY = 0.196, HRZ = 0.224, HC = 0.21;
 const jaw = (t: number) => 1 - 0.42 * Math.pow(t, 1.75);
-const nose = (x: number, z: number) => 0.021 * Math.exp(-((x / 0.0125) ** 2)) * (z > 0.143 ? Math.exp(-(((z - 0.143) / 0.034) ** 2)) : Math.exp(-(((z - 0.143) / 0.0125) ** 2)));
-const headPt = (X: number, Y: number, Z: number) => { const t = Math.max(0, -Z); return [HRX * X * jaw(t), HRY * Y * (1 - 0.12 * t) - 0.026 * t * t, HC + HRZ * Z * (Z < 0 ? 1.1 : 1)]; };
-const faceY = (x: number, z: number) => { let Z = (z - HC) / HRZ; if (Z < 0) Z /= 1.1; const t = Math.max(0, -Z); const X = x / (HRX * jaw(t)); return -HRY * Math.sqrt(Math.max(0, 1 - X * X - Z * Z)) * (1 - 0.12 * t) - 0.026 * t * t - nose(x, z); };
+const LOW = 1.2; // lower half of the head is longer: room for a real chin
+const gs = (v: number, s: number) => Math.exp(-((v / s) ** 2));
+/** nose: straight bridge from between the brows, full tip, wings */
+const nose = (x: number, z: number) => { const up = z > 0.14, w = up ? 0.0185 - 0.0065 * c01((z - 0.14) / 0.05) : 0.0185; return 0.045 * gs(x, w) * (up ? gs(z - 0.14, 0.041) : gs(z - 0.14, 0.0125)) + 0.015 * gs(Math.abs(x) - 0.021, 0.0085) * gs(z - 0.137, 0.0115); };
+/** profile: lips forward, dent under the lip, strong chin */
+const prof2 = (x: number, z: number) => 0.007 * gs(x, 0.032) * gs(z - 0.094, 0.015) - 0.007 * gs(x, 0.04) * gs(z - 0.058, 0.013) + 0.05 * gs(x, 0.055) * gs(z + 0.004, 0.036);
+/** square jaw seen from the front */
+const jawW = (z: number) => 1 + 0.17 * gs(z - 0.012, 0.042);
+const headPt = (X: number, Y: number, Z: number) => { const t = Math.max(0, -Z), z = HC + HRZ * Z * (Z < 0 ? LOW : 1); return [HRX * X * jaw(t) * jawW(z), HRY * Y * (1 - 0.12 * t) - 0.026 * t * t, z]; };
+const front = (Y: number) => ss(c01(-Y / 0.35));
+const faceY = (x: number, z: number) => { let Z = (z - HC) / HRZ; if (Z < 0) Z /= LOW; const t = Math.max(0, -Z); const X = x / (HRX * jaw(t) * jawW(z)); const Y = -Math.sqrt(Math.max(0, 1 - X * X - Z * Z)); return HRY * Y * (1 - 0.12 * t) - 0.026 * t * t - nose(x, z) - prof2(x, z) * front(Y); };
 /** 0..1 hollow under the cheekbone (runs from the ear down to the mouth corner) */
 const hollow = (x: number, z: number) => { const u = c01((0.165 - z) / 0.085), cx = lerp(0.142, 0.07, u), d = (Math.abs(x) - cx) / 0.026; return Math.exp(-d * d) * Math.exp(-(((z - 0.122) / 0.036) ** 2)); };
-const HEAD = (() => { const g = new THREE.SphereGeometry(1, 220, 160); g.rotateX(Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute; const C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = headPt(p.getX(i), p.getY(i), p.getZ(i)); const fr = q[1] < 0.03 ? 1 : 0, h = fr * hollow(q[0], q[2]); const cb = fr * Math.exp(-(((Math.abs(q[0]) - 0.112) / 0.03) ** 2) - (((q[2] - 0.166) / 0.018) ** 2)); p.setXYZ(i, q[0] * (1 - 0.035 * h + 0.03 * cb), q[1] - (q[1] < 0 ? nose(q[0], q[2]) : 0) + 0.011 * h - 0.004 * cb, q[2]); const sk = fr * Math.exp(-(((Math.abs(q[0]) - 0.06) / 0.034) ** 2) - (((q[2] - 0.225) / 0.016) ** 2)); const ns = fr * Math.exp(-(((Math.abs(q[0]) - 0.017) / 0.008) ** 2) - (((q[2] - 0.15) / 0.02) ** 2)); const ch = fr * Math.exp(-((q[0] / 0.03) ** 2) - (((q[2] - 0.071) / 0.006) ** 2)); const v = 1 - 0.3 * h - 0.26 * sk - 0.2 * ns - 0.16 * ch; C[i * 3] = v; C[i * 3 + 1] = Math.pow(v, 1.25); C[i * 3 + 2] = Math.pow(v, 1.12); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); return g; })();
+const HEAD = (() => { const g = new THREE.SphereGeometry(1, 300, 240); g.rotateX(Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute; const C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = headPt(p.getX(i), p.getY(i), p.getZ(i)); const fr = q[1] < 0.03 ? 1 : 0, h = fr * hollow(q[0], q[2]); const cb = fr * Math.exp(-(((Math.abs(q[0]) - 0.112) / 0.03) ** 2) - (((q[2] - 0.166) / 0.018) ** 2)); p.setXYZ(i, q[0] * (1 - 0.035 * h + 0.03 * cb), q[1] - (q[1] < 0 ? nose(q[0], q[2]) + prof2(q[0], q[2]) * front(p.getY(i)) : 0) + 0.011 * h - 0.004 * cb, q[2]); const sk = fr * Math.exp(-(((Math.abs(q[0]) - 0.06) / 0.034) ** 2) - (((q[2] - 0.225) / 0.016) ** 2)); const ns = fr * Math.exp(-(((Math.abs(q[0]) - 0.03) / 0.0085) ** 2) - (((q[2] - 0.143) / 0.018) ** 2)) + 1.5 * fr * gs(q[0], 0.024) * gs(q[2] - 0.1235, 0.0055) + 1.6 * fr * gs(Math.abs(q[0]) - 0.0125, 0.0055) * gs(q[2] - 0.129, 0.0042); const ch = fr * Math.exp(-((q[0] / 0.03) ** 2) - (((q[2] - 0.06) / 0.008) ** 2)); const v = 1 - 0.3 * h - 0.26 * sk - 0.2 * ns - 0.16 * ch; C[i * 3] = v; C[i * 3 + 1] = Math.pow(v, 1.25); C[i * 3 + 2] = Math.pow(v, 1.12); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
+  const J = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const z = p.getZ(i), w = ss(c01((0.084 - z) / 0.055)) * ss(c01((0.09 - p.getY(i)) / 0.12)); J[i * 3 + 1] = 0.007 * w; J[i * 3 + 2] = -0.021 * w; } // the jaw drops with the mouth
+  g.morphAttributes.position = [new THREE.BufferAttribute(J, 3)]; g.morphTargetsRelative = true; return g; })();
 /** grid patch lying on the face, uv 0..1 over [x0,x1]x[z0,z1] */
 const facePatch = (x0: number, x1: number, z0: number, z1: number, off: number, nx = 40, nz = 26) => { const P: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = lerp(x0, x1, i / nx), z = lerp(z0, z1, j / nz); P.push(x, faceY(x, z) - off, z); U.push(i / nx, j / nz); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
 const EX0 = -0.15, EX1 = 0.15, EZ0 = 0.13, EZ1 = 0.33, EK = 6400;
-const EYES = facePatch(EX0, EX1, EZ0, EZ1, 0.0022), MOUTH = facePatch(-0.055, 0.055, 0.055, 0.125, 0.0022, 20, 12);
+const EYES = facePatch(EX0, EX1, EZ0, EZ1, 0.0022), MOUTH = facePatch(-0.055, 0.055, 0.055, 0.125, 0.0024, 44, 32);
 
 type G2 = CanvasRenderingContext2D;
 /** both eyes + brows. open 0..1, gx/gy gaze -1..1, bz/br brow; `em` = emissive pass (iris and catchlights only) */
-const drawEyes = (g: G2, k: number, open: number, gx: number, gy: number, bz: number, br: number, em: boolean) => {
+const drawEyes = (g: G2, k: number, open: number, gx: number, gy: number, bz: number, br: number, em: boolean, as = 0, ck = 0) => {
   const W = (EX1 - EX0) * k, H = (EZ1 - EZ0) * k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); if (em) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
   g.setTransform(k, 0, 0, -k, -EX0 * k, EZ1 * k); g.lineCap = 'round'; g.lineJoin = 'round';
   for (const q of [-1, 1]) {
-    const inn = [q * 0.036, 0.1985], out = [q * 0.121, 0.2115]; const up = -0.0085 + 0.034 * open, lo = -0.0135;
+    const inn = [q * 0.036, 0.1985], out = [q * 0.121, 0.2115]; const up = -0.0085 + 0.034 * open, lo = -0.0135 * (1 - 0.75 * Math.min(1, ck));
     const top = (g2: G2, d = 0) => g2.bezierCurveTo(q * 0.052, 0.2 + up + d, q * 0.096, 0.2085 + up + d, out[0], out[1] + d * 0.4);
     const lid = () => { g.beginPath(); g.moveTo(inn[0], inn[1]); top(g); g.bezierCurveTo(q * 0.104, 0.2045 + lo * 0.75, q * 0.062, 0.198 + lo, inn[0], inn[1]); g.closePath(); };
     if (!em) { // socket shade + crease
@@ -91,7 +101,7 @@ const drawEyes = (g: G2, k: number, open: number, gx: number, gy: number, bz: nu
     // upper lid: heavy tapered line with an outer flick; lower lid thin
     g.fillStyle = '#090b12'; g.beginPath(); g.moveTo(inn[0] - q * 0.002, inn[1] - 0.0015); top(g, 0); g.lineTo(q * 0.1285, 0.2175); g.bezierCurveTo(q * 0.1, 0.2175 + up, q * 0.052, 0.2068 + up, inn[0] - q * 0.002, inn[1] - 0.0015); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(30,18,26,0.75)'; g.lineWidth = 0.0013; g.beginPath(); g.moveTo(q * 0.05, 0.1895); g.bezierCurveTo(q * 0.062, 0.183, q * 0.1, 0.188, out[0], out[1]); g.stroke();
-    const by = 0.2315 + bz * 0.8 + 0.006 * open, tl = Math.tan(-br * 1.15 + 0.03); const P = (x: number, z: number): [number, number] => [q * x, by + z + (x - 0.08) * tl];
+    const by = 0.2315 + bz * 0.95 + 0.006 * open + as * (q > 0 ? 0.0125 : -0.004), tl = Math.tan(-br * 1.15 + 0.03 - (q > 0 ? as * 0.1 : 0)); const fw = c01((-br - 0.17) / 0.2); if (fw > 0.02) { g.strokeStyle = `rgba(86,50,54,${0.6 * fw})`; g.lineWidth = 0.0016; g.beginPath(); g.moveTo(q * 0.0095, by - 0.013); g.quadraticCurveTo(q * 0.0065, by - 0.002, q * 0.0105, by + 0.009); g.stroke(); } const P = (x: number, z: number): [number, number] => [q * x, by + z + (x - 0.08) * tl];
     g.fillStyle = '#0d0f16'; g.beginPath(); g.moveTo(...P(0.024, -0.0045)); g.quadraticCurveTo(...P(0.07, 0.0045), ...P(0.104, 0.0062)); g.quadraticCurveTo(...P(0.124, 0.0035), ...P(0.139, -0.005)); g.quadraticCurveTo(...P(0.112, 0.0008), ...P(0.09, -0.0008)); g.quadraticCurveTo(...P(0.055, -0.0045), ...P(0.026, -0.0125)); g.closePath(); g.fill();
   }
 };
@@ -143,12 +153,12 @@ const strandTex = () => ctex('austrand', 1024, 64, (g, w, h) => { g.fillStyle = 
 
 const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number }> = ({ face, gz, f }) => {
   const c = useCanvas((EX1 - EX0) * EK, (EZ1 - EZ0) * EK), e = useCanvas((EX1 - EX0) * EK / 2, (EZ1 - EZ0) * EK / 2), mo = useCanvas(0.11 * 8000, 0.07 * 8000); const r = (v: number, n = 200) => Math.round(v * n) / n;
-  const op = r(Math.max(0, Math.min(1.1, face.eyes))), gx = r(gz[0]), gy = r(gz[1]), bz = r(face.browZ, 2000), br = r(face.browRot); const k1 = [op, gx, gy, bz, br].join(); if (c.k !== k1) { drawEyes(c.g, EK, op, gx, gy, bz, br, false); drawEyes(e.g, EK / 2, op, gx, gy, bz, br, true); c.k = k1; c.t.needsUpdate = true; e.t.needsUpdate = true; }
+  const op = r(Math.max(0, Math.min(1.1, face.eyes))), gx = r(gz[0] + (face.gaze?.[0] ?? 0) * 0.6), gy = r(gz[1] + (face.gaze?.[1] ?? 0) * 0.6), as = r(face.asym ?? 0, 100), ck = r(face.cheek ?? 0, 60), bz = r(face.browZ, 2000), br = r(face.browRot); const k1 = [op, gx, gy, bz, br, as, ck].join(); if (c.k !== k1) { drawEyes(c.g, EK, op, gx, gy, bz, br, false, as, ck); drawEyes(e.g, EK / 2, op, gx, gy, bz, br, true, as, ck); c.k = k1; c.t.needsUpdate = true; e.t.needsUpdate = true; }
   const V = face.vis; const mk = V ? [r(V.h, 80), r(V.w, 80), r(V.r, 40), r(V.te, 40), r(V.to, 40)] : [r(face.open, 60), r(face.skew ?? 0, 60)]; if (mo.k !== mk.join()) { if (V) drawViseme(mo.g, 8000, { h: mk[0], w: mk[1], r: mk[2], te: mk[3], to: mk[4] }); else drawMouth(mo.g, 8000, mk[0], mk[1]); mo.k = mk.join(); mo.t.needsUpdate = true; }
   const mE = useMemo(() => new THREE.MeshToonMaterial({ map: c.t, emissiveMap: e.t, emissive: '#ffffff', emissiveIntensity: 0.8, gradientMap: toonGradient(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), []), mM = useMemo(() => new THREE.MeshToonMaterial({ map: mo.t, gradientMap: toonGradient(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), []);
   return (
     <group>
-      <mesh geometry={HEAD} material={MX.skinF} castShadow receiveShadow />
+      <mesh geometry={HEAD} material={MX.skinF} castShadow receiveShadow morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open)]} />
       {[-1, 1].map((q) => <mesh key={q} material={MX.skin} position={[q * 0.173, 0.012, 0.196]} rotation={[0, q * 0.18, 0]} scale={[0.024, 0.03, 0.05]} castShadow><sphereGeometry args={[1, 20, 14]} /></mesh>)}
       <mesh geometry={EYES} material={mE} renderOrder={3} /><mesh geometry={MOUTH} material={mM} renderOrder={3} />
       <mesh geometry={HAIRG.shell} castShadow receiveShadow><meshStandardMaterial color="#0b0f18" roughness={0.5} bumpMap={strandTex()} bumpScale={1.4} side={THREE.DoubleSide} /></mesh><mesh geometry={HAIRG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HAIRG.B} material={MX.hair2} castShadow receiveShadow />
@@ -164,7 +174,7 @@ const prof = (z: number) => { let i = 1; while (i < PROF.length - 1 && z > PROF[
 const grid = (nu: number, nv: number, fn: (u: number, v: number) => number[]) => { const P: number[] = [], I: number[] = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...fn(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
 const COAT_UP = grid(64, 26, (u, v) => { const [z, a, b, o] = prof(v * 0.545); const q = sup(lerp(o, 2 * Math.PI - o, u), a, b); return [q[0], q[1], z]; });
 const KNIT = grid(40, 16, (u, v) => { const [z, a, b] = prof(v * 0.545); const q = sup(lerp(0, 2 * Math.PI, u), a * 0.93, b * 0.9); return [q[0], q[1], z]; });
-const COLLAR = grid(48, 8, (u, v) => { const o = lerp(0.62, 0.86, v); const th = lerp(o, 2 * Math.PI - o, u); const bk = (1 - Math.cos(th)) / 2; const r = lerp(0.098, 0.158, Math.pow(v, 0.8)); const q = sup(th, r * 1.08, r * 0.98, 2.1); return [q[0], q[1] + 0.012, 0.51 + v * (0.085 + 0.055 * bk)]; });
+const COLLAR = grid(48, 8, (u, v) => { const o = lerp(0.62, 0.86, v); const th = lerp(o, 2 * Math.PI - o, u); const bk = (1 - Math.cos(th)) / 2; const r = lerp(0.098, 0.158, Math.pow(v, 0.8)); const q = sup(th, r * 1.08, r * 0.98, 2.1); return [q[0], q[1] + 0.012, 0.51 + v * (0.055 + 0.06 * bk)]; });
 const LAPEL = [1, -1].map((s) => grid(6, 18, (u, v) => { const z = lerp(0.115, 0.525, v); const [, a, b, o] = prof(z); const w = 0.62 * Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.95)) * (v > 0.72 ? 0.72 + 0.28 * Math.sin((v - 0.72) * 20) : 1); const q = sup(o + w * u, a + 0.011 + 0.006 * Math.sin(Math.PI * u), b + 0.011 + 0.008 * Math.sin(Math.PI * u)); return [s * q[0], q[1], z]; }));
 const NU = 60, NV = 18, CLEN = 0.66;
 type M4 = THREE.Matrix4;
@@ -246,8 +256,8 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
           <mesh geometry={KNIT} material={MX.knit} receiveShadow /><mesh geometry={COAT_UP} material={MX.coat} castShadow receiveShadow /><mesh geometry={COAT_UP} material={MX.coatIn} /><mesh geometry={COLLAR} material={MX.collar} castShadow receiveShadow />{LAPEL.map((g, i) => <mesh key={i} geometry={g} material={MX.lapel} receiveShadow />)}
           {[[0.044, 0.155], [0.044, 0.1], [-0.044, 0.155], [-0.044, 0.1]].map(([x, z], i) => <mesh key={i} geometry={S1} material={MX.steel} position={[x, -0.119, z]} scale={[0.0105, 0.005, 0.0105]} />)}
           <mesh material={MX.lapel} position={[0, 0.113, 0.13]}><boxGeometry args={[0.18, 0.012, 0.034]} /></mesh>{[-1, 1].map((q) => <mesh key={q} geometry={S1} material={MX.steel} position={[q * 0.075, 0.12, 0.13]} scale={[0.01, 0.005, 0.01]} />)}
-          <N m={l.chest}><N m={l.neck}><mesh geometry={tube(0.066, 0.076, 0.13)} material={MX.knit} position={[0, 0, 0.082]} /><mesh material={MX.knit} position={[0, 0, 0.076]}><torusGeometry args={[0.061, 0.0145, 10, 32]} /></mesh><mesh geometry={tube(0.056, 0.056, 0.12)} material={MX.skin} position={[0, 0.004, 0.13]} />
-            <N m={l.head}><group scale={(o.hs ?? 0.75) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} /></group></N></N>{arm('L')}{arm('R')}</N>
+          <N m={l.chest}><N m={l.neck}><mesh geometry={tube(0.066, 0.076, 0.13)} material={MX.knit} position={[0, 0, 0.05]} /><mesh material={MX.knit} position={[0, 0, 0.044]}><torusGeometry args={[0.061, 0.0145, 10, 32]} /></mesh><mesh geometry={tube(0.054, 0.056, 0.2)} material={MX.skin} position={[0, 0.012, 0.2]} />
+            <N m={l.head}><group position={[0, 0, 0.07 / HEAD_SCALE]} scale={(o.hs ?? 0.75) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} /></group></N></N>{arm('L')}{arm('R')}</N>
         </N></N>
       </N></N>
     </>
