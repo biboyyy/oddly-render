@@ -102,6 +102,18 @@ const drawMouth = (g: G2, k: number, open: number, sk: number) => {
   if (open > 0.06) { const h = 0.006 + 0.0165 * Math.min(1, open), w = 0.0265 - 0.003 * open; g.fillStyle = '#23090f'; g.beginPath(); g.moveTo(-w, z); g.bezierCurveTo(-w * 0.45, z + 0.0055, w * 0.45, z + 0.0055, w, z); g.bezierCurveTo(w * 0.62, z - h * 1.25, -w * 0.62, z - h * 1.25, -w, z); g.fill(); g.save(); g.clip(); g.fillStyle = '#dfe3ea'; if (open > 0.3) g.fillRect(-w * 0.62, z + 0.0006, w * 1.24, 0.006); g.restore(); g.strokeStyle = 'rgba(70,24,30,0.9)'; g.lineWidth = 0.0013; g.stroke(); }
   else { g.strokeStyle = '#3c171c'; g.lineWidth = 0.0024; g.beginPath(); g.moveTo(-0.0245, z - 0.0024); g.bezierCurveTo(-0.01, z + 0.0014, 0.008, z + 0.0008, 0.0235, z - 0.0018 + 0.0085 * sk); if (sk > 0.05) g.lineTo(0.0275, z + 0.0135 * sk); g.stroke(); if (sk > 0.05) { g.strokeStyle = `rgba(110,60,60,${0.5 * sk})`; g.lineWidth = 0.0014; g.beginPath(); g.moveTo(0.0325, z + 0.016); g.quadraticCurveTo(0.0365, z + 0.006, 0.0335, z - 0.002); g.stroke(); } }
 };
+/** articulated mouth (tools/viseme.py): A wide, I/E spread with teeth, O/U round and pushed out, M/B/P pressed */
+const drawViseme = (g: G2, k: number, v: { h: number; w: number; r: number; te: number; to: number }) => {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 0.11 * k, 0.07 * k); g.setTransform(k, 0, 0, -k, 0.055 * k, 0.125 * k); g.lineCap = 'round'; const z = 0.0935;
+  const w = 0.0268 * v.w, up = 0.0012 + 0.0075 * v.h, dn = 0.0012 + 0.0215 * v.h;
+  g.fillStyle = 'rgba(120,64,62,0.30)'; g.beginPath(); g.ellipse(0, z - dn - 0.0085, 0.0125, 0.0022, 0, 0, 7); g.fill();
+  if (v.h < 0.05) { g.strokeStyle = '#3c171c'; g.lineWidth = 0.0027; g.beginPath(); g.moveTo(-w * 0.93, z - 0.0012); g.bezierCurveTo(-w * 0.35, z + 0.0012, w * 0.35, z + 0.0012, w * 0.93, z - 0.0012); g.stroke(); return; }
+  const shape = (e: number) => { const W = w + e, U = up + e, L = dn + e, c = lerp(0.62, 0.56, v.r), y = z - 0.001 * v.r; g.beginPath(); g.moveTo(-W, y); g.bezierCurveTo(-W * lerp(0.75, 1, v.r), y + U * 1.33, W * lerp(0.75, 1, v.r), y + U * 1.33, W, y); g.bezierCurveTo(W * (c + 0.42 * v.r), y - L * 1.33, -W * (c + 0.42 * v.r), y - L * 1.33, -W, y); g.closePath(); };
+  g.fillStyle = `rgba(150,82,82,${0.45 + 0.4 * v.r})`; shape(0.0022 + 0.0022 * v.r); g.fill(); g.fillStyle = '#23090f'; shape(0); g.fill(); g.save(); shape(0); g.clip();
+  if (v.to > 0.2 && v.h > 0.2) { g.fillStyle = '#a8505a'; g.beginPath(); g.ellipse(0, z - dn * 1.02, w * 0.6, dn * 0.42 * v.to, 0, 0, 7); g.fill(); }
+  if (v.te > 0.2) { g.fillStyle = '#dfe3ea'; const th = Math.min(0.0062, (up + dn) * 0.42) * Math.min(1, v.te * 1.4); g.fillRect(-w * 0.8, z + up - th * 0.95, w * 1.6, th); }
+  g.restore(); g.strokeStyle = 'rgba(60,20,26,0.9)'; g.lineWidth = 0.0012; shape(0); g.stroke();
+};
 const useCanvas = (w: number, h: number) => useMemo(() => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; return { g: c.getContext('2d')!, t, k: '' }; }, []);
 
 // hair: swept-back locks (tapered tubes over the skull) + scalp shell + one loose strand
@@ -132,7 +144,7 @@ const strandTex = () => ctex('austrand', 1024, 64, (g, w, h) => { g.fillStyle = 
 const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number }> = ({ face, gz, f }) => {
   const c = useCanvas((EX1 - EX0) * EK, (EZ1 - EZ0) * EK), e = useCanvas((EX1 - EX0) * EK / 2, (EZ1 - EZ0) * EK / 2), mo = useCanvas(0.11 * 8000, 0.07 * 8000); const r = (v: number, n = 200) => Math.round(v * n) / n;
   const op = r(Math.max(0, Math.min(1.1, face.eyes))), gx = r(gz[0]), gy = r(gz[1]), bz = r(face.browZ, 2000), br = r(face.browRot); const k1 = [op, gx, gy, bz, br].join(); if (c.k !== k1) { drawEyes(c.g, EK, op, gx, gy, bz, br, false); drawEyes(e.g, EK / 2, op, gx, gy, bz, br, true); c.k = k1; c.t.needsUpdate = true; e.t.needsUpdate = true; }
-  const mk = [r(face.open, 60), r(face.skew ?? 0, 60)]; if (mo.k !== mk.join()) { drawMouth(mo.g, 8000, mk[0], mk[1]); mo.k = mk.join(); mo.t.needsUpdate = true; }
+  const V = face.vis; const mk = V ? [r(V.h, 80), r(V.w, 80), r(V.r, 40), r(V.te, 40), r(V.to, 40)] : [r(face.open, 60), r(face.skew ?? 0, 60)]; if (mo.k !== mk.join()) { if (V) drawViseme(mo.g, 8000, { h: mk[0], w: mk[1], r: mk[2], te: mk[3], to: mk[4] }); else drawMouth(mo.g, 8000, mk[0], mk[1]); mo.k = mk.join(); mo.t.needsUpdate = true; }
   const mE = useMemo(() => new THREE.MeshToonMaterial({ map: c.t, emissiveMap: e.t, emissive: '#ffffff', emissiveIntensity: 0.8, gradientMap: toonGradient(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), []), mM = useMemo(() => new THREE.MeshToonMaterial({ map: mo.t, gradientMap: toonGradient(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), []);
   return (
     <group>
@@ -218,6 +230,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
   const p = pose(f), l = fk(p); const sit = sample<number>(o.keys, 'sit', f, o.sit ?? 0), wind = sample<number[]>(o.keys, 'wind', f, o.wind ?? [0, 0, 0]), flap = sample<number>(o.keys, 'flap', f, o.flap ?? 0.35);
   const rm = o.rim ?? {}; RIM.rimC.value.set(rm.c ?? '#a8d4ff'); RIM.rimK.value = rm.k ?? 1; const rd = rm.d ?? [-0.8, 0.45, -0.1]; RIM.rimD.value.set(rd[0], rd[1], rd[2]);
   const sk = useMemo(() => grid(NU, NV, (u, v) => [u, 0, v]), []); skirt(sk, pose, f, sit, wind, flap); const slv = useMemo(() => [grid(SNU, SNV, (u, v) => [u, 0, v]), grid(SNU, SNV, (u, v) => [u, 0, v])], []); sleeve(slv[0], l, 'L'); sleeve(slv[1], l, 'R'); const gz = sample<number[]>(o.gz, 'g', f, [0, 0]);
+  const fpAt = (s: 'L' | 'R') => { const a: number[] = o.fp[s], x = Math.max(0, Math.min(a.length - 1, f)), i = Math.floor(x); return lerp(a[i], a[Math.min(a.length - 1, i + 1)], x - i); }; // foot pitch, toe-up positive
   const arm = (s: 'L' | 'R') => { const sx = s === 'L' ? 1 : -1; const h = sample<number[]>(o.hk?.[s], 'h', f, HAND0); return (
     <N m={l[`sh${s}`]}><N m={l[`el${s}`]}>{[0, 1].map((k) => <mesh key={k} geometry={S1} material={MX.steel} scale={0.0065} position={[-sx * 0.05, 0.03, -0.2 - k * 0.02]} />)}
         <group position={[0, 0, -L2 + 0.018]}><Hand sx={sx} h={h}>{(o.hold ?? []).filter((q: any) => q.hand === s).map((q: any, i: number) => { if (sample<number>(q.keys, 'visible', f, 1) < 0.5) return null; return <group key={i} position={sample<number[]>(q.keys, 'pos', f, q.pos ?? [0, 0, 0]) as any} rotation={rad(sample<number[]>(q.keys, 'rot', f, q.rot ?? [0, 0, 0]))}><PropBody o={q} f={f} /></group>; })}</Hand></group>
@@ -227,7 +240,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
       <mesh geometry={sk} material={MX.coat} castShadow receiveShadow frustumCulled={false} /><mesh geometry={sk} material={MX.coatIn} frustumCulled={false} />{slv.map((g, i) => <mesh key={i} geometry={g} material={COAT2} castShadow receiveShadow frustumCulled={false} />)}
       <N m={l.root}><N m={l.hips}>
         <mesh geometry={S1} material={MX.pants} scale={[0.17, 0.112, 0.1]} castShadow />
-        {(['L', 'R'] as const).map((s) => <N key={s} m={l[`hip${s}`]}><mesh geometry={tube(0.083, 0.066, 0.37)} material={MX.pants} castShadow receiveShadow /><N m={l[`knee${s}`]}><mesh geometry={S1} material={MX.pants} scale={0.066} /><mesh geometry={tube(0.065, 0.058, 0.335)} material={MX.pants} castShadow receiveShadow /><N m={l[`ankle${s}`]}><group rotation={[-(p.legs[s][0] + p.legs[s][1]) * 0.85, 0, 0]}>
+        {(['L', 'R'] as const).map((s) => <N key={s} m={l[`hip${s}`]}><mesh geometry={tube(0.083, 0.066, 0.37)} material={MX.pants} castShadow receiveShadow /><N m={l[`knee${s}`]}><mesh geometry={S1} material={MX.pants} scale={0.066} /><mesh geometry={tube(0.065, 0.058, 0.335)} material={MX.pants} castShadow receiveShadow /><N m={l[`ankle${s}`]}><group rotation={[o.fp ? -(p.legs[s][0] + p.legs[s][1]) - fpAt(s) * DEG : -(p.legs[s][0] + p.legs[s][1]) * 0.85, 0, 0]}>
           <mesh geometry={S1} material={MX.shoe} position={[0, -0.022, -0.012]} scale={[0.052, 0.085, 0.046]} castShadow /><mesh geometry={S1} material={MX.shoe} position={[0, -0.095, -0.028]} scale={[0.049, 0.086, 0.031]} castShadow /><mesh geometry={S1} material={MX.seam} position={[0, -0.056, -0.052]} scale={[0.05, 0.122, 0.011]} castShadow /></group></N></N></N>)}
         <N m={l.spine}><N m={l.breath}>
           <mesh geometry={KNIT} material={MX.knit} receiveShadow /><mesh geometry={COAT_UP} material={MX.coat} castShadow receiveShadow /><mesh geometry={COAT_UP} material={MX.coatIn} /><mesh geometry={COLLAR} material={MX.collar} castShadow receiveShadow />{LAPEL.map((g, i) => <mesh key={i} geometry={g} material={MX.lapel} receiveShadow />)}
