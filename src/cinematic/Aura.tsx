@@ -30,6 +30,8 @@ Object.assign(LOOKS, {
   au_korban: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#6F8FA8', topDark: '#54728A', legs: '#4A4038', shoe: '#6A4A34', sole: '#2A2220', iris: '#3A2618', shortHair: true, fringe: true, hairFade: '#4A3630' },
   au_barista: { skin: '#D9A17A', hair: '#1B1E2B', hairStyle: 'round', outfit: 'tee', top: '#2E3A3A', topDark: '#1E2828', legs: '#2b2f3a', vest: '#7A4A2A', iris: '#4A2E1C' },
 });
+// brows a step lighter than the hair, otherwise raised brows vanish into the fringe and the acting is lost
+Object.entries({ au_cowok: '#6b4a38', au_cewek: '#6b4636', au_ngutang: '#56628a', au_korban: '#56628a', au_barista: '#56628a' }).forEach(([k, c]) => { LOOKS[k].brow = c; });
 //                    browZ browRot eyes smile frown open round lid skew arc
 Object.assign(EXPRESSIONS, { au_cold: [-0.002, -0.12, 0.52, 0, 0, 0, 0, 1, 0, 0], au_stare: [-0.004, -0.14, 0.6, 0, 0, 0, 0, 1, 0, 0], au_down: [0, -0.06, 0.34, 0, 0, 0, 0, 1, 0, 0], au_smirk: [0, -0.1, 0.52, 0, 0, 0, 0, 1, 0.55, 0], au_shut: [0, -0.06, 0.02, 0, 0, 0, 0, 1, 0, 0], au_sweet: [0.022, 0.05, 0.82, 1.5, 0, 0, 0], au_hurt: [0.012, 0.36, 0.62, 0.1, 0, 0, 0] });
 
