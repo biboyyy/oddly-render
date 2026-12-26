@@ -35,6 +35,10 @@ export const toonGradient = () => {
   return gradient;
 };
 
+/** deeper shadow side for scenes with one clear key light: the default band returns 41 % of EVERY light on the far side, which looks unlit */
+let deep = false;
+export const toonContrast = () => { if (deep) return; deep = true; const g = toonGradient(); (g.image.data as Uint8Array).set([44, 50, 78, 255, 150, 152, 164, 255, 255, 255, 255, 255]); g.needsUpdate = true; };
+
 const cache = new Map<string, THREE.Material>();
 
 export type MatOpts = { emissive?: string; emissiveIntensity?: number; opacity?: number; side?: THREE.Side; clip?: THREE.Plane[]; unique?: string; flat?: boolean };

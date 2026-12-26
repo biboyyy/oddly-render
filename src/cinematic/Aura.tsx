@@ -12,7 +12,7 @@ import { staticFile, useCurrentFrame } from 'remotion';
 import { World } from '../three/world';
 import { Character } from '../three/Character';
 import { CharPose, EXPRESSIONS, fk, HEAD_SCALE, L2, LOOKS, worldOf } from '../three/rig';
-import { toonGradient } from '../three/toon';
+import { toonContrast, toonGradient } from '../three/toon';
 import { DEG, Key, sample } from './tracks';
 import { Halo } from './Electric';
 import { bar, Bx, c01, ctex, Cy, fitText, Glows, G_B, G_C, G_S, G_T, hr, Inst, Mat, Pl, rad, Rb, repTex, Rod, Sp, ss, TRS } from './Natal';
@@ -46,8 +46,8 @@ const rimify = <T extends THREE.Material>(m: T, k: number, pw = 2.6): T => {
 };
 const std = (c: string, r = 0.6, m = 0, o: any = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
 const MX = {
-  coat: rimify(std('#0b0e15', 0.86), 0.62, 3.2), coatIn: rimify(std('#0c111c', 0.8, 0, { side: THREE.BackSide }), 0.2), lapel: rimify(std('#080a10', 0.6, 0, { side: THREE.DoubleSide }), 0.6, 3), collar: rimify(std('#0b0e15', 0.8, 0, { side: THREE.DoubleSide }), 0.7, 3),
-  knit: rimify(std('#07090d', 1), 0.22, 3), pants: rimify(std('#07090e', 0.92), 0.4, 3.2), shoe: rimify(std('#06070b', 0.48, 0), 0.4, 3), glove: rimify(std('#0b0d13', 0.5, 0), 0.7, 2.8), seam: std('#04050a', 0.9), steel: std('#8fa3ba', 0.32, 0.8),
+  coat: rimify(std('#262a33', 0.84), 0.3, 3.2), coatIn: rimify(std('#0c111c', 0.8, 0, { side: THREE.BackSide }), 0.2), lapel: rimify(std('#1b1e26', 0.62, 0, { side: THREE.DoubleSide }), 0.3, 3), collar: rimify(std('#262a33', 0.8, 0, { side: THREE.DoubleSide }), 0.35, 3),
+  knit: rimify(std('#13151b', 1), 0.15, 3), pants: rimify(std('#181b22', 0.92), 0.25, 3.2), shoe: rimify(std('#06070b', 0.48, 0), 0.4, 3), glove: rimify(std('#16181e', 0.5, 0), 0.4, 2.8), seam: std('#04050a', 0.9), steel: std('#8fa3ba', 0.32, 0.8),
   hair: rimify(std('#07090f', 0.62, 0), 0.55, 3), hair2: rimify(std('#0d121d', 0.55, 0), 0.6, 3),
   skin: rimify(std('#cfa88f', 0.74), 0.4, 3), skinF: rimify(std('#cfa88f', 0.7, 0, { vertexColors: true }), 0.5, 3),
 };
@@ -82,7 +82,7 @@ const SKIN = [
 ];
 const skinMorphs = (g: THREE.BufferGeometry, back: boolean) => { const p = g.attributes.position as THREE.BufferAttribute; return SKIN.map((fn) => { const D = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const m = back ? ss(c01((0.05 - p.getY(i)) / 0.09)) : 1, q = fn(p.getX(i), p.getZ(i)); for (let k = 0; k < 3; k++) D[i * 3 + k] = q[k] * m; } return new THREE.BufferAttribute(D, 3); }); };
 /** CONTOUR: 0..1 shade line from under the cheekbone (ear side) to above the mouth corner, soft edge downwards */
-const CONT = 0.36;
+const CONT = 0.25;
 const contour = (x: number, z: number) => { const ax = 0.136, az = 0.16, dx = -0.078, dz = -0.056, L2c = dx * dx + dz * dz, u = ((Math.abs(x) - ax) * dx + (z - az) * dz) / L2c, uc = c01(u); const cz = az + dz * uc - 0.007 * Math.sin(Math.PI * uc), cx = ax + dx * uc, ln = Math.sqrt(L2c); const d = ((z - cz) * -dx + (Math.abs(x) - cx) * dz) / ln; const w = d > 0 ? 0.0058 : 0.0165 * (1 - 0.45 * uc); return gs(d, w) * ss(c01((u + 0.22) / 0.3)) * (1 - ss(c01((u - 0.45) / 0.6))); };
 const mkHead = (cv: Chin) => { const g = new THREE.SphereGeometry(1, 300, 240); g.rotateX(Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute; const C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = headPt(cv, p.getX(i), p.getY(i), p.getZ(i)); const fr = ss(c01((0.05 - q[1]) / 0.09)), h = fr * hollow(q[0], q[2]); const cb = fr * Math.exp(-(((Math.abs(q[0]) - 0.112) / 0.03) ** 2) - (((q[2] - 0.166) / 0.018) ** 2)); p.setXYZ(i, q[0] * (1 - 0.035 * h + 0.03 * cb), q[1] - (q[1] < 0 ? nose(q[0], q[2]) + prof2(cv, q[0], q[2]) * front(p.getY(i)) : 0) + 0.004 * h - 0.003 * cb, q[2]); const sk = fr * Math.exp(-(((Math.abs(q[0]) - 0.06) / 0.034) ** 2) - (((q[2] - 0.225) / 0.016) ** 2)); const ns = fr * Math.exp(-(((Math.abs(q[0]) - 0.03) / 0.0085) ** 2) - (((q[2] - 0.143) / 0.018) ** 2)) + 1.5 * fr * gs(q[0], 0.024) * gs(q[2] - 0.1235, 0.0055) + 1.6 * fr * gs(Math.abs(q[0]) - 0.0125, 0.0055) * gs(q[2] - 0.129, 0.0042); const ch = fr * Math.exp(-((q[0] / 0.03) ** 2) - (((q[2] - 0.06) / 0.008) ** 2)); const ct = fr * contour(q[0], q[2]); p.setY(i, p.getY(i) + 0.0035 * ct); const v = 1 - 0.09 * h - 0.2 * sk - 0.14 * ns - 0.16 * ch - CONT * ct; C[i * 3] = v; C[i * 3 + 1] = Math.pow(v, 1.25); C[i * 3 + 2] = Math.pow(v, 1.12); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
   const J = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const z = p.getZ(i), w = ss(c01((0.084 - z) / 0.055)) * ss(c01((0.09 - p.getY(i)) / 0.12)); J[i * 3 + 1] = 0.007 * w; J[i * 3 + 2] = -0.021 * w; } // the jaw drops with the mouth
@@ -212,9 +212,9 @@ const sup = (th: number, a: number, b: number, n = 2.7) => { const s = Math.sin(
 const PROF: number[][] = [[0.0, 0.182, 0.125, 0.12], [0.13, 0.152, 0.11, 0.1], /* BIGBODY */ [0.22, 0.18, 0.126, 0.17], [0.32, 0.23, 0.147, 0.34], [0.41, 0.262, 0.146, 0.44], [0.47, 0.247, 0.128, 0.52], [0.515, 0.168, 0.106, 0.66], [0.545, 0.095, 0.09, 0.95]]; // z, a, b, opening half-angle
 const prof = (z: number) => { let i = 1; while (i < PROF.length - 1 && z > PROF[i][0]) i++; const A = PROF[i - 1], B = PROF[i], t = c01((z - A[0]) / (B[0] - A[0])); return A.map((v, k) => lerp(v, B[k], t)); };
 const grid = (nu: number, nv: number, fn: (u: number, v: number) => number[]) => { const P: number[] = [], I: number[] = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...fn(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
-const COAT_UP = grid(64, 26, (u, v) => { const [z, a, b, o] = prof(v * 0.545); const q = sup(lerp(o, 2 * Math.PI - o, u), a, b); return [q[0], q[1], z]; });
+const COAT_UP = grid(180, 70, (u, v) => { const [z, a, b, o] = prof(v * 0.545); const th = lerp(o, 2 * Math.PI - o, u), q = sup(th, a, b), k = 1 + 0.022 * Math.sin(th * 9 + z * 26) * gs(z - 0.13, 0.065) + 0.016 * Math.sin(z * 62 + 2.2 * Math.cos(th)) * gs(Math.abs(Math.sin(th)) - 1, 0.35) * gs(z - 0.27, 0.075); return [q[0] * k, q[1] * k, z]; });
 const KNIT = grid(40, 16, (u, v) => { const [z, a, b] = prof(v * 0.545); const q = sup(lerp(0, 2 * Math.PI, u), a * 0.93, b * 0.9); return [q[0], q[1], z]; });
-const COLLAR = grid(48, 8, (u, v) => { const o = lerp(0.62, 0.86, v); const th = lerp(o, 2 * Math.PI - o, u); const bk = (1 - Math.cos(th)) / 2; const r = lerp(0.098, 0.158, Math.pow(v, 0.8)); const q = sup(th, r * 1.08, r * 0.98, 2.1); return [q[0], q[1] + 0.012, 0.51 + v * (0.055 + 0.06 * bk)]; });
+const COLLAR = grid(48, 8, (u, v) => { const o = lerp(0.62, 0.86, v); const th = lerp(o, 2 * Math.PI - o, u); const bk = (1 - Math.cos(th)) / 2; const r = lerp(0.098, 0.138, Math.pow(v, 0.8)); const q = sup(th, r * 1.08, r * 0.98, 2.1); return [q[0], q[1] + 0.012, 0.51 + v * (0.055 + 0.06 * bk)]; });
 const LAPEL = [1, -1].map((s) => grid(6, 18, (u, v) => { const z = lerp(0.115, 0.525, v); const [, a, b, o] = prof(z); const w = 0.62 * Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.95)) * (v > 0.72 ? 0.72 + 0.28 * Math.sin((v - 0.72) * 20) : 1); const q = sup(o + w * u, a + 0.011 + 0.006 * Math.sin(Math.PI * u), b + 0.011 + 0.008 * Math.sin(Math.PI * u)); return [s * q[0], q[1], z]; }));
 const NU = 60, NV = 18, CLEN = 0.66;
 type M4 = THREE.Matrix4;
@@ -228,7 +228,7 @@ const skirt = (geo: THREE.BufferGeometry, pose: (f: number) => CharPose, f: numb
     const e = M.elements; e[12] = p0.root[0] + (q.root[0] - p0.root[0]) * lead; e[13] = p0.root[1] + (q.root[1] - p0.root[1]) * lead;
     const fl = 1 + s * (0.34 + 0.75 * om), a = 0.182 * fl, b = 0.125 * (1 + s * (1.05 + 0.7 * om)), o = lerp(o0, 0.2 + 0.25 * om, Math.min(1, s * 1.3)), wj = ss(s / 0.2);
     for (let i = 0; i <= NU; i++) {
-      const u = 1 - i / NU, th = lerp(o, 2 * Math.PI - o, u); const fold = 1 + s * 0.075 * Math.sin(th * 7 + 0.6) * (1 - 0.4 * om); const w = flap * s * (0.035 * Math.sin(th * 2.3 + s * 4.2 - f * 0.21) + 0.02 * Math.sin(th * 4.1 - s * 3 - f * 0.34)); const xy = sup(th, (a + w) * fold, (b + w) * fold, lerp(2.7, 2.2, s));
+      const u = 1 - i / NU, th = lerp(o, 2 * Math.PI - o, u); const fold = 1 + s * (0.085 * Math.sin(th * 7 + 0.6) + 0.04 * Math.sin(th * 12 + 1.9)) * (1 - 0.4 * om); const w = flap * s * (0.035 * Math.sin(th * 2.3 + s * 4.2 - f * 0.21) + 0.02 * Math.sin(th * 4.1 - s * 3 - f * 0.34)); const xy = sup(th, (a + w) * fold, (b + w) * fold, lerp(2.7, 2.2, s));
       v1.set(xy[0], xy[1], 0.004 - s * CLEN + 0.5 * om * s * s * 0.22); v2.copy(v1); v1.applyMatrix4(tor); v2.applyMatrix4(M); v1.lerp(v2, wj); const bk = 0.3 + 0.7 * ss(0.5 - 0.6 * Math.cos(th)); v1.x += wind[0] * s * s * bk; v1.y += -wind[2] * s * s * bk; v1.z += wind[1] * s * s * bk;
       if (sit < 0.99) { const lx = (a: THREE.Vector3) => (a.x - p0.root[0]) * cy + (a.y - p0.root[1]) * sy, ly = (a: THREE.Vector3) => -(a.x - p0.root[0]) * sy + (a.y - p0.root[1]) * cy; let X = lx(v1), Y = ly(v1); for (const L of legs) { const z = v1.z, k = z > L[1].z ? 0 : 1, t = c01((L[k].z - z) / Math.max(0.03, L[k].z - L[k + 1].z)); c.copy(L[k]).lerp(L[k + 1], t); const cX = lx(c), cY = ly(c), w = (1 - ss((Math.abs(X - cX) - 0.095) / 0.12)) * ss(s / 0.25), R = 0.105; if (Math.cos(th) > 0) Y = lerp(Y, Math.min(Y, cY - R), w); else Y = lerp(Y, Math.max(Y, cY + R), w); } v1.x = p0.root[0] + X * cy - Y * sy; v1.y = p0.root[1] + X * sy + Y * cy; }
       if (sit > 0.01) { // seated: each half drapes over its own thigh, then hangs past the knee
@@ -243,16 +243,16 @@ const skirt = (geo: THREE.BufferGeometry, pose: (f: number) => CharPose, f: numb
   P.needsUpdate = true; geo.computeVertexNormals();
 };
 
-const SNU = 20, SNV = 34;
+const SNU = 36, SNV = 84;
 /** sleeve + shoulder as ONE surface (rig world space): slopes from the collar over the shoulder, bends softly at the elbow, ends in a cuff */
 const sleeve = (geo: THREE.BufferGeometry, l: Record<string, THREE.Matrix4>, sd: 'L' | 'R') => {
   const sx = sd === 'L' ? 1 : -1, ch = worldOf(l, 'chest'), el = worldOf(l, `el${sd}`); const V = (m: THREE.Matrix4, x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(m); const E = V(el, 0, 0, 0), S0 = V(ch, sx * 0.25, 0, -0.05), W0 = V(el, 0, 0, -0.238);
-  const c = new THREE.CatmullRomCurve3([V(ch, sx * 0.045, 0.012, -0.03), V(ch, sx * 0.17, 0.008, -0.024), S0, S0.clone().lerp(E, 0.45), S0.clone().lerp(E, 0.86), E.clone().lerp(W0, 0.16), E.clone().lerp(W0, 0.6), W0], false, 'centripetal'); const R = [0.064, 0.078, 0.075, 0.066, 0.059, 0.0575, 0.052, 0.05];
+  const c = new THREE.CatmullRomCurve3([/* SETIN */ V(ch, sx * 0.12, 0.012, -0.045), V(ch, sx * 0.19, 0.008, -0.032), S0, S0.clone().lerp(E, 0.45), S0.clone().lerp(E, 0.86), E.clone().lerp(W0, 0.16), E.clone().lerp(W0, 0.6), W0], false, 'centripetal'); const R = [0.05, 0.066, 0.068, 0.058, 0.052, 0.0515, 0.046, 0.047];
   const P = geo.attributes.position as THREE.BufferAttribute; let n = new THREE.Vector3(0, 0, 1).transformDirection(ch); const T0 = new THREE.Vector3();
-  for (let j = 0; j <= SNV; j++) { const t = j / SNV, q = c.getPoint(t), T = c.getTangent(t); if (j) n.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(T0, T)); T0.copy(T); n.addScaledVector(T, -n.dot(T)).normalize(); const b = T.clone().cross(n); const k = t * 7, i0 = Math.min(6, Math.floor(k)); let r = lerp(R[i0], R[i0 + 1], ss(k - i0)); r *= 1 + 0.035 * Math.sin(t * 46) * Math.exp(-(((t - 0.62) / 0.12) ** 2)); if (t > 0.93) r *= 1.09; for (let i = 0; i <= SNU; i++) { const a = (i / SNU) * 6.28319, ex = Math.cos(a) * r * (t < 0.3 ? 0.86 : 1), ey = Math.sin(a) * r; P.setXYZ(j * (SNU + 1) + i, q.x + n.x * ex + b.x * ey, q.y + n.y * ex + b.y * ey, q.z + n.z * ex + b.z * ey); } }
+  for (let j = 0; j <= SNV; j++) { const t = j / SNV, q = c.getPoint(t), T = c.getTangent(t); if (j) n.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(T0, T)); T0.copy(T); n.addScaledVector(T, -n.dot(T)).normalize(); const b = T.clone().cross(n); const k = t * 7, i0 = Math.min(6, Math.floor(k)); let r = lerp(R[i0], R[i0 + 1], ss(k - i0)); r *= 1 - 0.05 * gs(t - 0.27, 0.012); if (t > 0.93) r *= 1.09; for (let i = 0; i <= SNU; i++) { const a = (i / SNU) * 6.28319, cr = 1 + 0.055 * Math.sin(t * 78 + 1.5 * Math.sin(a + 0.6)) * gs(t - 0.62, 0.085) * (0.45 + 0.55 * Math.cos(a - 1.2)) + 0.03 * Math.sin(t * 95 + 2 * Math.sin(a)) * gs(t - 0.86, 0.045) + 0.028 * Math.sin(a * 3 + t * 20) * gs(t - 0.42, 0.1), ex = Math.cos(a) * r * cr * lerp(0.9, 1, ss(c01((t - 0.24) / 0.16))), ey = Math.sin(a) * r * cr; P.setXYZ(j * (SNU + 1) + i, q.x + n.x * ex + b.x * ey, q.y + n.y * ex + b.y * ey, q.z + n.z * ex + b.z * ey); } }
   P.needsUpdate = true; geo.computeVertexNormals();
 };
-const COAT2 = (() => { const m = MX.coat.clone(); m.side = THREE.DoubleSide; return rimify(m, 0.62, 3.2); })();
+const COAT2 = (() => { const m = MX.coat.clone(); m.side = THREE.DoubleSide; return rimify(m, 0.3, 3.2); })();
 
 // ------------------------------------------------------------------ gloved hand. h = [index, middle, ring, pinky curl 0..1, thumb curl, thumb opposition, roll deg, pitch deg, spread]
 const caps = new Map<string, THREE.BufferGeometry>();
@@ -306,6 +306,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
 
 const CONV = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
 const AuCast: React.FC<{ o: O }> = ({ o }) => {
+  toonContrast();
   const f = useCurrentFrame();
   const world = useMemo(() => new World({ id: o.id, frames: 99999, sets: { main: [0, 0, 0] }, actors: o.actors.map((a: any) => ({ ...a, set: 'main' })) as any, props: [], shots: [{ at: 0, set: 'main', keys: [{ at: 0, pos: [0, -3, 1.5], aim: [0, 0, 1] }] }] } as any), [o]);
   if (sample<number>(o.keys, 'visible', f, 1) < 0.5) return null; const s = o.sc ?? 1;
