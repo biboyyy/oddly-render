@@ -22,10 +22,11 @@ export const VrmNar: React.FC<{ o: any }> = ({ o }) => {
       vrm.scene.userData.ready = true;
     }
     for (const [n, s] of [['leftUpperArm', 1], ['rightUpperArm', -1]] as const) { const b = vrm.humanoid.getNormalizedBoneNode(n); if (b) b.rotation.z = s * 1.25; }
+    vrm.scene.traverse((m: any) => { if (m.isMesh) for (const q of Array.isArray(m.material) ? m.material : [m.material]) if (/Tops/.test(q.name)) q.visible = !o.notop; });
     vrm.expressionManager?.resetValues();
     for (const [k, v] of Object.entries(o.shape ?? {})) vrm.expressionManager?.setValue(k, v as number);
     vrm.update(0);
-  }, [vrm, JSON.stringify(o.shape)]);
+  }, [vrm, JSON.stringify(o.shape), o.notop]);
   return (
     <group position={o.pos ?? [0, 0, 0]} scale={o.scale ?? 1}>
       <primitive object={vrm.scene} />
