@@ -40,9 +40,9 @@ let deep = false;
 export const toonContrast = () => { if (deep) return; deep = true; const g = toonGradient(); (g.image.data as Uint8Array).set([176, 178, 190, 255, 222, 222, 226, 255, 255, 255, 255, 255]); g.needsUpdate = true; };
 
 /** FORMSH: sculpted shadow side shared by toon and standard materials. fsD = world direction to the key light, fsK = strength (0 = off) */
-export const FORM = { fsD: { value: new THREE.Vector3(-0.6, 0.6, 0.5) }, fsK: { value: 0 }, fsC: { value: new THREE.Color(0.3, 0.35, 0.5) } };
+export const FORM = { fsD: { value: new THREE.Vector3(-0.6, 0.6, 0.5) }, fsK: { value: 0 }, fsC: { value: new THREE.Color(0.2, 0.25, 0.4) } };
 export const FORM_HEAD = 'uniform vec3 fsD; uniform float fsK; uniform vec3 fsC;\n';
-export const FORM_BODY = '{ float fs = smoothstep(-0.22, 0.42, dot(normalize(normal), normalize((viewMatrix * vec4(fsD, 0.0)).xyz))); outgoingLight *= mix(vec3(1.0), mix(fsC, vec3(1.1, 1.07, 1.02), fs), fsK); }\n';
+export const FORM_BODY = '{ float fs = smoothstep(-0.12, 0.5, dot(normalize(normal), normalize((viewMatrix * vec4(fsD, 0.0)).xyz))); outgoingLight *= mix(vec3(1.0), mix(fsC, vec3(1.1, 1.07, 1.02), fs), fsK); }\n';
 /** faces do not catch the ragged shadow of their own hair while the form shadow is on */
 export const formOn = () => FORM.fsK.value > 0;
 
