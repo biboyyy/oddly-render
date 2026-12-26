@@ -15,8 +15,8 @@ export const VrmNar: React.FC<{ o: any }> = ({ o }) => {
   const slick = useGLTF(staticFile('models/slickback_fit.glb')) as any;
   const vrm = gltf.userData.vrm as VRM;
   const hair = useMemo(() => {
-    const src = slick.scene.getObjectByName('Hair') as THREE.Mesh; const m = new THREE.Mesh(src.geometry, (src.material as THREE.MeshStandardMaterial).clone());
-    const mt = m.material as THREE.MeshStandardMaterial; mt.color.set(o.hc ?? '#8f8aa8'); mt.roughness = 0.5; mt.side = THREE.DoubleSide; m.castShadow = true; m.frustumCulled = false; return m;
+    const src = slick.scene.getObjectByName('Hair') as THREE.Mesh; const g = src.geometry.clone(), P = g.attributes.position, N = g.attributes.normal.clone() as THREE.BufferAttribute, q = new THREE.Vector3(), r = new THREE.Vector3(); /* soft normals: head-shaped shading, no white flecks */ for (let i = 0; i < P.count; i++) { r.set(P.getX(i), P.getY(i) - 1.64, P.getZ(i)).normalize(); q.fromBufferAttribute(N, i); if (q.dot(r) < 0) q.negate(); q.multiplyScalar(0.25).add(r).normalize(); N.setXYZ(i, q.x, q.y, q.z); } g.setAttribute('normal', N); const m = new THREE.Mesh(g, (src.material as THREE.MeshStandardMaterial).clone());
+    const mt = m.material as THREE.MeshStandardMaterial; mt.color.set(o.hc ?? '#8f8aa8'); mt.roughness = 0.58; mt.normalScale.set(0.35, 0.35); mt.side = THREE.DoubleSide; m.castShadow = true; m.frustumCulled = false; return m;
   }, [slick]);
   useMemo(() => {
     if (!vrm.scene.userData.ready) {
