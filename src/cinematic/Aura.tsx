@@ -262,15 +262,15 @@ const caps = new Map<string, THREE.BufferGeometry>();
 const cap = (r: number, l: number) => { const k = `${r}|${l}`; let g = caps.get(k); if (!g) { g = new THREE.CapsuleGeometry(r, l, 5, 12); g.rotateX(Math.PI / 2); g.translate(0, 0, -l / 2); caps.set(k, g); } return g; };
 const PALM = (() => { const g = new THREE.SphereGeometry(1, 24, 16); const p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const f = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e); p.setXYZ(i, f(p.getX(i), 0.6) * 0.041, f(p.getY(i), 0.7) * 0.0185, f(p.getZ(i), 0.65) * 0.049); } g.computeVertexNormals(); return g; })();
 export const HAND0 = [0.4, 0.46, 0.52, 0.58, 0.4, 0.45, 80, 0, 0];
-const Hand: React.FC<{ sx: number; h: number[]; children?: React.ReactNode }> = ({ sx, h, children }) => (
+const Hand: React.FC<{ sx: number; h: number[]; gm?: THREE.Material; children?: React.ReactNode }> = ({ sx, h, gm = MX.glove, children }) => (
   <group rotation={[h[7] * DEG, 0, -sx * h[6] * DEG]}>
-    <mesh geometry={cap(0.034, 0.03)} material={MX.glove} position={[0, 0, 0.03]} castShadow />
-    <mesh material={MX.seam} position={[0, 0, 0.024]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.0365, 0.0365, 0.004, 20]} /></mesh>
-    <mesh geometry={PALM} material={MX.glove} position={[0, 0, -0.047]} castShadow />
+    <mesh geometry={cap(0.034, 0.03)} material={gm} position={[0, 0, 0.03]} castShadow />
+    <mesh visible={gm === MX.glove} material={MX.seam} position={[0, 0, 0.024]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.0365, 0.0365, 0.004, 20]} /></mesh>
+    <mesh geometry={PALM} material={gm} position={[0, 0, -0.047]} castShadow />
     {[0, 1, 2, 3].map((i) => { const c = h[i], L = [0.95, 1.06, 1, 0.8][i], r = [0.0115, 0.0118, 0.0114, 0.0102][i]; return (
-      <group key={i} position={[-sx * (0.0295 - i * 0.0195), 0.001, -0.086 + 0.004 * Math.abs(i - 1.3)]} rotation={[0, sx * (1.4 - i) * 0.1 * h[8] * 3, 0]}><group rotation={[c * 1.45, 0, 0]}><mesh geometry={cap(r, 0.036 * L)} material={MX.glove} castShadow />
-        <group position={[0, 0, -0.036 * L]} rotation={[c * 1.7, 0, 0]}><mesh geometry={cap(r * 0.96, 0.025 * L)} material={MX.glove} castShadow /><group position={[0, 0, -0.025 * L]} rotation={[c * 1.05, 0, 0]}><mesh geometry={cap(r * 0.9, 0.016 * L)} material={MX.glove} castShadow /></group></group></group></group>); })}
-    <group position={[-sx * 0.033, 0.006, -0.026]} rotation={[h[5] * 1.05, sx * (0.75 - 0.55 * h[5]), 0]}><mesh geometry={cap(0.0145, 0.034)} material={MX.glove} castShadow /><group position={[0, 0, -0.034]} rotation={[h[4] * 0.9, -sx * h[4] * 0.35, 0]}><mesh geometry={cap(0.0125, 0.027)} material={MX.glove} castShadow /></group></group>
+      <group key={i} position={[-sx * (0.0295 - i * 0.0195), 0.001, -0.086 + 0.004 * Math.abs(i - 1.3)]} rotation={[0, sx * (1.4 - i) * 0.1 * h[8] * 3, 0]}><group rotation={[c * 1.45, 0, 0]}><mesh geometry={cap(r, 0.036 * L)} material={gm} castShadow />
+        <group position={[0, 0, -0.036 * L]} rotation={[c * 1.7, 0, 0]}><mesh geometry={cap(r * 0.96, 0.025 * L)} material={gm} castShadow /><group position={[0, 0, -0.025 * L]} rotation={[c * 1.05, 0, 0]}><mesh geometry={cap(r * 0.9, 0.016 * L)} material={gm} castShadow /></group></group></group></group>); })}
+    <group position={[-sx * 0.033, 0.006, -0.026]} rotation={[h[5] * 1.05, sx * (0.75 - 0.55 * h[5]), 0]}><mesh geometry={cap(0.0145, 0.034)} material={gm} castShadow /><group position={[0, 0, -0.034]} rotation={[h[4] * 0.9, -sx * h[4] * 0.35, 0]}><mesh geometry={cap(0.0125, 0.027)} material={gm} castShadow /></group></group>
     {children}
   </group>
 );
@@ -278,6 +278,26 @@ const Hand: React.FC<{ sx: number; h: number[]; children?: React.ReactNode }> = 
 const N: React.FC<{ m: M4; children?: React.ReactNode }> = ({ m, children }) => <group matrixAutoUpdate={false} matrix={m}>{children}</group>;
 const tube = (() => { const m = new Map<string, THREE.BufferGeometry>(); return (r0: number, r1: number, l: number) => { const k = `${r0}|${r1}|${l}`; let g = m.get(k); if (!g) { g = new THREE.CylinderGeometry(r0, r1, l, 24, 1); g.rotateX(Math.PI / 2); g.translate(0, 0, -l / 2); m.set(k, g); } return g; }; })();
 const S1 = new THREE.SphereGeometry(1, 24, 16);
+// ------------------------------------------------------------------ BAREBODY: body in shorts on the same joints (proportion checks only)
+const crv = (K: number[][], t: number) => { let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const a = K[i - 1], b = K[i], p = K[Math.max(0, i - 2)], n = K[Math.min(K.length - 1, i + 1)], d = b[0] - a[0], u = c01((t - a[0]) / d); return a.map((v, k) => { const m0 = ((b[k] - p[k]) / (b[0] - p[0])) * d, m1 = ((n[k] - v) / (n[0] - a[0])) * d, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * m1; }); };
+const TORSO: number[][] = [[-0.1, 0.13, 0.1], [-0.04, 0.158, 0.108], [0.02, 0.157, 0.105], [0.1, 0.139, 0.094], [0.16, 0.139, 0.092], [0.24, 0.164, 0.102], [0.32, 0.196, 0.114], [0.4, 0.212, 0.112], [0.45, 0.2, 0.096], [0.485, 0.145, 0.079], [0.515, 0.088, 0.068], [0.56, 0.063, 0.062]];
+const torsoGeo = (z0: number, z1: number, off: number, mus: number) => grid(160, 130, (u, v) => { const th = u * 2 * Math.PI, z = lerp(z0, z1, v), [, a, b] = crv(TORSO, z), q = sup(th, a, b, 2.25), ax = Math.abs(q[0]), fr = ss(c01(Math.cos(th) * 1.6)), bk = ss(c01(-Math.cos(th) * 1.6));
+  const pec = 0.015 * gs(ax - 0.088, 0.062) * (z > 0.365 ? gs(z - 0.365, 0.06) : gs(z - 0.365, 0.028)), st = -0.005 * gs(q[0], 0.011) * ss(c01((z - 0.05) / 0.04)) * ss(c01((0.44 - z) / 0.05)), row = Math.pow(Math.abs(Math.sin(((z - 0.075) / 0.062) * Math.PI)), 0.7), abs = 0.0055 * gs(ax - 0.033, 0.021) * row * ss(c01((z - 0.04) / 0.04)) * ss(c01((0.275 - z) / 0.03)), col = 0.005 * gs(z - (0.452 + 0.05 * ax), 0.008) * gs(ax - 0.1, 0.07);
+  const spine = -0.009 * gs(q[0], 0.016) * ss(c01((0.45 - z) / 0.06)), sc = 0.008 * gs(ax - 0.095, 0.04) * gs(z - 0.385, 0.045), lat = 0.007 * gs(ax - 0.12, 0.045) * gs(z - 0.29, 0.07), gl = 0.026 * gs(ax - 0.07, 0.05) * gs(z + 0.05, 0.045);
+  const d = off + mus * (fr * (pec + st + abs + col) + bk * (spine + sc + lat)) + bk * gl, nl = Math.hypot(q[0] / a, q[1] / b) || 1; return [q[0] + (q[0] / a / nl) * (off + mus * 0.004 * gs(z - 0.31, 0.07)), q[1] + (q[1] / b / nl) * d, z]; });
+/** limb along -z: rows [t, rx, ry, offset y (+ = back)] */
+const limb = (len: number, K: number[][], t0: number, t1: number, off = 0) => grid(40, 60, (u, v) => { const t = lerp(t1, t0, v), [, rx, ry, oy] = crv(K, t), th = u * 2 * Math.PI; return [Math.sin(th) * (rx + off), -Math.cos(th) * (ry + off) + oy, -t * len]; });
+const B_UP = [[-0.22, 0.002, 0.002, 0], [-0.17, 0.036, 0.036, 0], [-0.05, 0.058, 0.058, 0], [0.12, 0.062, 0.062, 0], [0.3, 0.052, 0.053, 0], [0.52, 0.047, 0.051, 0], [0.78, 0.041, 0.043, 0], [1.0, 0.036, 0.037, 0], [1.1, 0.03, 0.03, 0]], B_FO = [[-0.13, 0.002, 0.002, 0], [-0.08, 0.026, 0.026, 0], [0.0, 0.037, 0.037, 0], [0.2, 0.043, 0.041, 0], [0.45, 0.038, 0.035, 0], [0.75, 0.029, 0.026, 0], [1.0, 0.027, 0.023, 0]];
+const B_TH = [[-0.12, 0.07, 0.075, 0], [0.0, 0.09, 0.094, 0], [0.25, 0.088, 0.094, 0], [0.55, 0.076, 0.081, 0], [0.85, 0.058, 0.061, 0], [1.0, 0.052, 0.055, 0], [1.1, 0.04, 0.042, 0]], B_CA = [[-0.12, 0.03, 0.03, 0], [-0.04, 0.049, 0.05, 0], [0.08, 0.05, 0.052, 0.004], [0.3, 0.055, 0.06, 0.014], [0.55, 0.045, 0.048, 0.01], [0.82, 0.032, 0.036, 0.004], [1.0, 0.034, 0.04, 0.002], [1.08, 0.03, 0.038, 0]];
+const BB = { torso: torsoGeo(-0.02, 0.56, 0, 1), short: torsoGeo(-0.1, 0.05, 0.006, 0), band: torsoGeo(0.036, 0.062, 0.0085, 0), up: limb(0.29, B_UP, -0.22, 1.1), fo: limb(0.28, B_FO, -0.13, 1.0), th: limb(0.37, B_TH, -0.12, 1.1), ca: limb(0.34, B_CA, -0.12, 1.08), leg: limb(0.37, B_TH, -0.1, 0.52, 0.0095) };
+const BSK = rimify(std('#c69a7e', 0.68, 0, { side: THREE.DoubleSide }), 0.15, 3), BSH = std('#2a3140', 0.9, 0, { side: THREE.DoubleSide }), BBD = std('#d8dde6', 0.8, 0, { side: THREE.DoubleSide });
+const Bare: React.FC<{ l: Record<string, THREE.Matrix4>; p: CharPose; head: React.ReactNode; hand: (s: 'L' | 'R') => number[] }> = ({ l, p, head, hand }) => { const M = (g: THREE.BufferGeometry, m: THREE.Material = BSK) => <mesh geometry={g} material={m} castShadow receiveShadow />; return (
+  <N m={l.root}><N m={l.hips}><mesh geometry={S1} material={BSH} scale={[0.158, 0.106, 0.075]} position={[0, 0.004, -0.045]} castShadow />
+    {(['L', 'R'] as const).map((s) => <N key={s} m={l[`hip${s}`]}>{M(BB.th)}{M(BB.leg, BSH)}<N m={l[`knee${s}`]}>{M(BB.ca)}<N m={l[`ankle${s}`]}><group rotation={[-(p.legs[s][0] + p.legs[s][1]) * 0.85, 0, 0]}>
+      <mesh geometry={S1} material={BSK} position={[0, 0.012, -0.03]} scale={[0.034, 0.042, 0.033]} castShadow /><mesh geometry={S1} material={BSK} position={[0, -0.06, -0.036]} scale={[0.04, 0.085, 0.025]} castShadow />{[0, 1, 2, 3, 4].map((k) => <mesh key={k} geometry={S1} material={BSK} position={[(s === 'L' ? 1 : -1) * (-0.026 + k * 0.0145), -0.136 + k * 0.0065, -0.049]} scale={k ? [0.0085, 0.017, 0.0105] : [0.0125, 0.021, 0.013]} castShadow />)}</group></N></N></N>)}
+    <N m={l.spine}><N m={l.breath}>{M(BB.torso)}{M(BB.short, BSH)}{M(BB.band, BBD)}<N m={l.chest}><N m={l.neck}><mesh geometry={tube(0.057, 0.064, 0.24)} material={BSK} position={[0, 0.008, 0.2]} castShadow />{head}</N>
+      {(['L', 'R'] as const).map((s) => <N key={s} m={l[`sh${s}`]}>{M(BB.up)}<N m={l[`el${s}`]}>{M(BB.fo)}<group position={[0, 0, -L2 + 0.018]}><Hand sx={s === 'L' ? 1 : -1} h={hand(s)} gm={BSK} /></group></N></N>)}</N></N></N>
+  </N></N>); };
 /** the narrator. o.hk = {L:[{at,h}],R:[...]} hand tracks, o.gz = [{at,g:[x,y]}] gaze, o.keys: sit 0..1, wind [x,y,z], flap; o.hold = things carried in a hand frame */
 const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o, pose, f }) => {
   const p = pose(f), l = fk(p); const sit = sample<number>(o.keys, 'sit', f, o.sit ?? 0), wind = sample<number[]>(o.keys, 'wind', f, o.wind ?? [0, 0, 0]), flap = sample<number>(o.keys, 'flap', f, o.flap ?? 0.35);
@@ -288,6 +308,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
     <N m={l[`sh${s}`]}><N m={l[`el${s}`]}>{[0, 1].map((k) => <mesh key={k} geometry={S1} material={MX.steel} scale={0.0065} position={[-sx * 0.05, 0.03, -0.2 - k * 0.02]} />)}
         <group position={[0, 0, -L2 + 0.018]}><Hand sx={sx} h={h}>{(o.hold ?? []).filter((q: any) => q.hand === s).map((q: any, i: number) => { if (sample<number>(q.keys, 'visible', f, 1) < 0.5) return null; return <group key={i} position={sample<number[]>(q.keys, 'pos', f, q.pos ?? [0, 0, 0]) as any} rotation={rad(sample<number[]>(q.keys, 'rot', f, q.rot ?? [0, 0, 0]))}><PropBody o={q} f={f} /></group>; })}</Hand></group>
       </N></N>); };
+  if (o.bare) return <Bare l={l} p={p} hand={(s) => sample<number[]>(o.hk?.[s], 'h', f, HAND0)} head={<N m={l.head}><group position={[0, 0, 0.04 / HEAD_SCALE]} scale={(o.hs ?? 0.75) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} chin={o.chin} /></group></N>} />;
   return (
     <>
       <mesh geometry={sk} material={MX.coat} castShadow receiveShadow frustumCulled={false} /><mesh geometry={sk} material={MX.coatIn} frustumCulled={false} />{slv.map((g, i) => <mesh key={i} geometry={g} material={COAT2} castShadow receiveShadow frustumCulled={false} />)}
@@ -432,8 +453,11 @@ const Splash: React.FC<{ o: any; f: number }> = ({ o, f }) => {
   const ms: THREE.Matrix4[] = []; for (let k = 0; k < 17; k++) { const h = hr(k + 2), a = Math.max(0, t - 0.03 * hr(k)), an = hr(k + 5) * 6.283, sp = 0.18 + 0.3 * hr(k + 8); const V = new THREE.Vector3(v[0] * (0.7 + 0.5 * h) + Math.cos(an) * sp, v[1] * (0.72 + 0.42 * hr(k + 3)), v[2] * (0.75 + 0.5 * h) + Math.sin(an) * sp * 0.7); const p = new THREE.Vector3(V.x * a, V.y * a - 4.9 * a * a, V.z * a); if (p.y < -0.03) continue; const d = new THREE.Vector3(V.x, V.y - 9.8 * a, V.z), L = 1.5 + 0.7 * Math.min(2, d.length()); const r = (0.0032 + 0.0085 * Math.pow(hr(k + 11), 1.8)) * (o.rk ?? 1) * ss(a / 0.22); if (r < 0.0008) continue; const m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(r, r * L, r)); ms.push(m); }
   return <group>{geos.map((g, i) => <mesh key={i} geometry={g} material={mt} castShadow frustumCulled={false} />)}<Inst geo={G_S} mat={mt} mats={ms} /></group>;
 };
+/** height chart: plane o.w x o.h units, o.u = units per cm, 0 cm at the bottom edge */
+const chartTex = (W: number, H: number, u: number) => ctex(`auchart${W}|${H}|${u.toFixed(5)}`, 1024, Math.round((1024 * H) / W), (g, w, h) => { const y = (cm: number) => h - ((cm * u) / H) * h; g.fillStyle = '#c9ced6'; g.fillRect(0, 0, w, h); for (let c = 0; c * u < H; c += 5) { const m = c % 10 === 0; g.fillStyle = m ? '#2b3240' : 'rgba(43,50,64,0.35)'; g.fillRect(0, y(c) - (m ? 2 : 1), w, m ? 4 : 2); if (m && c > 0) { g.fillStyle = '#c9ced6'; for (const x of [70, w - 70]) g.fillRect(x - 62, y(c) - 24, 124, 48); g.fillStyle = c % 50 === 0 ? '#b3202a' : '#1c2230'; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const x of [70, w - 70]) g.fillText(String(c), x, y(c) + 2); } } });
 function PropB({ o, f, S }: PB): React.ReactElement | null {
   switch (o.kind) {
+    case 'chart': return <mesh position={[0, o.h / 2, 0]} receiveShadow><planeGeometry args={[o.w, o.h]} /><meshStandardMaterial map={chartTex(o.w, o.h, o.u)} roughness={0.95} /></mesh>;
     case 'cup': return <Cup full={o.full} c={o.c} />;
     case 'table': return <group><Cy r0={0.36} h={0.035} p={[0, 0.602, 0]} c="#8a5c3a" r={0.32} seg={48} /><Cy r0={0.03} h={0.58} p={[0, 0.3, 0]} c="#2a201c" r={0.4} /><Cy r0={0.22} h={0.03} p={[0, 0.015, 0]} c="#2a201c" r={0.4} seg={32} /></group>;
     case 'chair': return <Chair p={[0, 0, 0]} ry={0} />;
