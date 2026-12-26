@@ -162,7 +162,7 @@ const skirt = (geo: THREE.BufferGeometry, pose: (f: number) => CharPose, f: numb
   const pt = (n: string) => new THREE.Vector3().setFromMatrixPosition(worldOf(l0, n)); const legs = (['L', 'R'] as const).map((s) => [pt(`hip${s}`), pt(`knee${s}`), pt(`ankle${s}`)]);
   const P = geo.attributes.position as THREE.BufferAttribute; const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(); const o0 = PROF[0][3];
   for (let j = 0; j <= NV; j++) {
-    const s = j / NV, lag = 8.5 * Math.pow(s, 1.25); const q = pose(f - lag), M = hip(q), q2 = pose(f - lag - 2); const om = Math.min(1, Math.abs(q.yaw - q2.yaw) * 4.2); const lead = Math.min(1, 0.13 / Math.max(0.001, Math.hypot(q.root[0] - p0.root[0], q.root[1] - p0.root[1])));
+    const s = j / NV, lag = 8.5 * Math.pow(s, 1.25); const q0 = pose(f - lag), q = { ...q0, yaw: p0.yaw + Math.max(-0.75 * s, Math.min(0.75 * s, q0.yaw - p0.yaw)) }, M = hip(q), q2 = { yaw: q.yaw - (q0.yaw - pose(f - lag - 2).yaw) }; const om = Math.min(1, Math.abs(q.yaw - q2.yaw) * 4.2); const lead = Math.min(1, 0.13 / Math.max(0.001, Math.hypot(q.root[0] - p0.root[0], q.root[1] - p0.root[1])));
     const e = M.elements; e[12] = p0.root[0] + (q.root[0] - p0.root[0]) * lead; e[13] = p0.root[1] + (q.root[1] - p0.root[1]) * lead;
     const fl = 1 + s * (0.34 + 0.75 * om), a = 0.182 * fl, b = 0.125 * (1 + s * (1.05 + 0.7 * om)), o = lerp(o0, 0.2 + 0.25 * om, Math.min(1, s * 1.3)), wj = ss(s / 0.2);
     for (let i = 0; i <= NU; i++) {
@@ -358,7 +358,7 @@ const Cup: React.FC<{ full?: boolean; c?: string }> = ({ full = true, c = '#e9e4
 /** coffee thrown out of a knocked cup: a thick tongue of liquid + ballistic drops. Source-frame driven, so a Warp freezes it in the air. o.at0, o.v = main velocity */
 const Splash: React.FC<{ o: any; f: number }> = ({ o, f }) => {
   const mt = useMemo(() => new THREE.MeshStandardMaterial({ color: '#4a2412', roughness: 0.06, metalness: 0.1, emissive: '#5a2c12', emissiveIntensity: 0.22 }), []); const v = o.v ?? [1.1, 2.0, 0.9], ms: THREE.Matrix4[] = []; const n = o.n ?? 90;
-  for (let k = 0; k < n; k++) { const t = (f - (o.at0 ?? 0)) / 30 - 0.05 * hr(k); if (t <= 0) continue; const q = k / n, a = hr(k + 3) * 6.283, sp = 0.12 + 0.62 * hr(k + 7) * q; const V = [v[0] * (0.35 + 0.8 * q) + Math.cos(a) * sp, v[1] * (0.55 + 0.5 * hr(k + 1)) + 0.25 * Math.sin(a * 2), v[2] * (0.35 + 0.8 * q) + Math.sin(a) * sp]; const y = V[1] * t - 4.9 * t * t; if (y < -0.045) continue; const r = (q < 0.45 ? 0.0125 - 0.009 * q : 0.003 + 0.0055 * hr(k + 11)) * (o.rk ?? 1); const st = 1 + 0.5 * hr(k + 2); ms.push(TRS(V[0] * t, y, V[2] * t, (V[1] - 9.8 * t) * -0.4, a, 0.3, r, r * st, r)); }
+  for (let k = 0; k < n; k++) { const t = (f - (o.at0 ?? 0)) / 30 - 0.05 * hr(k); if (t <= 0) continue; const q = k / n, a = hr(k + 3) * 6.283, sp = 0.12 + 0.62 * hr(k + 7) * q; const V = [v[0] * (0.35 + 0.8 * q) + Math.cos(a) * sp, v[1] * (0.55 + 0.5 * hr(k + 1)) + 0.25 * Math.sin(a * 2), v[2] * (0.35 + 0.8 * q) + Math.sin(a) * sp]; const y = V[1] * t - 4.9 * t * t; if (y < -0.045) continue; const r = (q < 0.45 ? 0.0125 - 0.009 * q : 0.003 + 0.0055 * hr(k + 11)) * (o.rk ?? 1); const st = 1 + 0.5 * hr(k + 2) + (q < 0.6 ? 3.2 : 1.2) * Math.exp(-4.5 * t); ms.push(TRS(V[0] * t, y, V[2] * t, (V[1] - 9.8 * t) * -0.4, a, 0.3, r, r * st, r)); }
   return ms.length ? <Inst geo={G_S} mat={mt} mats={ms} /> : null;
 };
 function PropB({ o, f, S }: PB): React.ReactElement | null {
