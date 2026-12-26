@@ -58,7 +58,7 @@ const gs = (v: number, s: number) => Math.exp(-((v / s) ** 2));
 /** nose: straight bridge from between the brows, full tip, wings */
 const nose = (x: number, z: number) => { const up = z > 0.14, w = up ? 0.0185 - 0.0065 * c01((z - 0.14) / 0.05) : 0.0185; return 0.045 * gs(x, w) * (up ? gs(z - 0.14, 0.041) : gs(z - 0.14, 0.0125)) + 0.015 * gs(Math.abs(x) - 0.021, 0.0085) * gs(z - 0.137, 0.0115); };
 /** profile: lips forward, dent under the lip, strong chin */
-const prof2 = (x: number, z: number) => 0.007 * gs(x, 0.032) * gs(z - 0.094, 0.015) - 0.007 * gs(x, 0.04) * gs(z - 0.058, 0.013) + 0.05 * gs(x, 0.055) * gs(z + 0.004, 0.036);
+const prof2 = (x: number, z: number) => 0.038 * gs(x, 0.078) * ss(c01((0.118 - z) / 0.058)) + 0.007 * gs(x, 0.032) * gs(z - 0.094, 0.015) - 0.007 * gs(x, 0.04) * gs(z - 0.058, 0.013) + 0.05 * gs(x, 0.055) * gs(z + 0.004, 0.036);
 /** square jaw seen from the front */
 const jawW = (z: number) => 1 + 0.17 * gs(z - 0.012, 0.042);
 const headPt = (X: number, Y: number, Z: number) => { const t = Math.max(0, -Z), z = HC + HRZ * Z * (Z < 0 ? LOW : 1); return [HRX * X * jaw(t) * jawW(z), HRY * Y * (1 - 0.12 * t) - 0.026 * t * t, z]; };
