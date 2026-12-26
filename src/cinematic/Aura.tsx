@@ -64,7 +64,9 @@ const CHIN: Record<string, Chin> = {
   B: { low: 0.96, j: 0.42, jp: 1.7, jw: 0.06, jz: 0.066, js: 0.036, c: 0.044, cw: 0.044, cz: 0.02, f: 0.02 },
 };
 const front = (Y: number) => ss(c01(-Y / 0.35));
-const prof2 = (v: Chin, x: number, z: number) => v.f * gs(x, 0.07) * ss(c01((0.118 - z) / 0.058)) + 0.006 * gs(x, 0.032) * gs(z - 0.094, 0.015) - 0.006 * gs(x, 0.036) * gs(z - 0.06, 0.012) + v.c * gs(x, v.cw) * gs(z - v.cz, 0.024);
+/** sculpted relief, + = forward: socket, eyeball, brow ridge, dent between the eyes, cheekbone, upper and lower lip */
+const relief = (x: number, z: number) => { const a = Math.abs(x); return -0.017 * gs(a - 0.074, 0.036) * gs(z - 0.205, 0.021) + 0.0085 * gs(a - 0.074, 0.025) * gs(z - 0.204, 0.012) + 0.006 * gs(a - 0.062, 0.045) * gs(z - 0.24, 0.013) - 0.009 * gs(x, 0.022) * gs(z - 0.212, 0.015) + 0.004 * gs(a - 0.095, 0.03) * gs(z - 0.168, 0.018) + 0.006 * gs(x, 0.022) * gs(z - 0.0995, 0.005) + 0.007 * gs(x, 0.02) * gs(z - 0.0865, 0.0055); };
+const prof2 = (v: Chin, x: number, z: number) => relief(x, z) + v.f * gs(x, 0.07) * ss(c01((0.118 - z) / 0.058)) + 0.006 * gs(x, 0.032) * gs(z - 0.094, 0.015) - 0.006 * gs(x, 0.036) * gs(z - 0.06, 0.012) + v.c * gs(x, v.cw) * gs(z - v.cz, 0.024);
 const jawX = (v: Chin, t: number, z: number) => (1 - v.j * Math.pow(t, v.jp)) * (1 + v.jw * gs(z - v.jz, v.js));
 /** unit sphere -> skull; the back narrows into the neck */
 const headPt = (v: Chin, X: number, Y: number, Z: number) => { const t = Math.max(0, -Z), z = HC + HRZ * Z * (Z < 0 ? v.low : 1), bk = ss(c01((Y + 0.1) / 0.5)); return [HRX * X * jawX(v, t, z), HRY * Y * (1 - 0.12 * t) * (1 - 0.4 * bk * ss(c01(t / 0.95))) - 0.026 * t * t, z]; };
@@ -95,7 +97,7 @@ const EARM = rimify(std('#cfa88f', 0.7, 0, { vertexColors: true, side: THREE.Dou
 const facePatch = (cv: Chin, x0: number, x1: number, z0: number, z1: number, off: number, nx = 40, nz = 26) => { const P: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = lerp(x0, x1, i / nx), z = lerp(z0, z1, j / nz); P.push(x, faceY(cv, x, z) - off, z); U.push(i / nx, j / nz); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
 const EX0 = -0.15, EX1 = 0.15, EZ0 = 0.13, EZ1 = 0.33, EK = 6400;
 const FACES = new Map<string, { head: THREE.BufferGeometry; eyes: THREE.BufferGeometry; mouth: THREE.BufferGeometry }>();
-const faceOf = (k: string) => { let q = FACES.get(k); if (!q) { const v = CHIN[k] ?? CHIN.A; q = { head: mkHead(v), eyes: facePatch(v, EX0, EX1, EZ0, EZ1, 0.0022), mouth: facePatch(v, -0.055, 0.055, 0.055, 0.125, 0.0024, 44, 32) }; FACES.set(k, q); } return q; };
+const faceOf = (k: string) => { let q = FACES.get(k); if (!q) { const v = CHIN[k] ?? CHIN.A; q = { head: mkHead(v), eyes: facePatch(v, EX0, EX1, EZ0, EZ1, 0.0018, 150, 100), mouth: facePatch(v, -0.055, 0.055, 0.055, 0.125, 0.0024, 44, 32) }; FACES.set(k, q); } return q; };
 
 type G2 = CanvasRenderingContext2D;
 /** both eyes + brows. open 0..1, gx/gy gaze -1..1, bz/br brow; `em` = emissive pass (iris and catchlights only) */
@@ -103,8 +105,8 @@ const drawEyes = (g: G2, k: number, open: number, gx: number, gy: number, bz: nu
   const W = (EX1 - EX0) * k, H = (EZ1 - EZ0) * k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); if (em) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
   g.setTransform(k, 0, 0, -k, -EX0 * k, EZ1 * k); g.lineCap = 'round'; g.lineJoin = 'round';
   for (const q of [-1, 1]) {
-    const inn = [q * 0.036, 0.1985], out = [q * 0.121, 0.2115]; const up = -0.0085 + 0.034 * open, lo = -0.0135 * (1 - 0.75 * Math.min(1, ck));
-    const top = (g2: G2, d = 0) => g2.bezierCurveTo(q * 0.052, 0.2 + up + d, q * 0.096, 0.2085 + up + d, out[0], out[1] + d * 0.4);
+    const inn = [q * 0.036, 0.1985], out = [q * 0.111, 0.2115]; const up = -0.0085 + 0.034 * open, lo = -0.0135 * (1 - 0.75 * Math.min(1, ck));
+    const top = (g2: G2, d = 0) => g2.bezierCurveTo(q * 0.052, 0.2 + up + d, q * 0.09, 0.2085 + up + d, out[0], out[1] + d * 0.4);
     const lid = () => { g.beginPath(); g.moveTo(inn[0], inn[1]); top(g); g.bezierCurveTo(q * 0.104, 0.2045 + lo * 0.75, q * 0.062, 0.198 + lo, inn[0], inn[1]); g.closePath(); };
     if (!em) { // socket shade + crease
       const s = g.createRadialGradient(q * 0.076, 0.226, 0.004, q * 0.076, 0.222, 0.052); s.addColorStop(0, 'rgba(70,52,72,0.42)'); s.addColorStop(1, 'rgba(70,52,72,0)'); g.fillStyle = s; g.beginPath(); g.ellipse(q * 0.076, 0.22, 0.056, 0.038, 0, 0, 7); g.fill();
@@ -122,7 +124,7 @@ const drawEyes = (g: G2, k: number, open: number, gx: number, gy: number, bz: nu
     g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx - 0.0056, cz + 0.0022, 0.0026, 0.003, 0.3, 0, 7); g.fill(); g.globalAlpha = 0.75; g.beginPath(); g.arc(cx + 0.0054, cz - 0.0062, 0.0014, 0, 7); g.fill(); g.globalAlpha = 1; g.restore();
     if (em) continue;
     // upper lid: heavy tapered line with an outer flick; lower lid thin
-    g.fillStyle = '#090b12'; g.beginPath(); g.moveTo(inn[0] - q * 0.002, inn[1] - 0.0015); top(g, 0); g.lineTo(q * 0.1285, 0.2175); g.bezierCurveTo(q * 0.1, 0.2175 + up, q * 0.052, 0.2068 + up, inn[0] - q * 0.002, inn[1] - 0.0015); g.closePath(); g.fill();
+    g.fillStyle = '#090b12'; g.beginPath(); g.moveTo(inn[0] - q * 0.002, inn[1] - 0.0015); top(g, 0); g.lineTo(q * 0.1165, 0.2165); g.bezierCurveTo(q * 0.094, 0.2175 + up, q * 0.052, 0.2068 + up, inn[0] - q * 0.002, inn[1] - 0.0015); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(30,18,26,0.75)'; g.lineWidth = 0.0013; g.beginPath(); g.moveTo(q * 0.05, 0.1895); g.bezierCurveTo(q * 0.062, 0.183, q * 0.1, 0.188, out[0], out[1]); g.stroke();
     const by = 0.2315 + bz * 0.95 + 0.006 * open + as * (q > 0 ? 0.0125 : -0.004), tl = Math.tan(-br * 1.15 + 0.03 - (q > 0 ? as * 0.1 : 0)); const fw = c01((-br - 0.17) / 0.2); if (fw > 0.02) { g.strokeStyle = `rgba(86,50,54,${0.6 * fw})`; g.lineWidth = 0.0016; g.beginPath(); g.moveTo(q * 0.0095, by - 0.013); g.quadraticCurveTo(q * 0.0065, by - 0.002, q * 0.0105, by + 0.009); g.stroke(); } const P = (x: number, z: number): [number, number] => [q * x, by + z + (x - 0.08) * tl];
     g.fillStyle = '#0d0f16'; g.beginPath(); g.moveTo(...P(0.024, -0.0045)); g.quadraticCurveTo(...P(0.07, 0.0045), ...P(0.104, 0.0062)); g.quadraticCurveTo(...P(0.124, 0.0035), ...P(0.139, -0.005)); g.quadraticCurveTo(...P(0.112, 0.0008), ...P(0.09, -0.0008)); g.quadraticCurveTo(...P(0.055, -0.0045), ...P(0.026, -0.0125)); g.closePath(); g.fill();
