@@ -74,6 +74,23 @@ const hollow = (x: number, z: number) => { const u = c01((0.165 - z) / 0.085), c
 const mkHead = (cv: Chin) => { const g = new THREE.SphereGeometry(1, 300, 240); g.rotateX(Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute; const C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = headPt(cv, p.getX(i), p.getY(i), p.getZ(i)); const fr = q[1] < 0.03 ? 1 : 0, h = fr * hollow(q[0], q[2]); const cb = fr * Math.exp(-(((Math.abs(q[0]) - 0.112) / 0.03) ** 2) - (((q[2] - 0.166) / 0.018) ** 2)); p.setXYZ(i, q[0] * (1 - 0.035 * h + 0.03 * cb), q[1] - (q[1] < 0 ? nose(q[0], q[2]) + prof2(cv, q[0], q[2]) * front(p.getY(i)) : 0) + 0.004 * h - 0.003 * cb, q[2]); const sk = fr * Math.exp(-(((Math.abs(q[0]) - 0.06) / 0.034) ** 2) - (((q[2] - 0.225) / 0.016) ** 2)); const ns = fr * Math.exp(-(((Math.abs(q[0]) - 0.03) / 0.0085) ** 2) - (((q[2] - 0.143) / 0.018) ** 2)) + 1.5 * fr * gs(q[0], 0.024) * gs(q[2] - 0.1235, 0.0055) + 1.6 * fr * gs(Math.abs(q[0]) - 0.0125, 0.0055) * gs(q[2] - 0.129, 0.0042); const ch = fr * Math.exp(-((q[0] / 0.03) ** 2) - (((q[2] - 0.06) / 0.008) ** 2)); const v = 1 - 0.05 * h - 0.2 * sk - 0.14 * ns - 0.16 * ch; C[i * 3] = v; C[i * 3 + 1] = Math.pow(v, 1.25); C[i * 3 + 2] = Math.pow(v, 1.12); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
   const J = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const z = p.getZ(i), w = ss(c01((0.084 - z) / 0.055)) * ss(c01((0.09 - p.getY(i)) / 0.12)); J[i * 3 + 1] = 0.007 * w; J[i * 3 + 2] = -0.021 * w; } // the jaw drops with the mouth
   g.morphAttributes.position = [new THREE.BufferAttribute(J, 3)]; g.morphTargetsRelative = true; return g; };
+/** sculpted ear per side (q = 1 | -1): u = towards the back, v = up, w = outward */
+const EARG = [1, -1].map((q) => {
+  const NR = 34, NT = 72, P: number[] = [], C: number[] = [], I: number[] = [], ph = 0.42, cp = Math.cos(ph), sp = Math.sin(ph); const G1 = (v: number, m: number, d: number) => Math.exp(-(((v - m) / d) ** 2));
+  const put = (r: number, th: number, back: boolean) => {
+    const cu = Math.cos(th), sv = Math.sin(th); const wd = sv > 0 ? 0.031 : 0.031 - 0.012 * Math.pow(-sv, 1.4); const u = cu * r * wd * (cu < 0 ? 0.78 : 1) + 0.004 * sv * r, v = sv * r * 0.053;
+    const rear = ss(c01((cu + 0.55) / 0.7)), lobe = ss(c01((-sv - 0.55) / 0.35)), up = ss(c01((sv + 0.7) / 0.5)); let w = 0, k = 1;
+    if (back) w = -0.012 * Math.sqrt(Math.max(0, 1 - r * r)) * 1.2;
+    else {
+      const rim = G1(r, 0.9, 0.09) * (0.35 + 0.65 * Math.max(rear, up)) * (1 - 0.7 * lobe), groove = G1(r, 0.72, 0.075) * rear * (1 - lobe), anti = G1(r, 0.55, 0.085) * rear * (1 - lobe); const cx = (u + 0.004) / 0.0135, cz = (v + 0.004) / 0.021, bowl = Math.exp(-(cx * cx + cz * cz)); const tr = Math.exp(-(((u + 0.0195) / 0.0055) ** 2) - (((v + 0.006) / 0.0085) ** 2));
+      w = 0.0085 * rim - 0.0035 * groove + 0.0055 * anti - 0.011 * bowl + 0.0085 * tr + 0.003 * lobe * (1 - r * r); k = 1 - 0.34 * groove - 0.42 * bowl * (1 - tr) - 0.1 * G1(r, 0.99, 0.04);
+    }
+    const X = 0.186 + w * cp + u * sp, Y = 0.014 - w * sp + u * cp; P.push(q * X, Y, 0.192 + v); C.push(k, Math.pow(k, 1.35), Math.pow(k, 1.25));
+  };
+  for (const back of [false, true]) { const o = P.length / 3; for (let i = 0; i <= NR; i++) for (let j = 0; j <= NT; j++) put(i / NR, (j / NT) * 6.28319, back); for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) { const a = o + i * (NT + 1) + j, b = a + NT + 1; if ((q > 0) !== back) I.push(a, b, a + 1, a + 1, b, b + 1); else I.push(a, a + 1, b, a + 1, b + 1, b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+});
+const EARM = rimify(std('#cfa88f', 0.7, 0, { vertexColors: true, side: THREE.DoubleSide }), 0.35, 3);
 /** grid patch lying on the face, uv 0..1 over [x0,x1]x[z0,z1] */
 const facePatch = (cv: Chin, x0: number, x1: number, z0: number, z1: number, off: number, nx = 40, nz = 26) => { const P: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = lerp(x0, x1, i / nx), z = lerp(z0, z1, j / nz); P.push(x, faceY(cv, x, z) - off, z); U.push(i / nx, j / nz); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
 const EX0 = -0.15, EX1 = 0.15, EZ0 = 0.13, EZ1 = 0.33, EK = 6400;
@@ -95,13 +112,13 @@ const drawEyes = (g: G2, k: number, open: number, gx: number, gy: number, bz: nu
       g.strokeStyle = 'rgba(80,50,56,0.12)'; g.lineWidth = 0.0011; g.beginPath(); g.moveTo(q * 0.05, 0.1835); g.bezierCurveTo(q * 0.066, 0.1765, q * 0.09, 0.179, q * 0.106, 0.1885); g.stroke();
     }
     g.save(); lid(); g.clip();
-    if (!em) { g.fillStyle = '#d6dfea'; g.fillRect(q > 0 ? 0 : -0.15, 0.12, 0.15, 0.2); }
+    { g.fillStyle = em ? '#59616c' : '#fbfdff'; g.fillRect(q > 0 ? 0 : -0.15, 0.12, 0.15, 0.2); }
     const cx = q * 0.0775 + gx * 0.013, cz = 0.2035 + gy * 0.007, R = 0.0156;
     const ir = g.createRadialGradient(cx, cz - 0.004, 0.002, cx, cz, R); if (em) { ir.addColorStop(0, '#7fd0ff'); ir.addColorStop(0.55, '#3f9ada'); ir.addColorStop(0.85, '#0c2c48'); ir.addColorStop(1, '#000'); } else { ir.addColorStop(0, '#e4f7ff'); ir.addColorStop(0.45, '#9fd6f4'); ir.addColorStop(0.78, '#4d95c4'); ir.addColorStop(0.92, '#12324e'); ir.addColorStop(1, '#0a1826'); }
     g.fillStyle = ir; g.beginPath(); g.arc(cx, cz, R, 0, 7); g.fill();
     for (let i = 0; i < 46; i++) { const a = (i / 46) * 6.283 + hr(i) * 0.1, r0 = 0.0062, r1 = R * (0.62 + 0.3 * hr(i + 9)); g.strokeStyle = em ? `rgba(170,225,255,${0.12 + 0.2 * hr(i + 3)})` : i % 2 ? `rgba(240,252,255,${0.2 + 0.3 * hr(i + 3)})` : `rgba(24,70,110,${0.2 + 0.25 * hr(i + 5)})`; g.lineWidth = 0.0005; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cz + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cz + Math.sin(a) * r1); g.stroke(); }
     g.fillStyle = em ? '#000' : '#04060b'; g.beginPath(); g.arc(cx, cz, 0.0062, 0, 7); g.fill();
-    if (!em) { const sh = g.createLinearGradient(0, 0.2 + up * 0.78, 0, 0.2 + up * 0.78 - 0.02); sh.addColorStop(0, 'rgba(10,14,30,0.75)'); sh.addColorStop(1, 'rgba(10,14,30,0)'); g.fillStyle = sh; g.fillRect(q > 0 ? 0 : -0.15, 0.12, 0.15, 0.2); }
+    if (!em) { const sh = g.createLinearGradient(0, 0.2 + up * 0.78, 0, 0.2 + up * 0.78 - 0.02); sh.addColorStop(0, 'rgba(40,52,84,0.34)'); sh.addColorStop(1, 'rgba(40,52,84,0)'); g.fillStyle = sh; g.fillRect(q > 0 ? 0 : -0.15, 0.12, 0.15, 0.2); }
     g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx - 0.0056, cz + 0.0022, 0.0026, 0.003, 0.3, 0, 7); g.fill(); g.globalAlpha = 0.75; g.beginPath(); g.arc(cx + 0.0054, cz - 0.0062, 0.0014, 0, 7); g.fill(); g.globalAlpha = 1; g.restore();
     if (em) continue;
     // upper lid: heavy tapered line with an outer flick; lower lid thin
@@ -149,10 +166,10 @@ const HAIRG = (() => {
   L.forEach(([x, e, w], i) => { const dx = 0.06 * (hr(i + 4) - 0.3), k = (a: number) => vol(a) * Math.sqrt(1 - 0.12 * x * x) + 0.004; (i % 2 ? B : A).push(blade([skull(x, e, 1.03), skull(x + dx, e - 0.2, k(e - 0.2)), skull(x + dx * 1.6, e - 0.7, k(e - 0.7)), skull(x + dx * 1.2, e - 1.4, k(e - 1.4)), skull(x * 0.9, e - 2.1, k(e - 2.1) - 0.01), skull(x * 0.7, e - 2.75, 1.09)], w * 0.8, 0.0045)); });
   for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { const z0 = 0.31 - i * 0.034, y0 = -0.1 + i * 0.02; const R = (y: number, z: number, k: number) => { const Z = (z - HC) / HRZ, Y = y / HRY; return [q * HRX * Math.sqrt(Math.max(0.02, 1 - Z * Z - Y * Y)) * k, y * k, z]; }; (i % 2 ? B : A).push(blade([R(y0, z0, 1.02), R(y0 + 0.05, z0 + 0.006, 1.065), R(y0 + 0.13, z0 - 0.008, 1.085), R(Math.min(0.17, y0 + 0.23), z0 - 0.035, 1.075), [q * 0.05, 0.212, z0 - 0.085]], 0.022, 0.007)); }
   // shell with a real hairline, volume and uv running along the strands
-  const HL: number[][] = [[0, 1.0], [0.4, 1.0], [0.62, 0.98], [0.86, 1.24], [1.08, 1.5], [1.28, 1.8], [1.45, 1.74], [1.7, 1.62], [2.05, 1.98], [2.5, 2.28], [3.1416, 2.36]]; const ph = (a: number) => { const x = Math.abs(a); for (let i = 1; i < HL.length; i++) if (x <= HL[i][0]) { const t = ss((x - HL[i - 1][0]) / (HL[i][0] - HL[i - 1][0])); return lerp(HL[i - 1][1], HL[i][1], t); } return 2.36; };
+  const HL: number[][] = [[0, 1.0], [0.4, 1.0], [0.62, 0.98], [0.86, 1.24], [1.08, 1.5], [1.28, 1.8], [1.45, 1.74], [1.7, 1.62], [2.05, 1.98], [2.5, 2.28], [3.1416, 2.36]]; const ph = (a: number) => { const x = Math.abs(a); for (let i = 1; i < HL.length; i++) if (x <= HL[i][0]) { const t = c01((x - HL[i - 1][0]) / (HL[i][0] - HL[i - 1][0])); return lerp(HL[i - 1][1], HL[i][1], t); } return 2.36; };
   const P: number[] = [], U: number[] = [], I: number[] = [], SG = 144, RW = 30; for (let j = 0; j <= SG; j++) { const az = -Math.PI + (j / SG) * 2 * Math.PI, fr = Math.max(0, Math.cos(az)); for (let i = 0; i <= RW; i++) { const pp = (i / RW) * ph(az), ed = 1 - Math.pow(i / RW, 7); const a = pp * (Math.cos(az) >= 0 ? fr : Math.cos(az)); const x = Math.sin(pp) * Math.sin(az); const k = 1.012 + (vol(a) - 1.012) * ed * (0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - x * x))); { const lk = Math.max(k, 1 + 0.03 * ss(c01(-Math.cos(pp) / 0.3)) * (1 - 0.6 * Math.pow(i / RW, 12))); P.push(...headPt(CHIN.A, lk * x, -lk * Math.sin(pp) * Math.cos(az), lk * Math.cos(pp))); } U.push(x * 0.5 + 0.5, a / 5 + 0.5); } } for (let j = 0; j < SG; j++) for (let i = 0; i < RW; i++) { const a = j * (RW + 1) + i, b = a + RW + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
   const shell = new THREE.BufferGeometry(); shell.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); shell.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); shell.setIndex(I); shell.computeVertexNormals();
-  const loose = blade([skull(0.16, 0.55, 1.12), skull(0.2, 0.8, 1.09), [0.05, -0.166, 0.362], [0.07, -0.186, 0.322], [0.077, -0.2, 0.28], [0.068, -0.205, 0.246]], 0.0062, 0.0028, 34); // one deliberate strand, resting on the forehead
+  const loose = blade([skull(0.16, 0.55, 1.12), skull(0.2, 0.8, 1.09), ...[[0.046, 0.362], [0.064, 0.33], [0.072, 0.295], [0.07, 0.268], [0.062, 0.246]].map(([x, z], i) => [x, faceY(CHIN.A, x, z) - [0.012, 0.008, 0.0055, 0.0045, 0.004][i], z])], 0.0062, 0.0028, 34); // one deliberate strand, resting on the forehead
   return { A: mergeGeometries(A)!, B: mergeGeometries(B)!, shell, loose };
 })();
 const strandTex = () => ctex('austrand', 1024, 64, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) { const v = Math.floor(70 + 150 * hr(i)); g.fillStyle = `rgba(${v},${v},${v},0.55)`; g.fillRect(hr(i + 3) * w, 0, 1 + 3 * hr(i + 5), h); } });
@@ -166,7 +183,7 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: s
   return (
     <group>
       <mesh geometry={G.head} material={MX.skinF} castShadow receiveShadow morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open)]} />
-      {[-1, 1].map((q) => <mesh key={q} material={MX.skin} position={[q * 0.173, 0.012, 0.196]} rotation={[0, q * 0.18, 0]} scale={[0.024, 0.03, 0.05]} castShadow><sphereGeometry args={[1, 20, 14]} /></mesh>)}
+      {EARG.map((g, i) => <mesh key={i} geometry={g} material={EARM} castShadow receiveShadow />)}
       <mesh geometry={G.eyes} material={mE} renderOrder={3} /><mesh geometry={G.mouth} material={mM} renderOrder={3} />
       <mesh geometry={HAIRG.shell} castShadow receiveShadow><meshStandardMaterial color="#0b0f18" roughness={0.5} bumpMap={strandTex()} bumpScale={1.4} side={THREE.DoubleSide} /></mesh><mesh geometry={HAIRG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HAIRG.B} material={MX.hair2} castShadow receiveShadow />
       <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={HAIRG.loose} material={MX.hair} /></group>
