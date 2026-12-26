@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { staticFile } from 'remotion';
+import { STRANDS } from './narStrands';
+
+const STRAND_GEO = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(STRANDS.p, 3)); g.setIndex(STRANDS.i); g.computeVertexNormals(); return g; })();
 
 export const VrmNar: React.FC<{ o: any }> = ({ o }) => {
   const gltf = useGLTF(staticFile('models/narator.vrm'), false, false, (l: any) => { l.register((p: any) => new VRMLoaderPlugin(p)); }) as any;
@@ -30,7 +33,7 @@ export const VrmNar: React.FC<{ o: any }> = ({ o }) => {
   return (
     <group position={o.pos ?? [0, 0, 0]} scale={o.scale ?? 1}>
       <primitive object={vrm.scene} />
-      <group position={o.hp ?? [0, 0, 0]}><primitive object={hair} /></group>
+      <group position={o.hp ?? [0, 0, 0]}><primitive object={hair} />{o.strands !== false && <mesh geometry={STRAND_GEO} castShadow frustumCulled={false}><meshStandardMaterial color="#14131c" roughness={0.42} side={THREE.DoubleSide} /></mesh>}</group>
     </group>
   );
 };
