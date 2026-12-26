@@ -49,7 +49,7 @@ const MX = {
   coat: rimify(std('#262a33', 0.84), 0.3, 3.2), coatIn: rimify(std('#0c111c', 0.8, 0, { side: THREE.BackSide }), 0.2), lapel: rimify(std('#1b1e26', 0.62, 0, { side: THREE.DoubleSide }), 0.3, 3), collar: rimify(std('#262a33', 0.8, 0, { side: THREE.DoubleSide }), 0.35, 3),
   knit: rimify(std('#13151b', 1), 0.15, 3), pants: rimify(std('#181b22', 0.92), 0.25, 3.2), shoe: rimify(std('#06070b', 0.48, 0), 0.4, 3), glove: rimify(std('#16181e', 0.5, 0), 0.4, 2.8), seam: std('#04050a', 0.9), steel: std('#8fa3ba', 0.32, 0.8),
   hair: rimify(std('#07090f', 0.62, 0), 0.55, 3), hair2: rimify(std('#0d121d', 0.55, 0), 0.6, 3),
-  skin: rimify(std('#cfa88f', 0.74), 0.4, 3), skinF: rimify(std('#cfa88f', 0.7, 0, { vertexColors: true }), 0.5, 3),
+  skin: rimify(std('#c69a7e', 0.74), 0.4, 3), skinF: rimify(std('#c69a7e', 0.7, 0, { vertexColors: true }), 0.5, 3),
 };
 
 // ------------------------------------------------------------------ narrator head: one sculpted mesh (narrow jaw), analytic front surface for the painted features
@@ -102,7 +102,7 @@ const zz = 0.19 + v, Y = 0.012 + u * cp, Zn = (zz - HC) / HRZ, t = Math.max(0, -
   for (const back of [false, true]) { const o = P.length / 3; for (let i = 0; i <= NR; i++) for (let j = 0; j <= NT; j++) put(i / NR, (j / NT) * 6.28319, back); for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) { const a = o + i * (NT + 1) + j, b = a + NT + 1; if ((q > 0) !== back) I.push(a, b, a + 1, a + 1, b, b + 1); else I.push(a, a + 1, b, a + 1, b + 1, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 });
-const EARM = rimify(std('#cfa88f', 0.7, 0, { vertexColors: true, side: THREE.DoubleSide }), 0.35, 3);
+const EARM = rimify(std('#c69a7e', 0.7, 0, { vertexColors: true, side: THREE.DoubleSide }), 0.35, 3);
 /** grid patch lying on the face, uv 0..1 over [x0,x1]x[z0,z1] */
 const facePatch = (cv: Chin, x0: number, x1: number, z0: number, z1: number, off: number, nx = 40, nz = 26) => { const P: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = lerp(x0, x1, i / nx), z = lerp(z0, z1, j / nz); P.push(x, faceY(cv, x, z) - off, z); U.push(i / nx, j / nz); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
 const EX0 = -0.15, EX1 = 0.15, EZ0 = 0.13, EZ1 = 0.33, EK = 6400;
