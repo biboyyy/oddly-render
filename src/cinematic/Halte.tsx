@@ -263,7 +263,7 @@ const cloth = (l: Mats, S: Spec) => {
     if (t <= 1) { const z = lerp(z0, z1, t), [, a, b] = rows(S.up, z), x = sup(th, a + off, b + off, S.n ?? 3); p.set(x[0], x[1], z).applyMatrix4(B); return [p.x, p.y, p.z]; }
     const D = (t - 1) * S.len(th), s = D / S.max, i = Math.min(RN - 1, Math.floor(s * RN)), u = s * RN - i, r0 = R[i], r1 = R[i + 1], fo = 1 + (S.fold?.(th, s) ?? 0), x = sup(th, S.A(s) * fo + lerp(r0.sx, r1.sx, u) + off, S.B(s) * fo + (Math.cos(th) > 0 ? lerp(r0.sf, r1.sf, u) : lerp(r0.sb, r1.sb, u)) + off, lerp(S.n ?? 3, 2.3, ss(s * 2)));
     p.copy(r0.P).lerp(r1.P, u).addScaledVector(r0.lat, x[0]).addScaledVector(q.copy(r0.fr).lerp(r1.fr, u).normalize(), -x[1]);
-    const w = ss(D / 0.2); if (w < 1) { const y = sup(th, lerp(e[1], S.A(s), w) + off, lerp(e[2], S.B(s), w) + (Math.cos(th) > 0 ? lerp(r0.sf, r1.sf, u) : lerp(r0.sb, r1.sb, u) * 0.6) * ss(D / 0.07) + off, S.n ?? 3); q.set(y[0], y[1], z1 - D * 0.9 * (1 - w * 0.2)).applyMatrix4(B); p.lerp(q, 1 - w); }
+    const w = ss(D / 0.27); if (w < 1) { const y = sup(th, lerp(e[1], S.A(s), w) + off, lerp(e[2], S.B(s), w) + (Math.cos(th) > 0 ? lerp(r0.sf, r1.sf, u) : lerp(r0.sb, r1.sb, u) * 0.6) * ss(D / 0.07) + off, S.n ?? 3); q.set(y[0], y[1], z1 - D * 0.9 * (1 - w * 0.2)).applyMatrix4(B); p.lerp(q, 1 - w); }
     if (S.drag) { const fl = 0.014 + 0.012 * (0.5 + 0.5 * Math.sin(th * 9)); if (p.z < fl + 0.02) { const ex = fl + 0.02 - p.z; const c = r1.P, dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1; p.x += (dx / d) * ex * 0.8; p.y += (dy / d) * ex * 0.8; p.z = fl + 0.02 * Math.exp(-ex / 0.02); } }
     return [p.x, p.y, p.z];
   };
