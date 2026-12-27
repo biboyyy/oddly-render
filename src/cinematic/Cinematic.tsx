@@ -26,6 +26,7 @@ import { NatalObject, NATAL_TYPES } from './Natal'; // nt01 Christmas sets: chur
 import { SantaObject, SANTA_TYPES } from './Santa'; // nt02 kampung night / reindeer / pos ronda / montage / props
 import { VrmNar } from './VrmSlick';
 import { AuraObject, AURA_TYPES } from './Aura'; // af01 dark narrator, night sets, frozen drops, red threads
+import { StopObject, STOP_TYPES } from './Stop'; // af03 bus stop at night, bus, wet street, rain
 import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 
 export type CineObject =
@@ -291,6 +292,7 @@ const ObjList: React.FC<{ objects: CineObject[]; inner?: boolean }> = ({ objects
             if (NATAL_TYPES.includes((o as any).type)) return <NatalObject key={(o as any).id} o={o} />;
             if (SANTA_TYPES.includes((o as any).type)) return <SantaObject key={(o as any).id} o={o} />;
             if ((o as any).type === 'auvrm') return <VrmNar key={(o as any).id} o={o} />;
+            if (STOP_TYPES.includes((o as any).type)) return <StopObject key={(o as any).id} o={o} />;
             if (AURA_TYPES.includes((o as any).type)) return <AuraObject key={(o as any).id} o={o} />;
             if (BENGIS_TYPES.includes((o as any).type)) return <BengisObject key={(o as any).id} o={o} />;
             return MEMS_TYPES.includes((o as any).type) ? <MemsObject key={(o as any).id} o={o} /> : null;
