@@ -32,9 +32,11 @@ export const glowTex = () => radialTex('glow', [[0, 'rgba(255,255,255,1)'], [0.1
 const blobTex = () => radialTex('blob', [[0, 'rgba(0,0,0,0.85)'], [0.45, 'rgba(0,0,0,0.45)'], [1, 'rgba(0,0,0,0)']]);
 
 /** additive halo sprite = fake bloom that works on the CPU (swangle) renderer */
+/** additive light that leaves the frame alpha alone (af02: alpha 0 = this pixel keeps its colour when the world is drained) */
+export const ADDA = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
 export const Halo: React.FC<{ pos: number[] | THREE.Vector3; size: number; color: string; opacity?: number; fog?: boolean }> = ({ pos, size, color, opacity = 1, fog = true }) => (
   opacity <= 0.005 ? null : <sprite position={(Array.isArray(pos) ? pos : [pos.x, pos.y, pos.z]) as any} scale={[size, size, 1]} renderOrder={15}>
-    <spriteMaterial map={glowTex()} color={color} transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={fog} />
+    <spriteMaterial map={glowTex()} color={color} transparent opacity={opacity} {...ADDA} depthWrite={false} toneMapped={false} fog={fog} />
   </sprite>
 );
 
