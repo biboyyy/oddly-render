@@ -9,7 +9,7 @@ import { useCurrentFrame } from 'remotion';
 import * as THREE from 'three';
 import { CharPose, EXPRESSIONS, fk, LOOKS, worldOf } from '../three/rig';
 import { Prim } from '../three/prims';
-import { Mantel } from './Mantel';
+import { edgeOf, Mantel } from './Mantel';
 import { FORM, FORM_BODY, FORM_HEAD, outlineMat, toon, toonGradient } from '../three/toon';
 
 type M4 = THREE.Matrix4;
@@ -171,19 +171,18 @@ export const Raincoat: React.FC<{ l: Mats; q: RainOpt }> = ({ l, q }) => {
 };
 
 // ------------------------------------------------------------------ the narrator's hooded fur coat on Fitri: far too big, hem on the floor
-const CO = '#343a47', CO2 = '#1f232c';
+const CO = '#1d2027', CO2 = '#14161b';
 const Bigcoat: React.FC<{ l: Mats; hood: boolean }> = ({ l, hood }) => {
-  const m = T3(CO, { rim: 0.3 }), d = T3(CO2, { rim: 0.24, side: THREE.DoubleSide }), inn = T3('#141820', { side: THREE.BackSide, rim: 0 }), st = T3('#AEBBCB');
+  const m = T3(CO, { rim: 0.2 }), inn = T3('#0c0e13', { side: THREE.BackSide, rim: 0 });
   const S: Spec = { n: 3, up: [[0, 0.252, 0.182], [0.13, 0.25, 0.178], [0.3, 0.272, 0.182], [0.41, 0.312, 0.186], [0.475, 0.31, 0.182], [0.53, 0.282, 0.172], [0.558, 0.19, 0.145]], A: (s) => 0.252 + 0.115 * s, B: (s) => 0.182 + 0.16 * s, len: (th) => lerp(0.7, 0.96, ss((Math.PI - Math.abs(th - Math.PI)) / Math.PI * 1.15)), max: 0.96, drag: true, fold: (th, s) => s * 0.05 * Math.sin(th * 6 + 0.6) };
-  const E = cloth(l, S), o = (t: number) => (t < 1.02 ? 0.0005 : t < 1.1 ? lerp(0.0005, 0.03, (t - 1.02) / 0.08) : lerp(0.03, 0.8, Math.pow(c01((t - 1.1) / 0.9), 0.9)));
+  const E = cloth(l, S), o = (t: number) => (t < 1.1 ? 0.11 : lerp(0.11, 0.62, Math.pow(c01((t - 1.1) / 0.9), 0.9)));
+  const edge = (s: number) => edgeOf(Array.from({ length: 30 }, (_, i) => { const t = lerp(0.24, 1.985, i / 29), a = o(t), at = (x: number) => new V3(...(E(s > 0 ? x : TAU - x, t, 0.004) as [number, number, number])); return [at(a), at(a + 0.16)] as [THREE.Vector3, THREE.Vector3]; }), 0.095, 0.026, -s);
   // raised forearms: the long sleeves slide back so the hands stay free
   const arm = (s: 'L' | 'R') => { const e = new V3().setFromMatrixPosition(worldOf(l, `el${s}`)), w = new V3().setFromMatrixPosition(worldOf(l, `hand${s}`)); return ss((w.z - e.z) / 0.16); };
   return <>
     <Garb E={E} o={o} m={m} mi={inn} nu={140} nv={96} ol={0.008} />
-    {[1, -1].map((s) => <Garb key={s} E={E} a={(t) => { const w = 0.46 * Math.sin(Math.PI * Math.min(1, 0.16 + (t / 0.72) * 0.84)); return s > 0 ? [o(t) - 0.02, o(t) + w] : [TAU - o(t) - w, TAU - o(t) + 0.02]; }} m={d} off={0.012} t0={0.02} t1={0.72} nu={12} nv={30} ol={0.005} />)}
-    {[0.78, 0.98].flatMap((t) => [1, -1].map((s) => <Mo key={`${t}${s}`} g={S1} m={st} ol={0.003} s={0.0125} p={E(s > 0 ? 0.24 : TAU - 0.24, t, 0.006)} sh={false} />))}
     {(['L', 'R'] as const).map((s) => <Sleeve key={s} l={l} s={s} from={0.16} R={[0.08, 0.11, 0.116, 0.104, 0.096, 0.094, 0.092, 0.098]} end={lerp(0.335, 0.215, arm(s))} m={m} cuff={T3(CO2, { rim: 0.24 })} />)}
-    <Mantel who="fitri" l={l} up={hood} coat={T3(CO, { rim: 0.3, side: THREE.DoubleSide })} lining={inn} olc={0.007} />
+    <Mantel who="fitri" l={l} up={hood} coat={T3(CO, { rim: 0.2, side: THREE.DoubleSide })} lining={inn} olc={0.007} edge={[edge(1), edge(-1)]} />
   </>;
 };
 
