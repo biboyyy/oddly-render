@@ -175,7 +175,7 @@ const CO = '#343a47', CO2 = '#1f232c';
 const Bigcoat: React.FC<{ l: Mats; hood: boolean }> = ({ l, hood }) => {
   const m = T3(CO, { rim: 0.3 }), d = T3(CO2, { rim: 0.24, side: THREE.DoubleSide }), inn = T3('#141820', { side: THREE.BackSide, rim: 0 }), st = T3('#AEBBCB');
   const S: Spec = { n: 3, up: [[0, 0.252, 0.182], [0.13, 0.25, 0.178], [0.3, 0.272, 0.182], [0.41, 0.312, 0.186], [0.475, 0.31, 0.182], [0.53, 0.282, 0.172], [0.558, 0.19, 0.145]], A: (s) => 0.252 + 0.115 * s, B: (s) => 0.182 + 0.16 * s, len: (th) => lerp(0.7, 0.96, ss((Math.PI - Math.abs(th - Math.PI)) / Math.PI * 1.15)), max: 0.96, drag: true, fold: (th, s) => s * 0.05 * Math.sin(th * 6 + 0.6) };
-  const E = cloth(l, S), o = (t: number) => (t < 0.72 ? lerp(0.62, 0.07, ss(t / 0.72)) : t < 1.1 ? 0.07 : lerp(0.07, 0.8, Math.pow(c01((t - 1.1) / 0.9), 0.9)));
+  const E = cloth(l, S), o = (t: number) => (t < 0.72 ? 0.05 + 0.02 * ss(t / 0.72) : t < 1.1 ? 0.07 : lerp(0.07, 0.8, Math.pow(c01((t - 1.1) / 0.9), 0.9)));
   // raised forearms: the long sleeves slide back so the hands stay free
   const arm = (s: 'L' | 'R') => { const e = new V3().setFromMatrixPosition(worldOf(l, `el${s}`)), w = new V3().setFromMatrixPosition(worldOf(l, `hand${s}`)); return ss((w.z - e.z) / 0.16); };
   return <>
