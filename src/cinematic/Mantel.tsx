@@ -99,7 +99,7 @@ const build = (who: 'nar' | 'fitri'): Set => {
     const e0 = E(p0), e = E(lerp(p0, Math.PI, v)), w = Math.pow(1 - v, 3); return [e[0] + (P.x - e0[0]) * w, e[1] + (P.y - e0[1]) * w, e[2] + (P.z - e0[2]) * w];
   });
   { const o = 40 * 121; hood.I.forEach((i, k) => { if (i >= o) hood.I[k] = o; }); } // one vertex at the back pole: no pinch
-  const cowl = sheet(90, 24, (u, v) => { const a = lerp(0.66, TAU - 0.66, u), n = q.cowl.length - 1, i = Math.min(n - 1, Math.floor(v * n)), t = ss(v * n - i) * 0.4 + (v * n - i) * 0.6, A = q.cowl[i], B = q.cowl[i + 1], k = 1 + 0.02 * Math.sin(a * 6 + v * 4) * Math.sin(v * Math.PI); return [Math.sin(a) * lerp(A[1], B[1], t) * k, 0.012 - Math.cos(a) * lerp(A[2], B[2], t) * k, lerp(A[0], B[0], t)]; });
+  const cowl = sheet(90, 24, (u, v) => { const a0 = who === 'nar' ? 0.66 : 1.05, a = lerp(a0, TAU - a0, u), n = q.cowl.length - 1, i = Math.min(n - 1, Math.floor(v * n)), t = ss(v * n - i) * 0.4 + (v * n - i) * 0.6, A = q.cowl[i], B = q.cowl[i + 1], k = 1 + 0.02 * Math.sin(a * 6 + v * 4) * Math.sin(v * Math.PI); return [Math.sin(a) * lerp(A[1], B[1], t) * k, 0.012 - Math.cos(a) * lerp(A[2], B[2], t) * k, lerp(A[0], B[0], t)]; });
   const [sc, sr] = q.sack;
   const sack = sheet(56, 28, (u, v) => { const a = u * TAU, p = v * Math.PI, z = Math.cos(p), n = 1 - 0.45 * ss((-z - 0.1) / 0.9); return [sc[0] + sr[0] * Math.sin(p) * Math.sin(a) * n, sc[1] - sr[1] * Math.sin(p) * Math.cos(a) * (1 + 0.1 * Math.sin(a * 3 + 1)), sc[2] + sr[2] * z]; });
   return { hood: soft(hood.P, hood.I, h), cowl: soft(cowl.P, cowl.I, (z) => 0.55 * h(z)), sack: soft(sack.P, sack.I, body) };
