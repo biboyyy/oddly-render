@@ -242,7 +242,7 @@ const FitriBody: React.FC<{ l: Mats; wear: string; bag: boolean; tie: boolean }>
     </N>
     {(['L', 'R'] as const).map((s) => <React.Fragment key={s}>
       {wear === 'seragam' && <N m={worldOf(l, `sh${s}`)}><Prim kind="sphere" color="#F7F7F4" pos={[0, 0, -0.012]} scale={0.084} outline={0.008} /><Prim kind="cyl" color="#F7F7F4" pos={[0, 0, -0.09]} scale={[0.08, 0.08, 0.15]} args={{ r2: 0.95, seg: 26 }} outline={0.008} /><Prim kind="cyl" color="#DDE2EA" pos={[0, 0, -0.162]} scale={[0.083, 0.083, 0.02]} args={{ seg: 26 }} outline={0.006} /></N>}
-      <N m={worldOf(l, `knee${s}`)}><Prim kind="cyl" color="#FFFFFF" pos={[0, 0, -0.23]} scale={[0.0685, 0.0685, 0.2]} args={{ seg: 24 }} outline={0.008} /><Prim kind="cyl" color="#E3E7EE" pos={[0, 0, -0.14]} scale={[0.072, 0.072, 0.026]} args={{ seg: 24 }} outline={0.005} /></N>
+      <N m={worldOf(l, `knee${s}`)}><Prim kind="cyl" color="#FFFFFF" pos={[0, 0, -0.215]} scale={[0.0685, 0.0685, 0.17]} args={{ seg: 24 }} outline={0.008} /><Prim kind="cyl" color="#E3E7EE" pos={[0, 0, -0.14]} scale={[0.072, 0.072, 0.026]} args={{ seg: 24 }} outline={0.005} /></N>
     </React.Fragment>)}
   </>;
 };
@@ -279,7 +279,8 @@ const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({
       {/* jowls + bag under the eye + heavy lid */}
       <Prim kind="sphere" mat={sk} pos={[s * 0.103, 0.004, 0.1]} scale={[0.132, 0.145, 0.115]} outline={0.01} receive={false} />
       <Prim kind="sphere" mat={toon('#8a5a55')} pos={[s * EX, faceY(EX, 0.172) + 0.002, 0.174]} scale={[0.036, 0.0065, 0.0125]} rot={[0, s * -0.1, 0]} outline={false} shadow={false} />
-      {c > 0.02 && <group position={[s * EX + ox, faceY(EX, EZ) + 0.001, EZ + oz]} rotation={[0, s * 0.13, 0]} scale={[0.0355, 0.0165, 0.0475 * ey + 0.0025]}><mesh geometry={lidOf(c, false)} material={dk} /><mesh geometry={lidOf(c, true)} material={ink} /></group>}
+      {c > 0.02 && <group position={[s * EX + ox, faceY(EX, EZ) + 0.001, EZ + oz]} rotation={[0, s * 0.13, 0]} scale={[0.0355, 0.0195, 0.0475 * ey + 0.0025]}><mesh geometry={lidOf(c, false)} material={dk} /><mesh geometry={lidOf(c, true)} material={ink} /></group>}
+      {f.eyes < 0.12 && <Prim kind="box" mat={ink} pos={[s * EX + ox, faceY(EX, EZ) - 0.017, EZ + oz - 0.009]} scale={[0.034, 0.005, 0.0045]} rot={[0, s * 0.12, 0]} outline={false} shadow={false} />}
     </React.Fragment>)}
     <Prim kind="sphere" mat={sk} pos={[0, -0.206, 0.18]} scale={[0.029, 0.027, 0.026]} outline={0.004} />
     <Prim kind="sphere" mat={toon('#3a2f33', { opacity: 0.36 })} pos={[0, -0.012, 0.078]} scale={[0.205, 0.18, 0.082]} outline={false} shadow={false} />
@@ -288,7 +289,7 @@ const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({
     {grin && [[-0.021, 0.0075, 0.0095], [0.004, 0.0065, 0.0075]].map(([x, a, b]) => <Prim key={x} kind="box" mat={tooth} pos={[x, my - 0.004, mz + 0.001 - b]} scale={[a, 0.005, b]} rot={[0, x * 4, 0]} args={{ round: 0.35 }} outline={0.0025} shadow={false} />)}
     {!grin && (v ? v.h > 0.14 && v.r < 0.6 : f.open > 0.06) && [[-0.013, 0.0075, 1], [0.009, 0.006, 0.8]].map(([x, a, b]) => <Prim key={x} kind="box" mat={tooth} pos={[x, my - 0.0125, mz + top - th * b]} scale={[a, 0.003, th * b]} args={{ round: 0.35 }} outline={false} shadow={false} />)}
     {/* side fringe from ear to ear, comb-over, one greasy shine */}
-    <Prim kind="sphere" mat={hair} pos={[0, 0.062, 0.2]} scale={[0.226, 0.172, 0.165]} outline={0.008} />{[-0.15, -0.075, 0, 0.075, 0.15].map((x, i) => <Prim key={x} kind="sphere" mat={hair} pos={[x, 0.062 + 0.152 * Math.sqrt(1 - (x / 0.215) ** 2), 0.092 - 0.012 * (i % 2)]} scale={[0.05, 0.034, 0.058]} outline={0.006} />)}
+    <Prim kind="sphere" mat={hair} pos={[0, 0.062, 0.2]} scale={[0.226, 0.172, 0.165]} outline={0.008} />{[-0.15, -0.075, 0, 0.075, 0.15].map((x, i) => <Prim key={x} kind="sphere" mat={hair} pos={[x, 0.055 + 0.135 * Math.sqrt(1 - (x / 0.215) ** 2), 0.092 - 0.01 * (i % 2)]} scale={[0.046, 0.026, 0.046]} outline={0.006} />)}
     {[...COMB, CURL].map((g, i) => <Mo key={i} g={g} m={hair} ol={0.004} sh={false} />)}
     <Prim kind="sphere" mat={toon('#FFFFFF', { opacity: 0.55 })} pos={skull(-0.55, 0.82, 1.0) as any} scale={[0.026, 0.008, 0.013]} rot={[0.6, 0.35, -0.5]} outline={false} shadow={false} />
   </>;
