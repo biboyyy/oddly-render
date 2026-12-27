@@ -19,11 +19,11 @@ type Cut = { c: number[]; r: number[]; face: number; rim: number[][]; tail: numb
 const CUT: Record<'nar' | 'fitri', Cut> = {
   nar: { c: [0, 0.022, 0.735], r: [0.158, 0.212, 0.218], face: 0.72, f: 1, h0: 0.54, h1: 0.64,
     rim: [[0, -0.2, 0.93], [0.085, -0.178, 0.9], [0.14, -0.132, 0.815], [0.153, -0.104, 0.72], [0.143, -0.114, 0.635], [0.124, -0.136, 0.565], [0.116, -0.156, 0.49], [0.118, -0.16, 0.415]], tail: [[0.11, -0.01, 0.56], [0.06, 0.08, 0.56], [0, 0.1, 0.56]],
-    cowl: [[0.605, 0.132, 0.15], [0.56, 0.17, 0.168], [0.515, 0.212, 0.168], [0.47, 0.242, 0.158], [0.44, 0.246, 0.15]],
+    cowl: [[0.605, 0.132, 0.15], [0.56, 0.17, 0.168], [0.515, 0.212, 0.168], [0.47, 0.232, 0.146], [0.43, 0.222, 0.126]],
     ruff: [[0.112, -0.162, 0.4], [0.15, -0.146, 0.465], [0.196, -0.085, 0.53], [0.204, 0.02, 0.563], [0.15, 0.125, 0.583], [0, 0.17, 0.592]], sack: [[0, 0.15, 0.43], [0.165, 0.092, 0.15]] },
   fitri: { c: [0, 0.03, 0.81], r: [0.322, 0.34, 0.35], face: 0.8, f: 1.3, h0: 0.54, h1: 0.66,
     rim: [[0, -0.3, 1.115], [0.165, -0.272, 1.065], [0.272, -0.205, 0.935], [0.292, -0.165, 0.8], [0.268, -0.165, 0.675], [0.215, -0.18, 0.58], [0.17, -0.205, 0.5], [0.155, -0.212, 0.42]], tail: [[0.2, -0.02, 0.555], [0.11, 0.12, 0.55], [0, 0.15, 0.55]],
-    cowl: [[0.63, 0.23, 0.22], [0.59, 0.27, 0.225], [0.55, 0.3, 0.22], [0.5, 0.325, 0.205], [0.46, 0.326, 0.2]],
+    cowl: [[0.63, 0.23, 0.22], [0.59, 0.27, 0.225], [0.55, 0.3, 0.22], [0.5, 0.316, 0.196], [0.45, 0.304, 0.176]],
     ruff: [[0.135, -0.215, 0.415], [0.215, -0.195, 0.49], [0.295, -0.1, 0.553], [0.3, 0.035, 0.578], [0.215, 0.165, 0.59], [0, 0.222, 0.597]], sack: [[0, 0.21, 0.44], [0.215, 0.11, 0.17]] },
 };
 
@@ -35,22 +35,23 @@ const curve = (p: number[][]) => new THREE.CatmullRomCurve3(p.map(vec), false, '
 const mir = (p: number[]) => [-p[0], p[1], p[2]];
 
 // ------------------------------------------------------------------ fur: fat pointed locks in rows round a core roll, charcoal with cold tips
-const F0 = new THREE.Color('#191c23'), F1 = new THREE.Color('#39404d'), F2 = new THREE.Color('#a9bdd8');
-type Row = [phi: number, len: number, back: number];
+const F0 = new THREE.Color('#191c23'), F1 = new THREE.Color('#39404d'), F2 = new THREE.Color('#92a8c8');
+/** phi = place on the roll, dir = where the lock points (deg, 0 = away from the opening, 90 = forward, 180 = into the opening) */
+type Row = [phi: number, dir: number, len: number, back: number];
 const furOf = (path: number[][], frame: (p: THREE.Vector3) => [THREE.Vector3, THREE.Vector3], K: number, table: Row[], core: number, h: (z: number) => number, seed: number): Soft => {
   const P: number[] = [], I: number[] = [], C: number[] = [], col = new THREE.Color(), NS = 8, NT = 9;
-  const put = (v: THREE.Vector3, t: number) => { P.push(v.x, v.y, v.z); col.copy(F0).lerp(F1, ss(t / 0.55)).lerp(F2, Math.pow(c01((t - 0.5) / 0.5), 1.25)); C.push(col.r, col.g, col.b); };
+  const put = (v: THREE.Vector3, t: number) => { P.push(v.x, v.y, v.z); col.copy(F0).lerp(F1, ss((t - 0.2) / 0.5)).lerp(F2, Math.pow(c01((t - 0.6) / 0.4), 1.5)); C.push(col.r, col.g, col.b); };
   const full = curve([...path.slice(1).reverse().map(mir), ...path]), L = full.getLength();
   // core roll
   { const n = 72, o = P.length / 3; for (let j = 0; j <= n; j++) { const u = j / n, c = full.getPointAt(u), [O, F] = frame(c), r = core * K * Math.pow(Math.sin(Math.PI * lerp(0.03, 0.97, u)), 0.22); for (let i = 0; i < NS; i++) { const a = (i / NS) * TAU; put(c.clone().addScaledVector(O, Math.cos(a) * r).addScaledVector(F, Math.sin(a) * r), 0); } } for (let j = 0; j < n; j++) for (let i = 0; i < NS; i++) { const a = o + j * NS + i, b = o + j * NS + ((i + 1) % NS); I.push(a, b, a + NS, b, b + NS, a + NS); } }
-  table.forEach(([phi, len, back], r) => {
-    const n = Math.round(L / (0.043 * K));
+  table.forEach(([phi, dir, len, back], r) => {
+    const n = Math.round(L / (0.031 * K));
     for (let k = 0; k <= n; k++) {
-      const q = seed + r * 97 + k * 3.7, u = c01((k + (r % 2 ? 0.5 : 0) + 0.3 * (hr(q) - 0.5)) / n), c = full.getPointAt(u), T = full.getTangentAt(u), [O, F] = frame(c), down = u < 0.5 ? -1 : 1, mid = Math.min(1, Math.abs(u - 0.5) * 9), ph = ((phi + 16 * (hr(q + 1) - 0.5)) * Math.PI) / 180;
-      const D = O.clone().multiplyScalar(Math.cos(ph)).addScaledVector(F, Math.sin(ph)), end = lerp(0.62, 1, ss(Math.min(u, 1 - u) / 0.09)), ln = len * K * end * (0.82 + 0.4 * hr(q + 2)), wd = 0.0265 * K * (0.85 + 0.35 * hr(q + 3)) * lerp(0.75, 1, end), th = wd * 0.62;
-      const base = c.clone().addScaledVector(D, core * K * 0.55), d0 = D.clone().addScaledVector(T, down * 0.28 * mid + 0.5 * (hr(q + 4) - 0.5)).normalize(), bend = T.clone().multiplyScalar(down * mid * 0.55 + 0.45 * (hr(q + 5) - 0.5)).addScaledVector(O, -back).add(new V3(0, 0, -0.22));
+      const q = seed + r * 97 + k * 3.7, u = c01((k + (r % 2 ? 0.5 : 0) + 0.3 * (hr(q) - 0.5)) / n), c = full.getPointAt(u), T = full.getTangentAt(u), [O, F] = frame(c), down = u < 0.5 ? -1 : 1, mid = Math.min(1, Math.abs(u - 0.5) * 9), ph = (phi * Math.PI) / 180, dr = ((dir + 18 * (hr(q + 1) - 0.5)) * Math.PI) / 180;
+      const D0 = O.clone().multiplyScalar(Math.cos(ph)).addScaledVector(F, Math.sin(ph)), D = O.clone().multiplyScalar(Math.cos(dr)).addScaledVector(F, Math.sin(dr)), end = lerp(0.62, 1, ss(Math.min(u, 1 - u) / 0.09)), ln = len * K * end * (0.72 + 0.5 * hr(q + 2)), wd = 0.0235 * K * (0.8 + 0.4 * hr(q + 3)) * lerp(0.75, 1, end), th = wd * 0.62;
+      const base = c.clone().addScaledVector(D0, core * K * 0.7), d0 = D.clone().addScaledVector(T, down * 0.4 * mid + 0.24 * (hr(q + 4) - 0.5)).normalize(), bend = T.clone().multiplyScalar(down * mid * 0.75 + 0.3 * (hr(q + 5) - 0.5)).addScaledVector(O, -back).add(new V3(0, 0, -0.22));
       const S = d0.clone().cross(bend).cross(d0).normalize(), sd = D.clone().cross(d0.clone().addScaledVector(T, 0.001)).lengthSq() > 1 ? S : T.clone().addScaledVector(d0, -T.dot(d0)).normalize(), nn = d0.clone().cross(sd).normalize(), o = P.length / 3;
-      for (let j = 0; j < NT; j++) { const t = j / (NT - 1), p = base.clone().addScaledVector(d0, ln * t).addScaledVector(bend, ln * 0.42 * t * t), w = Math.pow(1 - t, 0.72) * (0.62 + 0.9 * t) + 0.002; for (let i = 0; i < NS; i++) { const a = (i / NS) * TAU; put(p.clone().addScaledVector(sd, Math.cos(a) * wd * w).addScaledVector(nn, Math.sin(a) * th * w), t); } }
+      for (let j = 0; j < NT; j++) { const t = j / (NT - 1), p = base.clone().addScaledVector(d0, ln * t).addScaledVector(bend, ln * 0.42 * t * t), w = Math.pow(1 - t, 0.8) * (1 + 0.35 * t) + 0.002; for (let i = 0; i < NS; i++) { const a = (i / NS) * TAU; put(p.clone().addScaledVector(sd, Math.cos(a) * wd * w).addScaledVector(nn, Math.sin(a) * th * w), t); } }
       for (let j = 0; j < NT - 1; j++) for (let i = 0; i < NS; i++) { const a = o + j * NS + i, b = o + j * NS + ((i + 1) % NS); I.push(a, b, a + NS, b, b + NS, a + NS); }
     }
   });
@@ -63,7 +64,7 @@ const build = (who: 'nar' | 'fitri'): Set => {
   // hood: from the rim over a sphere-like shell to a point low on the back of the head
   const half = [...jaw, ...q.tail], loop = curve([...half.slice(1).reverse().map(mir), ...half]);
   const hood = sheet(120, 40, (u, v) => {
-    const P = loop.getPoint(u), X = P.x / ax, Y = (P.y - cy) / ay, Z = (P.z - cz) / az, a = Math.atan2(X, Z), p0 = Math.atan2(Math.hypot(X, Z), -Y), E = (p: number): number[] => { const up = Math.max(0, Math.cos(a)), pk = 0.09 * up * up * Math.exp(-(((p - 1.75) / 0.42) ** 2)), k = 1 + pk + 0.022 * Math.sin(a * 5 + p * 2.2) * Math.sin(p) * ss((p - 1.1) / 0.5); return [cx + ax * k * Math.sin(p) * Math.sin(a), cy - ay * k * Math.cos(p), cz + az * k * Math.sin(p) * Math.cos(a)]; };
+    const P = loop.getPoint(u), X = P.x / ax, Y = (P.y - cy) / ay, Z = (P.z - cz) / az, a = Math.atan2(X, Z), p0 = Math.atan2(Math.hypot(X, Z), -Y), E = (p: number): number[] => { const up = Math.max(0, Math.cos(a)), pk = 0.17 * Math.pow(up, 3) * Math.exp(-(((p - 2.05) / 0.5) ** 2)), k = 1 + pk - 0.05 * ss((-Math.cos(a) - 0.1) / 0.7) + 0.03 * Math.sin(a * 5 + p * 2.6) * Math.sin(p) * ss((p - 1.1) / 0.5); return [cx + ax * k * Math.sin(p) * Math.sin(a), cy - ay * k * Math.cos(p), cz + az * k * Math.sin(p) * Math.cos(a)]; };
     const e0 = E(p0), e = E(lerp(p0, Math.PI, v)), w = Math.pow(1 - v, 3); return [e[0] + (P.x - e0[0]) * w, e[1] + (P.y - e0[1]) * w, e[2] + (P.z - e0[2]) * w];
   });
   const cowl = sheet(90, 24, (u, v) => { const a = lerp(0.62, TAU - 0.62, u), n = q.cowl.length - 1, i = Math.min(n - 1, Math.floor(v * n)), t = ss(v * n - i) * 0.4 + (v * n - i) * 0.6, A = q.cowl[i], B = q.cowl[i + 1], k = 1 + 0.02 * Math.sin(a * 6 + v * 4) * Math.sin(v * Math.PI); return [Math.sin(a) * lerp(A[1], B[1], t) * k, 0.012 - Math.cos(a) * lerp(A[2], B[2], t) * k, lerp(A[0], B[0], t)]; });
@@ -72,8 +73,8 @@ const build = (who: 'nar' | 'fitri'): Set => {
   const [sc, sr] = q.sack;
   const sack = sheet(56, 28, (u, v) => { const a = u * TAU, p = v * Math.PI, z = Math.cos(p), n = 1 - 0.45 * ss((-z - 0.1) / 0.9); return [sc[0] + sr[0] * Math.sin(p) * Math.sin(a) * n, sc[1] - sr[1] * Math.sin(p) * Math.cos(a) * (1 + 0.1 * Math.sin(a * 3 + 1)), sc[2] + sr[2] * z]; });
   return { hood: soft(hood.P, hood.I, h), cowl: soft(cowl.P, cowl.I, (z) => 0.55 * h(z)), sack: soft(sack.P, sack.I, body),
-    furUp: furOf(q.rim, upF, q.f, [[-28, 0.088, 0.1], [18, 0.094, 0.05], [58, 0.08, 0], [104, 0.05, -0.1]], 0.036, h, 11),
-    furDn: furOf(q.ruff, dnF, q.f, [[-42, 0.105, 0], [-4, 0.115, 0], [34, 0.108, 0], [74, 0.085, -0.1], [116, 0.055, -0.1]], 0.042, body, 57) };
+    furUp: furOf(q.rim, upF, q.f, [[-40, -14, 0.1, 0.1], [0, 6, 0.108, 0.05], [38, 22, 0.1, 0], [76, 36, 0.086, 0], [112, 58, 0.062, 0], [140, 150, 0.042, 0]], 0.034, h, 11),
+    furDn: furOf([...q.ruff].reverse(), dnF, q.f, [[-45, -30, 0.11, 0], [-8, -8, 0.125, 0], [28, 8, 0.12, 0], [62, 24, 0.105, 0], [98, 44, 0.08, 0], [132, 95, 0.05, 0]], 0.04, body, 57) };
 };
 const sets = new Map<string, Set>();
 const setOf = (who: 'nar' | 'fitri') => { let s = sets.get(who); if (!s) { s = build(who); sets.set(who, s); } return s; };
@@ -92,6 +93,6 @@ const Piece: React.FC<{ s: Soft; l: Mats; m: THREE.Material; mi?: THREE.Material
 };
 /** hood + fur in rig world space. up = hood on the head; ink = false for the aura copies; olc = outline of the cloth parts */
 export const Mantel: React.FC<{ who: 'nar' | 'fitri'; l: Mats; up: boolean; coat: THREE.Material; lining: THREE.Material; fur?: THREE.Material; ink?: boolean; olc?: number }> = ({ who, l, up, coat, lining, fur, ink = true, olc }) => {
-  const s = setOf(who), f = fur ?? furMat(), o = ink ? 0.0045 : undefined, c = ink ? olc : undefined;
+  const s = setOf(who), f = fur ?? furMat(), o = ink ? 0.0032 : undefined, c = ink ? olc : undefined;
   return up ? <group key="up"><Piece s={s.hood} l={l} m={coat} mi={lining} ol={c} /><Piece s={s.cowl} l={l} m={coat} mi={lining} ol={c} /><Piece s={s.furUp} l={l} m={f} ol={o} /></group> : <group key="dn"><Piece s={s.sack} l={l} m={coat} ol={c} /><Piece s={s.furDn} l={l} m={f} ol={o} /></group>;
 };
