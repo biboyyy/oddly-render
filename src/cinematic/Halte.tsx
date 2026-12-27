@@ -30,9 +30,9 @@ const sup = (th: number, a: number, b: number, n = 2.7) => { const s = Math.sin(
 
 // ------------------------------------------------------------------ looks and expressions (rig.ts stays untouched)
 Object.assign(LOOKS, {
-  af3_fitri: { skin: '#FFCBA4', hair: '#3a221b', hairStyle: 'side', outfit: 'tee', top: '#F7F7F4', legs: '#7C828E', h3: { who: 'fitri', wear: 'seragam', bag: 1 } },
-  af3_fitri_jas: { skin: '#FFCBA4', hair: '#3a221b', hairStyle: 'side', outfit: 'tee', top: '#F7F7F4', legs: '#7C828E', h3: { who: 'fitri', wear: 'jas', hood: 1, open: 0, bag: 0 } },
-  af3_fitri_jubah: { skin: '#FFCBA4', hair: '#3a221b', hairStyle: 'side', outfit: 'tee', top: '#F7F7F4', legs: '#7C828E', h3: { who: 'fitri', wear: 'jubah', bag: 0 } },
+  af3_fitri: { skin: '#FFC394', hair: '#3a221b', hairStyle: 'side', outfit: 'tee', top: '#F7F7F4', legs: '#7C828E', h3: { who: 'fitri', wear: 'seragam', bag: 1 } },
+  af3_fitri_jas: { skin: '#FFC394', hair: '#3a221b', hairStyle: 'side', outfit: 'tee', top: '#F7F7F4', legs: '#7C828E', h3: { who: 'fitri', wear: 'jas', hood: 1, open: 0, bag: 0 } },
+  af3_fitri_jubah: { skin: '#FFC394', hair: '#3a221b', hairStyle: 'side', outfit: 'tee', top: '#F7F7F4', legs: '#7C828E', h3: { who: 'fitri', wear: 'jubah', bag: 0 } },
   af3_penguntit: { skin: '#C9966C', hair: '#1f1813', hairStyle: 'side', outfit: 'tee', top: '#A79C82', legs: '#565044', h3: { who: 'penguntit', umb: 'closed' } },
 } as any);
 //                    browZ browRot eyes smile frown open round lid skew arc
@@ -216,7 +216,7 @@ const FaceOn: React.FC<{ who: string; f: Face }> = ({ who, f }) => {
   const m = useMemo(() => { const a = T3('#ffffff', { map: who === 'fitri' ? fitriSkin() : stalkSkin(), key: `sk${who}`, rim: 0 }); a.transparent = true; a.depthWrite = false; a.polygonOffset = true; a.polygonOffsetFactor = -1; const b = new THREE.MeshToonMaterial({ map: cv.t, emissiveMap: cv.t, emissive: '#ffffff', emissiveIntensity: who === 'fitri' ? 0.3 : 0.12, gradientMap: toonGradient(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); return { a, b }; }, [who]);
   return <><Mo g={G.head} m={T3(SKIN[who])} ol={0.01} rc={false} /><mesh geometry={G.a} material={m.a} renderOrder={2} /><mesh geometry={G.b} material={m.b} renderOrder={3} /></>;
 };
-const SKIN: Record<string, string> = { fitri: '#FFCBA4', penguntit: '#C9966C' };
+const SKIN: Record<string, string> = { fitri: '#FFC394', penguntit: '#C9966C' };
 
 // ------------------------------------------------------------------ Fitri's hair
 const HF = HEADS.fitri, HAIR = () => T3('#ffffff', { map: hairTex('#3b2119', '#1c0d0a', '#7a4a35'), key: 'hF', rim: 0.16 });
@@ -239,7 +239,7 @@ const sideLock = (q: number, end: number, out = 0) => lockOf(28, 60, (u, v) => {
 //             z     half width, y front, y back
 const BACK = [[-0.29, 0.13, 0.128, 0.166], [-0.2, 0.166, 0.126, 0.186], [-0.1, 0.182, 0.11, 0.2], [-0.03, 0.19, 0.03, 0.208], [0.05, 0.204, -0.045, 0.217], [0.15, 0.218, -0.04, 0.226], [0.26, 0.218, -0.01, 0.222], [0.34, 0.17, -0.01, 0.18]];
 const backHair = (end: number) => lockOf(96, 44, (u, v) => { const th = u * TAU, tip = 0.02 * Math.abs(Math.sin(th * 3.5 + 0.6)) * ss((v - 0.7) / 0.3), z = lerp(0.34, end, Math.min(1, v / 0.96)) + tip, [, a, f, b] = rows(BACK, z), k = v > 0.96 ? 1 - ((v - 0.96) / 0.04) * 0.97 : 1, q = sup(th, a * k, ((b - f) / 2) * k, 2.6), st = 1 + 0.012 * Math.sin(th * 22); return [q[0] * st, (f + b) / 2 + q[1] * st, z]; });
-const LK: Record<string, Lock> = { sL: sideLock(1, -0.335), sR: sideLock(-1, -0.335), bk: backHair(-0.29), sLo: sideLock(1, -0.335, 1), sRo: sideLock(-1, -0.335, 1), bks: backHair(0.06) };
+const LK: Record<string, Lock> = { sL: sideLock(1, -0.335), sR: sideLock(-1, -0.335), bk: backHair(-0.29), sLo: sideLock(1, -0.335, 1), sRo: sideLock(-1, -0.335, 1), bks: backHair(0.06), bkh: backHair(-0.02) };
 /** hair volume that follows the head at the top and the chest at the tips */
 const Strand: React.FC<{ k: string; H: M4; B: M4 }> = ({ k, H, B }) => {
   const L = LK[k], g = useSurf(L.nu, L.nv), BR = B.clone().multiply(REST), a = new V3(), b = new V3();
@@ -248,10 +248,12 @@ const Strand: React.FC<{ k: string; H: M4; B: M4 }> = ({ k, H, B }) => {
 };
 
 // ------------------------------------------------------------------ skirts and long coats: rings that follow both legs (standing, walking, sitting)
-type Ring = { P: THREE.Vector3; lat: THREE.Vector3; fr: THREE.Vector3; sx: number; sy: number };
+type Ring = { P: THREE.Vector3; lat: THREE.Vector3; fr: THREE.Vector3; sx: number; sf: number; sb: number };
+/** centre line of the cloth: hangs from the hips when he stands or walks (legs only push it out), follows the thighs when seated */
 const chain = (l: Mats) => {
-  const H = worldOf(l, 'hips'), pt = (n: string) => new V3().setFromMatrixPosition(worldOf(l, n)), lat = new V3(1, 0, 0).transformDirection(H), legs = (['L', 'R'] as const).map((s) => [pt(`hip${s}`), pt(`knee${s}`), pt(`ankle${s}`)]);
-  return (D: number): Ring => { const Q: THREE.Vector3[] = [], T = new V3(); for (const [h, k, a] of legs) { const t = k.clone().sub(h), s = a.clone().sub(k), lt = t.length(); t.normalize(); s.normalize(); Q.push(D < lt ? h.clone().addScaledVector(t, D) : k.clone().addScaledVector(s, D - lt)); T.add(t.lerp(s, ss((D - lt + 0.1) / 0.2))); } T.normalize(); const d = Q[0].clone().sub(Q[1]), fr = T.clone().cross(lat).normalize(); return { P: Q[0].add(Q[1]).multiplyScalar(0.5), lat, fr, sx: Math.max(0, Math.abs(d.dot(lat)) / 2 - 0.1), sy: Math.abs(d.dot(fr)) / 2 }; };
+  const H = worldOf(l, 'hips'), pt = (n: string) => new V3().setFromMatrixPosition(worldOf(l, n)), lat = new V3(1, 0, 0).transformDirection(H), dn = new V3(0, 0, -1), legs = (['L', 'R'] as const).map((s) => [pt(`hip${s}`), pt(`knee${s}`), pt(`ankle${s}`)]), M0 = legs[0][0].clone().add(legs[1][0]).multiplyScalar(0.5);
+  const th = legs.reduce((a, [h, k]) => a.add(k.clone().sub(h).normalize()), new V3()).normalize(), free = 0.72 * ss((-th.z - 0.45) / 0.35), up = new V3(0, 0, 1).transformDirection(worldOf(l, 'breath'));
+  return (D: number): Ring => { const Q: THREE.Vector3[] = [], T = new V3(); for (const [h, k, a] of legs) { const t = k.clone().sub(h), s = a.clone().sub(k), lt = t.length(); t.normalize(); s.normalize(); Q.push(D < lt ? h.clone().addScaledVector(t, D) : k.clone().addScaledVector(s, D - lt)); T.add(t.lerp(s, ss((D - lt + 0.1) / 0.2))); } T.normalize().lerp(dn, free).normalize(); const d = Q[0].clone().sub(Q[1]), fr = T.clone().cross(lat).normalize(), P = Q[0].clone().add(Q[1]).multiplyScalar(0.5).lerp(M0.clone().addScaledVector(dn, D), free), f = Q.map((q) => q.clone().sub(P).dot(fr)); return { P, lat, fr, sx: Math.max(0, Math.abs(d.dot(lat)) / 2 - 0.1), sf: Math.max(0, ...f) + 0.2 * Math.max(0, up.dot(fr)) * free, sb: Math.max(0, ...f.map((v) => -v)) }; };
 };
 type Spec = { up: number[][]; n?: number; A: (s: number) => number; B: (s: number) => number; len: (th: number) => number; max: number; fold?: (th: number, s: number) => number; drag?: boolean };
 /** surface point of a garment: t 0..1 = chest frame (rows of `up`, top to waist), 1..2 = below the hips */
@@ -259,7 +261,7 @@ const cloth = (l: Mats, S: Spec) => {
   const B = worldOf(l, 'breath'), ch = chain(l), z0 = S.up[S.up.length - 1][0], z1 = S.up[0][0], RN = 40, R = Array.from({ length: RN + 1 }, (_, i) => ch((i / RN) * S.max)), p = new V3(), q = new V3(), e = S.up[0];
   return (th: number, t: number, off = 0): number[] => {
     if (t <= 1) { const z = lerp(z0, z1, t), [, a, b] = rows(S.up, z), x = sup(th, a + off, b + off, S.n ?? 3); p.set(x[0], x[1], z).applyMatrix4(B); return [p.x, p.y, p.z]; }
-    const D = (t - 1) * S.len(th), s = D / S.max, i = Math.min(RN - 1, Math.floor(s * RN)), u = s * RN - i, r0 = R[i], r1 = R[i + 1], fo = 1 + (S.fold?.(th, s) ?? 0), x = sup(th, S.A(s) * fo + lerp(r0.sx, r1.sx, u) + off, S.B(s) * fo + lerp(r0.sy, r1.sy, u) + off, lerp(S.n ?? 3, 2.3, ss(s * 2)));
+    const D = (t - 1) * S.len(th), s = D / S.max, i = Math.min(RN - 1, Math.floor(s * RN)), u = s * RN - i, r0 = R[i], r1 = R[i + 1], fo = 1 + (S.fold?.(th, s) ?? 0), x = sup(th, S.A(s) * fo + lerp(r0.sx, r1.sx, u) + off, S.B(s) * fo + (Math.cos(th) > 0 ? lerp(r0.sf, r1.sf, u) : lerp(r0.sb, r1.sb, u)) + off, lerp(S.n ?? 3, 2.3, ss(s * 2)));
     p.copy(r0.P).lerp(r1.P, u).addScaledVector(r0.lat, x[0]).addScaledVector(q.copy(r0.fr).lerp(r1.fr, u).normalize(), -x[1]);
     const w = ss(D / 0.26); if (w < 1) { const y = sup(th, lerp(e[1], S.A(s), w) + off, lerp(e[2], S.B(s), w) + off, S.n ?? 3); q.set(y[0], y[1], z1 - D * 0.9 * (1 - w * 0.2)).applyMatrix4(B); p.lerp(q, 1 - w); }
     if (S.drag) { const fl = 0.014 + 0.012 * (0.5 + 0.5 * Math.sin(th * 9)); if (p.z < fl + 0.02) { const ex = fl + 0.02 - p.z; const c = r1.P, dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1; p.x += (dx / d) * ex * 0.8; p.y += (dy / d) * ex * 0.8; p.z = fl + 0.02 * Math.exp(-ex / 0.02); } }
@@ -289,8 +291,8 @@ export type RainOpt = { hood?: number; open?: number; len?: number; k?: number; 
 const hoodG = new Map<string, THREE.BufferGeometry>();
 const hoodOf = (hide: number, part: 'main' | 'rim') => { const k = `${hide}${part}`; let g = hoodG.get(k); if (!g) { const f0 = lerp(1.06, 0.86, hide); g = fill(newGeo(80, part === 'main' ? 40 : 6), 80, part === 'main' ? 40 : 6, (u, v) => { const a = u * TAU, ph = part === 'main' ? lerp(f0, Math.PI, v) : lerp(f0 - 0.012, f0 + 0.1, v), q = part === 'main' ? 1 : 1.02, r = Math.sin(ph) * q, up = Math.max(0, Math.cos(a)), dn = Math.max(0, -Math.cos(a)), y = -Math.cos(ph); return [Math.sin(a) * r * (0.272 - 0.03 * dn), 0.036 - 0.05 * hide + y * 0.292 - (0.02 + 0.075 * hide) * up * up * gs(ph - f0, 0.5) + 0.03 * dn * gs(ph - f0, 0.4), 0.215 + Math.cos(a) * r * (0.297 + 0.005 * up) - 0.17 * hide * up * gs(ph - f0, 0.45) + 0.02 * up * Math.sin(ph)]; }, true, true); hoodG.set(k, g); } return g; };
 /** hood down: soft pouch lying on the back, open towards the neck */
-const HOODDN = shell(64, 32, (th, v) => { const ph = v * Math.PI, r = Math.sin(ph), bk = 0.5 - 0.5 * Math.cos(th); return [Math.sin(th) * r * 0.178, 0.045 - Math.cos(th) * r * lerp(0.07, 0.165, bk), 0.525 + Math.cos(ph) * 0.05 - 0.075 * bk * r * r + 0.03 * gs(ph - 0.9, 0.35) * (0.3 + bk)]; });
-const HOODIN = shell(48, 12, (th, v) => { const r = v; return [Math.sin(th) * (0.075 + 0.075 * r), 0.03 - Math.cos(th) * (0.07 + (Math.cos(th) < 0 ? 0.095 : 0.03) * r), 0.545 + 0.035 * r - 0.03 * r * r * (0.5 - 0.5 * Math.cos(th))]; });
+const HOODDN = shell(72, 36, (th, v) => { const ph = v * Math.PI, r = Math.sin(ph), bk = 0.5 - 0.5 * Math.cos(th), k = bk * bk; return [Math.sin(th) * r * lerp(0.165, 0.2, bk), 0.03 - Math.cos(th) * r * lerp(0.085, 0.255, bk), 0.53 + Math.cos(ph) * (0.045 + 0.02 * k) - 0.15 * k * r * r * r + 0.02 * k * Math.sin(ph * 2)]; });
+const HOODIN = shell(48, 12, (th, v) => { const bk = 0.5 - 0.5 * Math.cos(th); return [Math.sin(th) * (0.078 + 0.075 * v), 0.03 - Math.cos(th) * (0.072 + lerp(0.03, 0.12, bk) * v), 0.548 + 0.05 * v - 0.036 * v * v - 0.03 * bk * v * v]; });
 export const Raincoat: React.FC<{ l: Mats; q: RainOpt }> = ({ l, q }) => {
   const k = q.k ?? 1, len = q.len ?? 0.5, op = c01(q.open ?? 0), y = T3(YEL, { rim: 0.2 }), y2 = T3(YEL2, { rim: 0.1 }), inn = T3('#B8760A', { side: THREE.BackSide, rim: 0 }), sn = T3('#FFF6DC');
   const S: Spec = { n: 3, up: [[0, 0.232, 0.176], [0.2, 0.236, 0.172], [0.36, 0.25, 0.165], [0.45, 0.25, 0.156], [0.505, 0.205, 0.14], [0.54, 0.13, 0.112], [0.556, 0.1, 0.1]].map((r) => [r[0], r[1] * k, r[2] * k]), A: (s) => (0.232 + 0.05 * s) * k, B: (s) => (0.176 + 0.045 * s) * k, len: () => len, max: len, fold: (th, s) => s * 0.035 * Math.sin(th * 7 + 0.5) };
@@ -333,7 +335,7 @@ const ribbon = (nu: number, nv: number, x0: (v: number) => number, x1: (v: numbe
 const TIE = ribbon(8, 30, (v) => -lerp(0.0135, 0.029, Math.min(1, v / 0.86)) * (v > 0.86 ? 1 - (v - 0.86) / 0.142 : 1), (v) => lerp(0.0135, 0.029, Math.min(1, v / 0.86)) * (v > 0.86 ? 1 - (v - 0.86) / 0.142 : 1), 0.47, 0.16, 0.0085);
 const PLACK = ribbon(4, 30, () => -0.016, () => 0.016, 0.5, 0.05, 0.003);
 const POCK = ribbon(8, 8, () => 0.07, () => 0.135, 0.37, 0.3, 0.0045), POCKT = ribbon(8, 3, () => 0.068, () => 0.137, 0.376, 0.36, 0.0065);
-const COLF = [1, -1].map((s) => fill(newGeo(24, 10), 24, 10, (u, v) => { const x = lerp(0.004, 0.112, u), w = u < 0.55 ? lerp(0.034, 0.108, u / 0.55) : lerp(0.108, 0.014, Math.pow((u - 0.55) / 0.45, 0.75)), z = 0.536 - 0.004 * u - v * w; return [s * x, onF(Math.min(x, 0.1), Math.min(z, 0.531), 0.013 - 0.004 * v) + 0.075 * Math.pow(u, 3), z + 0.01 * u * (1 - v)]; }, false, s < 0));
+const COLS = [0, 1].map((e) => [1, -1].map((s) => fill(newGeo(24, 10), 24, 10, (u, v) => { const x = lerp(0.004 - 0.003 * e, 0.112 + 0.004 * e, u), w = 0.0075 * e + (u < 0.55 ? lerp(0.034, 0.108, u / 0.55) : lerp(0.108, 0.014, Math.pow((u - 0.55) / 0.45, 0.75))), z = 0.536 - 0.004 * u - v * w; return [s * x, onF(Math.min(x, 0.1), Math.min(z, 0.531), 0.0145 - 0.003 * v - 0.004 * e) + 0.075 * Math.pow(u, 3), z + 0.01 * u * (1 - v)]; }, false, s < 0)));
 const STR = [1, -1].map((s) => fill(newGeo(4, 40), 4, 40, (u, v) => { const c = [[0, 0.118, 0.15, 0.43], [0.18, 0.12, 0.07, 0.535], [0.3, 0.122, -0.02, 0.553], [0.45, 0.127, -0.125, 0.5], [0.7, 0.138, -0.141, 0.34], [0.88, 0.152, -0.118, 0.2], [1, 0.168, -0.03, 0.13]], [, x, y, z] = rows(c, v); return [s * (x + (u - 0.5) * 0.036), y - 0.004, z]; }, false, s < 0));
 const SHOE = shell(40, 24, (th, v) => { const ph = v * Math.PI, z = Math.cos(ph), r = Math.pow(Math.sin(ph), 0.62), q = sup(th, 0.054 * r, 0.118 * r, 2.6), toe = c01((-q[1] - 0.01) / 0.1); return [q[0] * (1 - 0.1 * toe), q[1] - 0.042, z > 0 ? 0.052 * Math.pow(z, 0.8) * lerp(1.1, 0.72, toe) : -0.022 * Math.pow(-z, 0.4)]; });
 const FitriBody: React.FC<{ l: Mats; pose: CharPose; wear: string; bag: boolean; tieOn: boolean }> = ({ l, pose, wear, bag, tieOn }) => {
@@ -346,7 +348,7 @@ const FitriBody: React.FC<{ l: Mats; pose: CharPose; wear: string; bag: boolean;
     <N m={B}>
       <Mo g={TOPF} m={wh} /><Mo g={PLACK} m={wh2} ol={false} />{[0.13, 0.08].map((z) => <mesh key={z} geometry={S1} material={gr2} position={[0, onF(0, z, 0.006), z]} scale={[0.007, 0.003, 0.007]} />)}
       <Mo g={POCK} m={wh} ol={0.0035} /><Mo g={POCKT} m={wh2} ol={0.0025} /><Mo g={B1} m={T3('#C9CED8')} s={[0.034, 0.013, 0.014]} p={[0, onF(0, 0.082, 0.006), 0.022]} ol={0.003} />
-      {tieOn && <><Mo g={TIE} m={tie} ol={0.0045} /><Mo g={softBox(0.021, 0.014, 0.021, 3)} m={tie} p={[0, -0.134, 0.482]} r={[0.1, 0, 0]} ol={0.004} />{COLF.map((g, i) => <React.Fragment key={i}><Mo g={g} m={T3('#FBFBF8', { side: THREE.DoubleSide })} ol={0.005} /></React.Fragment>)}</>}
+      {tieOn && <><Mo g={TIE} m={tie} ol={0.0045} /><Mo g={softBox(0.02, 0.0125, 0.019, 3)} m={tie} p={[0, -0.133, 0.482]} r={[0.1, 0, 0]} ol={0.0025} />{COLS.map((c, e) => c.map((g, i) => <Mo key={`${e}${i}`} g={g} m={e ? T3('#39415a', { side: THREE.DoubleSide }) : T3('#FFFFFF', { side: THREE.DoubleSide })} ol={false} />))}</>}
       {bag && <>{STR.map((g, i) => <Mo key={i} g={g} m={T3('#24565f', { side: THREE.DoubleSide })} ol={0.0045} />)}
         <group position={[0, 0.212, 0.235]}><Mo g={softBox(0.158, 0.084, 0.196, 4.2)} m={bg} /><Mo g={softBox(0.118, 0.034, 0.082, 4.5)} m={bg2} p={[0, 0.075, -0.085]} ol={0.006} /><Mo g={B1} m={bg3} s={[0.17, 0.006, 0.008]} p={[0, 0.107, -0.028]} ol={0.002} /><Mo g={C1} m={bg2} mx={rodM([-0.03, 0.02, 0.2], [0.03, 0.02, 0.2], 0.011)} ol={0.004} />
           <Mo g={S1} m={bg3} s={[0.018, 0.012, 0.018]} p={[0.075, 0.116, -0.06]} ol={0.003} /></group></>}
@@ -366,7 +368,7 @@ const W0 = (l: Mats, s: 'L' | 'R') => l[`ankle${s}`];
 const FitriHead: React.FC<{ l: Mats; pose: CharPose; wear: string; hood: boolean }> = ({ l, pose, wear, hood }) => {
   const H = worldOf(l, 'head'), B = worldOf(l, 'breath');
   return <><N m={H}><FaceOn who="fitri" f={pose.face} /><Mo g={CAP} m={HAIR()} ol={0.009} /><Mo g={FRINGE} m={HAIR()} ol={0.007} />{(wear !== 'jas' || !hood) && CLIP.map((m, i) => <Mo key={i} g={C1} m={T3('#FFD25A', { rim: 0.2 })} mx={m} ol={0.004} />)}</N>
-    {(wear === 'seragam' ? ['sL', 'sR', 'bk'] : wear === 'jas' ? ['sLo', 'sRo', 'bks'] : ['sLo', 'sRo', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} />)}</>;
+    {(wear === 'seragam' ? ['sL', 'sR', 'bk'] : wear === 'jas' ? ['sLo', 'sRo', hood ? 'bks' : 'bkh'] : ['sLo', 'sRo', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} />)}</>;
 };
 
 // ------------------------------------------------------------------ the stalker: pear body, belly out of a T-shirt that is too small, tired jacket, sandals
@@ -381,15 +383,17 @@ const JOP = [[-0.09, 1.02], [0.08, 0.98], [0.22, 0.86], [0.36, 0.62], [0.46, 0.4
 const jacketPt = (z: number, u: number, off: number) => { const o = rows(JOP, z)[1], th = lerp(o, TAU - o, u); const w = 0.006 * Math.sin(z * 52 + th * 3) * gs(z - 0.1, 0.16) + 0.004 * Math.sin(th * 11 + z * 18); return bellyPt(th, z, off + w); };
 const JACK = fill(newGeo(110, 60), 110, 60, (u, v) => { const z = lerp(0.545, -0.085, v); return jacketPt(z, u, z > 0.5 ? 0.022 : 0.026); });
 const JHEM = fill(newGeo(110, 5), 110, 5, (u, v) => jacketPt(lerp(-0.045, -0.092, v), u, 0.033)), JEDGE = [0, 1].map((q) => fill(newGeo(4, 60), 4, 60, (u, v) => jacketPt(lerp(0.53, -0.08, v), q ? lerp(0.985, 1, u) : lerp(0, 0.015, u), 0.031)));
-const JCOL = fill(newGeo(60, 12), 60, 12, (u, v) => { const a = lerp(0.5, TAU - 0.5, u), bk = 0.5 - 0.5 * Math.cos(a), t = v, up = Math.sin(t * Math.PI * 0.62), q = sup(a, lerp(0.128, 0.215, t), lerp(0.122, 0.2, t), 2.2); return [q[0], q[1] + 0.012 + 0.03 * bk * t, 0.52 + 0.058 * up * (0.45 + 0.55 * bk) - 0.045 * t * t]; });
+const JCOL = fill(newGeo(60, 12), 60, 12, (u, v) => { const a = lerp(0.5, TAU - 0.5, u), bk = 0.5 - 0.5 * Math.cos(a), t = v, up = Math.sin(t * Math.PI * 0.62), q = sup(a, lerp(0.166, 0.232, t), lerp(0.158, 0.218, t), 2.2); return [q[0], q[1] + 0.012 + 0.03 * bk * t, 0.52 + 0.058 * up * (0.45 + 0.55 * bk) - 0.045 * t * t]; });
 const HIPSP = shell(64, 24, (th, v) => { const ph = v * Math.PI, r = Math.pow(Math.sin(ph), 0.55), q = sup(th, 0.262 * r, 0.2 * r, 2.5); return [q[0], q[1] - 0.01, -0.095 + 0.115 * Math.cos(ph) - 0.035 * Math.max(0, Math.cos(th)) * Math.max(0, Math.cos(ph))]; });
 const PH = HEADS.penguntit;
+/** thick neck in one piece: double chin in front, two fat rolls at the back, no gap to the head or the collar */
+const NECKP = shell(72, 48, (th, v) => { const z = lerp(0.15, -0.07, v), f = ss(0.5 + 0.5 * Math.cos(th)), b = 1 - f, r = 0.15 + f * (0.03 * gs(z - 0.055, 0.032) - 0.012 * gs(z - 0.012, 0.01) + 0.008 * gs(z + 0.02, 0.022)) + b * (0.014 * Math.cos((z - 0.05) * 95) * ss((0.12 - z) / 0.05)); return [Math.sin(th) * r * 1.04, -Math.cos(th) * r * lerp(0.86, 0.97, f) + 0.012 * b, z]; });
 /** thin side hair from ear to ear round the back; the crown is bare */
 const FRNG = fill(newGeo(110, 16), 110, 16, (u, v) => { const az = lerp(1.36, TAU - 1.36, u), e = Math.min(u, 1 - u), t0 = lerp(1.24, 1.1, ss(e / 0.3)) + 0.03 * Math.sin(az * 9), t1 = lerp(1.6, 1.92, ss(e / 0.16)); return skull(PH, az, lerp(t0, t1, v), 1.0 + 0.012 * Math.sin(Math.PI * v)); });
 const wisp = (P: number[][], r: number, k = 1.012) => { const c = new THREE.CatmullRomCurve3(P.map(([a, p, o]) => new V3(...(skull(PH, a, p, k + (o ?? 0)) as [number, number, number])))); return shell(10, 40, (th, v) => { const p = c.getPoint(v), T = c.getTangent(v), n = new V3(p.x, p.y, p.z - HC).normalize(), b = T.clone().cross(n).normalize(), w = r * Math.pow(Math.max(0.02, Math.sin(Math.PI * (0.06 + 0.94 * v))), 0.55); return [p.x + b.x * Math.cos(th) * w + n.x * Math.sin(th) * w * 0.45, p.y + b.y * Math.cos(th) * w + n.y * Math.sin(th) * w * 0.45, p.z + b.z * Math.cos(th) * w + n.z * Math.sin(th) * w * 0.45]; }); };
 /** comb-over: greasy strands from the left temple across the skull, a few stuck to the forehead */
 const WISPS = [...Array.from({ length: 9 }, (_, i) => { const y = -0.42 + i * 0.125, a = (x: number, yy: number) => [Math.atan2(x, -yy), Math.asin(Math.min(0.999, Math.hypot(x, yy)))]; return wisp([[1.0, y * 0.7 + 0.08], [0.72, y + 0.02 * hr(i)], [0.3, y + 0.05 * (hr(i + 2) - 0.5)], [-0.2, y + 0.06 * (hr(i + 4) - 0.5)], [-0.62, y + 0.1 * (hr(i + 7) - 0.2)], [-0.8 - 0.1 * hr(i + 1), y * 0.8 + 0.12]].map(([x, yy]) => { const m = Math.hypot(x, yy); return a(x / Math.max(1, m * 1.02), yy / Math.max(1, m * 1.02)); }), 0.0042 + 0.0036 * hr(i + 3)); }), wisp([[0.5, 0.55], [0.3, 0.75], [0.2, 0.92], [0.24, 1.08]], 0.0062), wisp([[0.1, 0.5], [-0.12, 0.75], [-0.25, 0.95], [-0.2, 1.14]], 0.0058), wisp([[-0.3, 0.6], [-0.55, 0.8], [-0.62, 1.02]], 0.005)];
-const SIDEW = Array.from({ length: 62 }, (_, i) => { const az = lerp(1.38, TAU - 1.38, (i + 0.5 * hr(i)) / 61.5), e = Math.min(az - 1.38, TAU - 1.38 - az), a0 = lerp(1.16, 0.98, ss(e / 0.8)) + 0.12 * hr(i + 2), a1 = lerp(1.62, 1.98, ss(e / 0.4)) + 0.13 * (hr(i + 5) - 0.4), d = 0.16 * (hr(i + 8) - 0.5); return wisp([[az - d * 0.4, a0], [az, lerp(a0, a1, 0.35)], [az + d * 0.6, lerp(a0, a1, 0.7)], [az + d * 1.4, a1]], 0.0095 + 0.006 * hr(i + 3), 1.016); });
+const SIDEW = Array.from({ length: 62 }, (_, i) => { const az = lerp(1.38, TAU - 1.38, (i + 0.5 * hr(i)) / 61.5), e = Math.min(az - 1.38, TAU - 1.38 - az), a0 = lerp(1.16, 0.96, ss(e / 0.8)) + 0.2 * hr(i + 2), a1 = lerp(1.62, 1.98, ss(e / 0.4)) + 0.26 * (hr(i + 5) - 0.55), d = 0.16 * (hr(i + 8) - 0.5); return wisp([[az - d * 0.4, a0], [az, lerp(a0, a1, 0.35)], [az + d * 0.6, lerp(a0, a1, 0.7)], [az + d * 1.4, a1]], 0.0095 + 0.006 * hr(i + 3), 1.016); });
 const EARP = shell(28, 20, (th, v) => { const ph = v * Math.PI; return [0.02 * Math.cos(ph), -Math.cos(th) * Math.sin(ph) * 0.036, -Math.sin(th) * Math.sin(ph) * 0.058]; });
 const FOOT = shell(40, 24, (th, v) => { const ph = v * Math.PI, z = Math.cos(ph), r = Math.pow(Math.sin(ph), 0.7), q = sup(th, 0.056 * r, 0.112 * r, 2.4), toe = c01((-q[1]) / 0.11); return [q[0] * (1 + 0.1 * toe), q[1] - 0.045, z > 0 ? 0.052 * z * lerp(1.15, 0.5, toe) : 0.016 * z]; });
 const STRAPS = [1, -1].map((s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[s * 0.008, -0.158, -0.036], [s * 0.012, -0.138, 0.001], [s * 0.038, -0.095, 0.013], [s * 0.062, -0.052, -0.004], [s * 0.066, -0.035, -0.046]].map((q) => new V3(...(q as [number, number, number])))), 30, 0.0115, 10));
@@ -406,9 +410,8 @@ const StalkerBody: React.FC<{ l: Mats; pose: CharPose; umb: string; uh: 'L' | 'R
     <N m={W('breath')}><Mo g={BELLY} m={sk} /><Mo g={S1} m={T3('#6b3d2a')} p={[0, bellyPt(0, 0.03)[1] + 0.004, 0.028]} s={[0.013, 0.007, 0.016]} ol={false} />{Array.from({ length: 16 }, (_, i) => { const x = (hr(i) - 0.5) * 0.07, z = -0.03 + 0.09 * hr(i + 4), th = Math.asin(x / 0.28); return <mesh key={i} geometry={B1} material={T3('#2b1c14')} position={bellyPt(th, z, 0.001) as any} rotation={[0, (hr(i + 7) - 0.5) * 1.4, 0]} scale={[0.0018, 0.0018, 0.014]} />; })}
       <Mo g={SHIRT} m={sh} ol={0.007} /><Mo g={JACK} m={jk} ol={0.009} /><mesh geometry={JACK} material={T3('#23241f', { side: THREE.BackSide, rim: 0 })} /><Mo g={JHEM} m={jd} ol={0.006} />{JEDGE.map((g, i) => <Mo key={i} g={g} m={jd} ol={0.004} />)}<Mo g={JCOL} m={jds} ol={0.006} />
       <Mo g={B1} m={T3('#6a6350')} p={jacketPt(0.3, 0.13, 0.034)} r={[0, 0, 0.95]} s={[0.075, 0.006, 0.06]} ol={0.003} /></N>
-    <N m={W('neck')}><Mo g={limb([[-0.12, 0.118, 0.122], [-0.03, 0.128, 0.13], [0.06, 0.142, 0.14]])} m={sk} p={[0, 0.0, 0.03]} ol={0.007} /></N>
+    <N m={W('neck')}><Mo g={NECKP} m={sk} ol={0.006} /></N>
     <N m={W('head')}><FaceOn who="penguntit" f={pose.face} />
-      <Mo g={S1} m={sk} p={[0, -0.05, -0.008]} s={[0.142, 0.13, 0.06]} ol={0.004} rc={false} />{[0.0, -0.045].map((z) => <Mo key={z} g={S1} m={sk} p={[0, 0.105, z + 0.02]} s={[0.125, 0.075, 0.03]} ol={0.006} />)}
       <Mo g={FRNG} m={T3('#5f4230', { side: THREE.DoubleSide })} ol={false} />{SIDEW.map((g, i) => <Mo key={`s${i}`} g={g} m={i % 3 ? hair : T3('#382a20', { rim: 0.45 })} ol={i % 4 ? false : 0.003} sh={false} />)}{WISPS.map((g, i) => <Mo key={i} g={g} m={hair} ol={false} sh={false} />)}
       {[1, -1].map((s) => <group key={s} position={[s * 0.207, 0.004, 0.186]} rotation={[0, s * 0.18, s * -0.45]}><Mo g={EARP} m={sk} ol={0.006} /><mesh geometry={S1} material={T3('#8c5236')} position={[s * 0.014, -0.003, 0.004]} scale={[0.0105, 0.02, 0.034]} /></group>)}</N>
     {(['L', 'R'] as const).map((s) => { const q = s === 'L' ? 1 : -1; return <React.Fragment key={s}>
