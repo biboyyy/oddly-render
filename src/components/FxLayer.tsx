@@ -771,7 +771,7 @@ export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> 
             // af02: small explaining caption near the top (thin blue rule, no box over faces)
             const q = interpolate(local, [0, 7], [0, 1], clamp);
             return (
-              <div key={i} style={{ position: 'absolute', left: 0, right: 0, top: (e.y ?? 0.1) * height, display: 'flex', justifyContent: 'center', opacity: q * out, transform: `translateY(${(1 - q) * 14}px)`, fontFamily: FONT }}>
+              <div key={i} style={{ position: 'absolute', left: e.x ? e.x * width : 0, right: 0, top: (e.y ?? 0.1) * height, display: 'flex', justifyContent: e.x ? 'flex-start' : 'center', opacity: q * out, transform: `translateY(${(1 - q) * 14}px)`, fontFamily: FONT }}>
                 <div style={{ background: 'rgba(8,14,26,0.72)', borderLeft: '5px solid #8fd0ff', borderRadius: 10, padding: '14px 24px', color: '#EAF4FF', fontWeight: 700, fontSize: e.size ?? 34, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'pre-line' }}>{e.text}</div>
               </div>
             );
