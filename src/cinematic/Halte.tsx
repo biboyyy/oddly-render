@@ -37,7 +37,7 @@ Object.assign(LOOKS, {
 } as any);
 //                    browZ browRot eyes smile frown open round lid skew arc
 Object.assign(EXPRESSIONS, {
-  af3_manis: [0.004, 0.05, 1.0, 1.0, 0, 0, 0], af3_ketawa: [0.012, 0.04, 0.9, 1.35, 0, 0.62, 0, 0, 0, 0], af3_cemas: [0.010, 0.26, 1.08, 0.35, 1, 0, 0], af3_kaget: [0.02, 0.16, 1.24, 0, 0, 0.5, 1],
+  af3_manis: [0.005, 0.05, 1.0, 1.15, 0, 0, 0], af3_ketawa: [0.012, 0.04, 0.9, 1.35, 0, 0.62, 0, 0, 0, 0], af3_cemas: [0.010, 0.26, 1.08, 0.35, 1, 0, 0], af3_kaget: [0.02, 0.16, 1.24, 0, 0, 0.5, 1],
   af3_licik: [0.006, -0.02, 0.56, 1.55, 0, 0, 0, 1, 0.8, 0], af3_kesal: [-0.004, -0.32, 0.62, 0.35, 1, 0, 0, 1, 0, 0], af3_ngamuk: [-0.008, -0.55, 1.2, 0.2, 1, 1.15, 0, 0, 0, 0], af3_takut: [0.024, 0.42, 1.75, 0.1, 1, 0.62, 0, 0, 0, 0],
 });
 
@@ -55,7 +55,7 @@ const ctex = (key: string, w: number, h: number, draw: (g: G2, w: number, h: num
 /** glossy combed hair: v runs from the crown to the tips */
 const hairTex = (base: string, lo: string, hi: string) => ctex(`h3hair${base}`, 1024, 512, (g, w, h) => {
   g.fillStyle = base; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 700; i++) { g.strokeStyle = hr(i) > 0.5 ? hi : lo; g.globalAlpha = 0.05 + 0.13 * hr(i + 3); g.lineWidth = 1.5 + 5 * hr(i + 7); const x = hr(i + 11) * w; g.beginPath(); g.moveTo(x, -5); g.bezierCurveTo(x + 8 * (hr(i + 2) - 0.5), h * 0.3, x + 8 * (hr(i + 5) - 0.5), h * 0.6, x, h + 5); g.stroke(); }
+  for (let i = 0; i < 700; i++) { g.strokeStyle = hr(i) > 0.5 ? hi : lo; g.globalAlpha = 0.04 + 0.09 * hr(i + 3); g.lineWidth = 1.5 + 5 * hr(i + 7); const x = hr(i + 11) * w; g.beginPath(); g.moveTo(x, -5); g.bezierCurveTo(x + 8 * (hr(i + 2) - 0.5), h * 0.3, x + 8 * (hr(i + 5) - 0.5), h * 0.6, x, h + 5); g.stroke(); }
   g.globalAlpha = 1; for (const [y, b, a] of [[0.36, 0.1, 0.3], [0.44, 0.05, 0.16]]) { const q = g.createLinearGradient(0, (y - b) * h, 0, (y + b) * h); q.addColorStop(0, 'rgba(214,150,112,0)'); q.addColorStop(0.5, `rgba(214,150,112,${a})`); q.addColorStop(1, 'rgba(214,150,112,0)'); g.fillStyle = q; g.fillRect(0, (y - b) * h, w, 2 * b * h); }
 });
 
