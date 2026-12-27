@@ -197,7 +197,8 @@ const HAIRG = (() => {
   const P: number[] = [], U: number[] = [], I: number[] = [], SG = 360, RW = 36; for (let j = 0; j <= SG; j++) { const az = -Math.PI + (j / SG) * 2 * Math.PI, fr = Math.max(0, Math.cos(az)); for (let i = 0; i <= RW; i++) { const pp = (i / RW) * ph(az), ed = 1 - Math.pow(i / RW, 7); const a = pp * (Math.cos(az) >= 0 ? fr : Math.cos(az)); const x = Math.sin(pp) * Math.sin(az); /* SHELLOW */ const k = 1.012 + (vol(a) - 1.012) * (1 - 0.24 * ss(c01((Math.cos(pp) - 0.1) / 0.5))) * ed * (0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - x * x))); { const lk = Math.max(k, 1 + 0.03 * ss(c01(-Math.cos(pp) / 0.3)) * (1 - 0.6 * Math.pow(i / RW, 12))); P.push(...headPt(CHIN.A, lk * x, -lk * Math.sin(pp) * Math.cos(az), lk * Math.cos(pp))); } U.push(x * 0.5 + 0.5, a / 5 + 0.5); } } for (let j = 0; j < SG; j++) for (let i = 0; i < RW; i++) { const a = j * (RW + 1) + i, b = a + RW + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
   const shell = new THREE.BufferGeometry(); shell.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); shell.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); shell.setIndex(I); shell.computeVertexNormals();
   const loose = blade([skull(0.16, 0.55, 1.12), skull(0.2, 0.8, 1.09), ...[[0.04, 0.362], [0.055, 0.33], [0.062, 0.295], [0.06, 0.268], [0.053, 0.246]].map(([x, z], i) => [x, faceY(CHIN.A, x, z) - [0.012, 0.008, 0.0055, 0.0045, 0.004][i], z])], 0.0062, 0.0028, 34); // one deliberate strand, resting on the forehead
-  return { A: mergeGeometries(A)!, B: mergeGeometries(B)!, shell, loose };
+  const looseF = blade([[0.034, 0.374], [0.044, 0.352], [0.055, 0.325], [0.062, 0.295], [0.06, 0.268], [0.053, 0.246]].map(([x, z]) => [x, faceY(CHIN.A, x, z) - 0.0028, z]), 0.0062, 0.0024, 34); // under the hood: the same strand lying flat on the forehead, no gap behind it
+  return { A: mergeGeometries(A)!, B: mergeGeometries(B)!, shell, loose, looseF };
 })();
 const strandTex = () => ctex('austrand', 1024, 64, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) { const v = Math.floor(70 + 150 * hr(i)); g.fillStyle = `rgba(${v},${v},${v},0.55)`; g.fillRect(hr(i + 3) * w, 0, 1 + 3 * hr(i + 5), h); } });
 
@@ -208,7 +209,7 @@ let EMET: THREE.MeshStandardMaterial | null = null; const earMet = () => (EMET ?
 const Earrings: React.FC = () => <group>{STUD.map((p, i) => <mesh key={i} geometry={G_S} material={earMet()} position={p as any} scale={0.0078} />)}</group>;
 /** face in the shadow of the hood: dark from the hairline to under the eyes, the mouth and chin still catch light */
 const SKIN_SH = (() => { const m = rimify(std('#c69a7e', 0.7, 0, { vertexColors: true }), 0.5, 3), base = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); sh.vertexShader = 'varying float shz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nshz = position.z;'); sh.fragmentShader = 'varying float shz;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(0.15, 0.18, 0.27), vec3(0.86, 0.88, 0.94), smoothstep(0.185, 0.07, shz));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'au-skin-hood'; return m; })();
-const EAR_SH = rimify(std('#5d4c4a', 0.7, 0, { vertexColors: true, side: THREE.DoubleSide }), 0.25, 3), STRAND_SH = rimify(std('#040508', 0.9, 0), 0.5, 3.4);
+const EAR_SH = rimify(std('#5d4c4a', 0.7, 0, { vertexColors: true, side: THREE.DoubleSide }), 0.25, 3), STRAND_SH = rimify(new THREE.MeshLambertMaterial({ color: '#030406' }), 0.03, 4);
 /** hair pressed flat under the low hood: only what lies above the hairline, never in view */
 let HAIRF: { shell: THREE.BufferGeometry; A: THREE.BufferGeometry; B: THREE.BufferGeometry } | null = null;
 const flatHair = () => { if (HAIRF) return HAIRF; const f = (g0: THREE.BufferGeometry) => { const g = g0.clone(), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z > 0.35) p.setZ(i, 0.35 + (z - 0.35) * 0.45); } g.computeVertexNormals(); return g; }; HAIRF = { shell: f(HAIRG.shell), A: f(HAIRG.A), B: f(HAIRG.B) }; return HAIRF; };
@@ -228,7 +229,7 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: s
       {!shade && <Earrings />}
       <mesh geometry={G.eyes} material={mE} renderOrder={3} morphTargetInfluences={skin} /><mesh geometry={G.mouth} material={mM} renderOrder={3} />
       <mesh geometry={HG.shell} castShadow receiveShadow><primitive object={shellMat()} attach="material" /></mesh><mesh geometry={HG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HG.B} material={MX.hair2} castShadow receiveShadow />
-      <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={HAIRG.loose} material={shade ? STRAND_SH : MX.hair} /></group>
+      <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={shade ? HAIRG.looseF : HAIRG.loose} material={shade ? STRAND_SH : MX.hair} /></group>
     </group>
   );
 };
