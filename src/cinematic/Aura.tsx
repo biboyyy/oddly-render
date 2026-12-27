@@ -209,7 +209,7 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: s
   mE.emissiveIntensity = 0.8 + 1.5 * eg;
   return (
     <group>
-      {eg > 0.02 && op > 0.1 && <Glows pts={[-1, 1].flatMap((q) => [[q * 0.0775 * EW + gx * 0.011, faceY(CHIN.A, q * 0.0775 * EW, 0.2035) - 0.012, 0.2035 + gy * 0.007, 0.085], [q * 0.0775 * EW + gx * 0.011, faceY(CHIN.A, q * 0.0775 * EW, 0.2035) - 0.012, 0.2035 + gy * 0.007, 0.035]])} cols={[0.4, 0.9, 0.4, 0.9].map((v) => new THREE.Color('#6fc4ff').multiplyScalar(v * eg))} />}
+      {eg > 0.02 && op > 0.1 && <Glows pts={[-1, 1].flatMap((q) => [[q * 0.0775 * EW + gx * 0.011, faceY(CHIN.A, q * 0.0775 * EW, 0.2035) - 0.012, 0.2035 + gy * 0.007, 0.024]])} cols={[0.6, 0.6].map((v) => new THREE.Color('#6fc4ff').multiplyScalar(v * eg))} />}
       <mesh geometry={G.head} material={MX.skinF} castShadow receiveShadow morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open), ...skin]} />
       {EARG.map((g, i) => <mesh key={i} geometry={g} material={EARM} castShadow receiveShadow />)}
       <mesh geometry={G.eyes} material={mE} renderOrder={3} morphTargetInfluences={skin} /><mesh geometry={G.mouth} material={mM} renderOrder={3} />
