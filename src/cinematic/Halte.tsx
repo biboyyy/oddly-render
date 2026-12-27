@@ -155,7 +155,9 @@ const HOODIN = shell(48, 12, (th, v) => { const bk = 0.5 - 0.5 * Math.cos(th); r
 export const Raincoat: React.FC<{ l: Mats; q: RainOpt }> = ({ l, q }) => {
   const k = q.k ?? 1, len = q.len ?? 0.5, op = c01(q.open ?? 0), y = T3(YEL, { rim: 0.2, warm: true }), y2 = T3(YEL2, { rim: 0.1, warm: true }), inn = T3('#B8760A', { side: THREE.BackSide, rim: 0, warm: true }), sn = T3('#FFF6DC');
   const S: Spec = { n: q.n ?? 3, up: (q.up ?? [[0, 0.232, 0.176], [0.2, 0.236, 0.172], [0.36, 0.25, 0.165], [0.45, 0.25, 0.156], [0.505, 0.205, 0.14], [0.54, 0.13, 0.112], [0.556, 0.1, 0.1]]).map((r) => [r[0], r[1] * k, r[2] * k]), A: (s) => ((q.up?.[0][1] ?? 0.232) + 0.05 * s) * k, B: (s) => ((q.up?.[0][2] ?? 0.176) + 0.045 * s) * k, len: () => len, max: len, fold: (th, s) => s * 0.035 * Math.sin(th * 7 + 0.5) };
-  const E = cloth(l, S), o = (t: number) => op * lerp(0.28, 0.62, ss(t / 1.2)) , B = worldOf(l, 'breath'), H = worldOf(l, 'head'), pos = (th: number, t: number, off: number) => E(th, t, off) as any;
+  // bent forward with a leg in front: the front hangs from the chest to the knee instead of folding into the waist (only deep folds are filled, a straight pose is untouched)
+  const E0 = cloth(l, S), fw = new V3(0, -1, 0).transformDirection(worldOf(l, 'hips')).setZ(0).normalize(), E: Cl = (th, t, off = 0) => { const p = E0(th, t, off), w = ss(Math.cos(th) * 1.5 + 0.1); if (w <= 0 || t <= 0.3 || t >= 1.8) return p; const a = E0(th, 0.3, off), b = E0(th, 1.8, off), u = (t - 0.3) / 1.5, d = ((lerp(a[0], b[0], u) - p[0]) * fw.x + (lerp(a[1], b[1], u) - p[1]) * fw.y - 0.03) * w; return d > 0 ? [p[0] + fw.x * d, p[1] + fw.y * d, p[2]] : p; };
+  const o = (t: number) => op * lerp(0.28, 0.62, ss(t / 1.2)) , B = worldOf(l, 'breath'), H = worldOf(l, 'head'), pos = (th: number, t: number, off: number) => E(th, t, off) as any;
   return <>
     <Garb E={E} o={op > 0.02 ? o : undefined} m={y} mi={inn} nu={120} nv={72} />
     <Garb E={E} a={(t) => [o(t), o(t) + 0.13]} m={y2} off={0.007} nu={6} nv={60} t0={0.1} ol={0.004} />
@@ -199,16 +201,16 @@ const lockOf = (nu: number, nv: number, fn: Fn): Lock => { const rest = new Floa
 //               z      cx     cy     half width, thickness, direction of the broad axis (deg: 90 = along y)
 const SIDE = [[-0.25, 0.186, -0.150, 0.0015, 0.0015, 14], [-0.235, 0.184, -0.151, 0.0065, 0.0055, 14], [-0.17, 0.179, -0.152, 0.0165, 0.0125, 16], [-0.08, 0.178, -0.14, 0.024, 0.0175, 26], [0, 0.187, -0.104, 0.030, 0.021, 45], [0.1, 0.201, -0.06, 0.036, 0.0235, 66], [0.22, 0.197, -0.036, 0.040, 0.025, 80], [0.31, 0.165, -0.03, 0.028, 0.013, 86]];
 /** end = height of the tip (short locks stop at the jaw, for coats that hide the long hair) */
-const sideLock = (q: number, out = 0, slim = 1, end = -0.25) => lockOf(28, 60, (u, v) => { const z = lerp(0.31, end, v), [, cx, cy, hw, tk, an] = rows(SIDE, z), a = u * TAU, d = (an * Math.PI) / 180, tp = end > -0.2 ? Math.pow(Math.max(0.0004, 1 - Math.pow(v, 3)), 0.8) : 1, c = Math.cos(a) * hw * slim * tp, s = Math.sin(a) * tk * slim * tp, ou = out * ss((0.12 - z) / 0.16); return [q * (cx - 0.09 * (1 - slim) * ss((0.3 - z) / 0.15) - 0.03 * ou + c * Math.cos(d) + s * Math.sin(d)), cy - 0.05 * ou + c * Math.sin(d) - s * Math.cos(d), z]; });
+const sideLock = (q: number, out = 0, slim = 1, end = -0.25) => lockOf(28, 60, (u, v) => { const z = lerp(0.31, end, v), [, cx, cy, hw, tk, an] = rows(SIDE, z), a = u * TAU, d = (an * Math.PI) / 180, tp = end > -0.2 ? Math.pow(Math.max(0.0004, 1 - Math.pow(v, 3)), 0.8) : 1, c = Math.cos(a) * hw * slim * tp, s = Math.sin(a) * tk * slim * tp, ou = out * ss((0.12 - z) / 0.16); return [q * (cx - (slim < 0.9 ? 0.02 : 0.09 * (1 - slim)) * ss((0.3 - z) / 0.15) - 0.03 * ou + c * Math.cos(d) + s * Math.sin(d)), cy - 0.05 * ou + c * Math.sin(d) - s * Math.cos(d), z]; });
 //             z     half width, y front, y back
 const BACK = [[-0.06, 0.18, 0.02, 0.2], [0.0, 0.2, 0.0, 0.215], [0.1, 0.216, -0.04, 0.225], [0.2, 0.216, -0.04, 0.222], [0.28, 0.19, -0.01, 0.196], [0.35, 0.12, -0.01, 0.14]];
 const backHair = (end: number) => lockOf(64, 44, (u, v) => { const th = u * TAU, z = lerp(0.34, end, v), [, a, f, b] = rows(BACK, z), k = Math.sqrt(Math.max(0.0004, 1 - Math.pow(ss((v - 0.72) / 0.28), 3))), q = sup(th, a * k, ((b - f) / 2) * k, 2.2); return [q[0], (f + b) / 2 + q[1], z]; });
-const LK: Record<string, Lock> = { sL: sideLock(1), sR: sideLock(-1), sLo: sideLock(1, 1), sRo: sideLock(-1, 1), sLs: sideLock(1, 0, 0.95, 0.03), sRs: sideLock(-1, 0, 0.95, 0.03), sLh: sideLock(1, 1, 0.8), sRh: sideLock(-1, 1, 0.8), bks: backHair(0.04), bkh: backHair(-0.03) };
+const LK: Record<string, Lock> = { sL: sideLock(1), sR: sideLock(-1), sLo: sideLock(1, 1, 0.55), sRo: sideLock(-1, 1, 0.55), sLs: sideLock(1, 0, 0.95, 0.03), sRs: sideLock(-1, 0, 0.95, 0.03), sLh: sideLock(1, 1, 0.5), sRh: sideLock(-1, 1, 0.5), bks: backHair(0.04), bkh: backHair(-0.03) };
 /** chunky hair volume that follows the head at the top and the chest at the tips */
 const Strand: React.FC<{ k: string; H: M4; B: M4; m: THREE.Material }> = ({ k, H, B, m }) => {
   const L = LK[k], g = useSurf(L.nu, L.nv), BR = B.clone().multiply(REST), a = new V3(), b = new V3();
   fill(g, L.nu, L.nv, (u, v) => { const i = Math.round(v * L.nv) * (L.nu + 1) + Math.round(u * L.nu), r = L.rest; a.set(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]); b.copy(a).applyMatrix4(BR); a.applyMatrix4(H).lerp(b, L.w[i]); return [a.x, a.y, a.z]; }, true, k.startsWith('sL'));
-  return <Mo g={g} m={m} ol={0.008} />;
+  return <Mo g={g} m={m} ol={/h$|o$/.test(k) && k[0] === 's' ? 0.004 : 0.008} />;
 };
 const EX = 0.078, EZ = 0.215; // eye centre in Character.tsx
 const FitriHead: React.FC<{ l: Mats; look: any; f: CharPose['face']; wear: string; hood: boolean }> = ({ l, look, f, wear, hood }) => {
@@ -226,7 +228,7 @@ const FitriHead: React.FC<{ l: Mats; look: any; f: CharPose['face']; wear: strin
       </React.Fragment>)}
       {(wear === 'seragam' || !hood) && <Mo g={rope([skull(0.78, 0.98, 1.2), skull(0.95, 1.06, 1.2), skull(1.12, 1.16, 1.19)], 0.0145)} m={toon('#FFD447')} ol={0.005} />}
     </N>
-    {(wear === 'seragam' ? ['sL', 'sR'] : wear === 'jas' ? hood ? ['sLh', 'sRh', 'bks'] : ['sLo', 'sRo', 'bkh'] : hood ? [] : ['sLs', 'sRs', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} m={hair} />)}
+    {(wear === 'seragam' ? ['sL', 'sR'] : wear === 'jas' ? hood ? ['sLh', 'sRh', 'bks'] : ['sLo', 'sRo', 'bkh'] : hood ? [] : ['sLs', 'sRs', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} m={wear === 'jas' && k[1] !== 'k' ? toon('#5d3b2c') : hair} />)}
   </>;
 };
 
@@ -257,9 +259,9 @@ const FitriBody: React.FC<{ l: Mats; wear: string; bag: boolean; tie: boolean }>
 const BP = [[-0.14, 0.2, 0.15, 0.15], [-0.07, 0.262, 0.262, 0.168], [0.0, 0.294, 0.33, 0.175], [0.08, 0.31, 0.362, 0.176], [0.16, 0.305, 0.352, 0.174], [0.25, 0.286, 0.3, 0.172], [0.34, 0.272, 0.236, 0.176], [0.42, 0.268, 0.19, 0.19], [0.49, 0.26, 0.166, 0.186], [0.53, 0.22, 0.14, 0.162], [0.555, 0.13, 0.1, 0.11], [0.562, 0.05, 0.05, 0.05]];
 const bellyPt = (th: number, z: number, off = 0): number[] => { const [, a, f, b] = rows(BP, z), c = Math.cos(th), q = sup(th, a + off, (c > 0 ? f : b) + off, lerp(2.15, 3.6, ss((z - 0.25) / 0.2))); return [q[0], q[1], z]; };
 const BELLY = shell(80, 40, (th, v) => bellyPt(th, lerp(0.2, -0.14, v)));
-const SHIRT = shell(96, 60, (th, v) => bellyPt(th, lerp(0.562, 0.1 - 0.07 * ss(-Math.cos(th)), v), 0.012 + 0.006 * ss((v - 0.9) / 0.06)));
+const SHIRT = shell(96, 60, (th, v) => bellyPt(th, lerp(0.562, 0.042 - 0.012 * ss(-Math.cos(th)), v), 0.012 + 0.006 * ss((v - 0.9) / 0.06)));
 const SPOT = (th: number, z: number, r: number) => fill(newGeo(24, 6), 24, 6, (u, v) => { const a = u * TAU, d = r * v * (1 + 0.18 * Math.sin(a * 3 + z * 40)); return bellyPt(th + (Math.sin(a) * d) / 0.32, z + Math.cos(a) * d * 0.8, 0.0145); }, true, true);
-const SPOTS = [SPOT(0.1, 0.27, 0.034), SPOT(-0.2, 0.2, 0.02), SPOT(0.26, 0.17, 0.013)];
+const SPOTS = [SPOT(0.1, 0.25, 0.034), SPOT(-0.22, 0.17, 0.021)];
 const JOP = [[-0.09, 0.98], [0.08, 0.92], [0.22, 0.8], [0.36, 0.58], [0.46, 0.44], [0.54, 0.4]];
 const jacketPt = (z: number, u: number, off: number) => { const o = rows(JOP, z)[1]; return bellyPt(lerp(o, TAU - o, u), z, off); };
 const JACK = fill(newGeo(110, 60), 110, 60, (u, v) => jacketPt(lerp(0.55, -0.085, v), u, 0.03));
@@ -311,10 +313,10 @@ const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({
   </>;
 };
 const StalkerBody: React.FC<{ l: Mats; look: any; pose: CharPose; umb: string; uh: 'L' | 'R' }> = ({ l, look, pose, umb, uh }) => {
-  const W = (n: string) => worldOf(l, n), sk = toon(look.skin), jk = toon(look.top), jd = toon('#30342f'), pn = toon(look.legs), sh = toon('#C4B48E'), st = toon('#96794c');
+  const W = (n: string) => worldOf(l, n), sk = toon(look.skin), jk = toon(look.top), jd = toon('#30342f'), pn = toon(look.legs), sh = toon('#87484b'), st = toon('#54292c');
   return <>
     <N m={W('hips')}><Mo g={HIPSP} m={pn} ol={0.01} /></N>
-    <N m={W('breath')}><Mo g={BELLY} m={sk} ol={0.01} /><Prim kind="sphere" color="#7a4a32" pos={[0, bellyPt(0, 0.035)[1] + 0.002, 0.035]} scale={[0.014, 0.006, 0.017]} outline={false} shadow={false} />
+    <N m={W('breath')}><Mo g={BELLY} m={sk} ol={0.01} />
       <Mo g={SHIRT} m={sh} ol={0.01} />{SPOTS.map((g, i) => <mesh key={i} geometry={g} material={st} receiveShadow />)}
       <Mo g={JACK} m={jk} ol={0.01} /><mesh geometry={JACK} material={toon('#23261f', { side: THREE.BackSide })} /><Mo g={JHEM} m={jd} ol={0.007} />{JEDGE.map((p, i) => <Mo key={i} g={rope(p, 0.0135)} m={jd} ol={0.006} />)}<Mo g={rope(JCOL, 0.036)} m={jd} ol={0.008} /></N>
     <N m={W('neck')}><Prim kind="sphere" mat={sk} pos={[0, 0.005, 0.01]} scale={[0.152, 0.14, 0.085]} outline={0.006} /></N>
