@@ -703,7 +703,7 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     const extra = (sx === 1 ? (f.skew ?? 0) * 0.024 : 0) + (f.asym ?? 0) * (sx === 1 ? 0.017 : -0.006); // crooked smirk: one raised brow
                     return (
                       <group key={`br${sx}`} position={[sx * 0.08, faceY(sx * 0.08, 0.285) - 0.004, 0.285 + f.browZ + extra]} rotation={[0, f.browRot * sx, 0]}>
-                        <Prim kind="box" mat={look.brow ? toon(look.brow) : m.face} scale={[0.045, 0.008, 0.011]} outline={false} />
+                        <Prim kind="box" mat={look.brow ? toon(look.brow) : m.face} scale={(look as any).browS ?? [0.045, 0.008, 0.011]} outline={false} />
                       </group>
                     );
                   })}
