@@ -356,7 +356,7 @@ const Ghost: React.FC<{ o: O; pose: (f: number) => CharPose; f: number; now: num
 };
 const Trail: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o, pose, f }) => {
   const k = sample<number>(o.keys, 'tr', f, 0); if (k < 0.01) return null; const st = o.trStep ?? 11, n = o.trN ?? 6, p0 = pose(f);
-  return <>{[[0.022, 0.62, '#a9dcff'], [0.055, 0.34, '#4fa4ff'], [0.105, 0.20, '#1f62ff']].map(([g, a, c], i) => <Ghost key={`s${i}`} o={o} pose={pose} f={f} now={f + i * 9} shell grow={g as number} op={(a as number) * k} c={c as string} />)}
+  return <>{[[0.022, 0.62, '#a9dcff'], [0.055, 0.34, '#4fa4ff'], [0.105, 0.20, '#1f62ff']].map(([g, a, c], i) => <Ghost key={`s${i}`} o={o} pose={pose} f={f} now={f + i * 9} shell grow={g as number} op={(a as number) * 0.78 * k} c={c as string} />)}
     {Array.from({ length: n }, (_, i) => { const g = Math.max(0, f - st * (i + 1)), q = pose(g), d = Math.hypot(q.root[0] - p0.root[0], q.root[1] - p0.root[1]); return <Ghost key={`t${i}`} o={o} pose={pose} f={g} now={f} shell={false} grow={0.014 + 0.010 * i} op={1.05 * k * Math.pow(1 - i / n, 0.9) * Math.min(1, d / 0.18)} c={['#8fd0ff', '#6bb8ff', '#4c9cff', '#3a84ff', '#2c6cf5', '#2456dc'][i % 6]} />; })}</>;
 };
 const CONV = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
