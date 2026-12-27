@@ -72,8 +72,10 @@ const toonM = (c: string, e?: string, ei = 0) => new THREE.MeshToonMaterial({ co
 /** many soft glow sprites in one draw call: pts [x,y,z,size], per point brightness */
 const PT_V = 'attribute vec3 ip; attribute float sz; attribute vec3 col; varying vec3 vc; varying vec2 vq; void main(){ vc = col; vq = position.xy * 2.0; vec4 mv = modelViewMatrix * vec4(ip, 1.0); mv.xy += position.xy * sz; mv.z += 0.05; gl_Position = projectionMatrix * mv; }';
 const PT_F = 'varying vec3 vc; varying vec2 vq; void main(){ float d = length(vq); if (d > 1.0) discard; float a = exp(-d*d*5.0) - 0.0067; gl_FragColor = vec4(vc * a, 1.0); }';
+/** additive light that leaves the frame alpha alone (af02: alpha 0 = this pixel keeps its colour when the world is drained) */
+export const ADDA = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
 const Glows: React.FC<{ pts: number[][]; cols: THREE.Color[] }> = ({ pts, cols }) => {
-  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: PT_V, fragmentShader: PT_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), []);
+  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: PT_V, fragmentShader: PT_F, transparent: true, depthWrite: false, ...ADDA }), []);
   const geo = useMemo(() => { const g = new THREE.InstancedBufferGeometry(); const n = pts.length; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; g.setAttribute('ip', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('sz', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); g.setAttribute('col', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); return g; }, [pts.length]);
   const P = geo.attributes.ip.array as Float32Array, S = geo.attributes.sz.array as Float32Array, C = geo.attributes.col.array as Float32Array;
   pts.forEach((p, i) => { P.set([p[0], p[1], p[2]], i * 3); S[i] = p[3]; C.set([cols[i].r, cols[i].g, cols[i].b], i * 3); });
