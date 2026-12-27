@@ -226,7 +226,7 @@ const FitriHead: React.FC<{ l: Mats; look: any; f: CharPose['face']; wear: strin
 };
 
 // ------------------------------------------------------------------ Fitri: uniform over the shared body (white one-piece top with collar = <Dress>)
-const STRAP = [1, -1].map((s) => [[0.118, 0.17, 0.42], [0.12, 0.13, 0.53], [0.12, 0.05, 0.558], [0.122, -0.06, 0.558], [0.126, -0.142, 0.52], [0.132, -0.152, 0.4], [0.15, -0.15, 0.28], [0.2, -0.135, 0.19], [0.24, -0.04, 0.15], [0.22, 0.12, 0.13]].map((p) => [s * p[0], p[1], p[2]]));
+const STRAP = [1, -1].map((s) => [[0.118, 0.17, 0.42], [0.12, 0.13, 0.53], [0.12, 0.05, 0.558], [0.122, -0.06, 0.558], [0.126, -0.142, 0.52], [0.132, -0.152, 0.4], [0.15, -0.15, 0.3], [0.19, -0.142, 0.22], [0.226, -0.09, 0.17], [0.232, 0.02, 0.14], [0.2, 0.16, 0.13]].map((p) => [s * p[0], p[1], p[2]]));
 const FitriBody: React.FC<{ l: Mats; wear: string; bag: boolean; tie: boolean }> = ({ l, wear, bag, tie }) => {
   const gr = toon('#7f8694'), gd = toon('#626978'), tm = toon('#6b7282');
   const S: Spec = { n: 5, up: [[0, 0.234, 0.149], [0.03, 0.234, 0.149], [0.05, 0.233, 0.148]], A: (s) => 0.234 + 0.055 * s, B: (s) => 0.149 + 0.085 * s, len: () => 0.55, max: 0.55, fold: (th, s) => s * 0.04 * Math.cos(th * 8) };
@@ -265,7 +265,7 @@ const HIPSP = shell(64, 24, (th, v) => { const ph = v * Math.PI, r = Math.pow(Ma
 const LEGP = limb([[-0.03, 0.128, 0.142], [0.12, 0.13, 0.14], [0.3, 0.12, 0.126], [0.38, 0.114, 0.118]]), SHINP = limb([[-0.06, 0.114, 0.116], [0.1, 0.112, 0.116], [0.25, 0.112, 0.116], [0.285, 0.108, 0.112], [0.29, 0.06, 0.06]]);
 /** comb-over: four fat strands, plus one stuck to the forehead */
 const COMB = [[0.52, 0.03], [0.24, 0.06], [-0.04, 0.05], [-0.32, 0.04]].map(([y, d]) => rope([[0.93, y * 0.55], [0.72, y], [0.3, y - d], [-0.2, y - d * 1.6], [-0.62, y - d]].map(([x, yy]) => { const m = Math.min(0.985, Math.hypot(x, yy)), a = Math.atan2(x, -yy); return skull(a, Math.asin(m), 1.022); }), 0.0135));
-const CURL = rope([skull(0.45, 0.5, 1.022), skull(0.2, 0.72, 1.026), skull(0.1, 0.94, 1.026), skull(0.2, 1.1, 1.03)], 0.0115);
+const CURL = rope([skull(0.45, 0.5, 1.022), skull(0.12, 0.66, 1.026), skull(-0.06, 0.8, 1.026), skull(-0.08, 0.94, 1.03)], 0.0115);
 const lids = new Map<string, THREE.BufferGeometry>();
 /** heavy upper lid: top cap of a slightly bigger eye, c = how much of the eye it covers; e = dark lash line along its edge */
 const lidOf = (c: number, e: boolean) => { const k = `${c}${e}`; let g = lids.get(k); if (!g) { const p1 = Math.acos(Math.max(-0.97, 1 - 2 * c)); g = e ? shell(40, 5, (th, v) => { const p = p1 + (v - 0.4) * 0.17; return [Math.sin(p) * Math.sin(th) * 1.05, -Math.sin(p) * Math.cos(th) * 1.13, Math.cos(p) * 1.02]; }) : shell(40, 16, (th, v) => { const p = v * p1; return [Math.sin(p) * Math.sin(th), -Math.sin(p) * Math.cos(th), Math.cos(p)]; }); lids.set(k, g); } return g; };
@@ -282,9 +282,9 @@ const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({
       {c > 0.02 && <group position={[s * EX + ox, faceY(EX, EZ) + 0.001, EZ + oz]} rotation={[0, s * 0.13, 0]} scale={[0.0355, 0.0165, 0.0475 * ey + 0.0025]}><mesh geometry={lidOf(c, false)} material={dk} /><mesh geometry={lidOf(c, true)} material={ink} /></group>}
     </React.Fragment>)}
     <Prim kind="sphere" mat={sk} pos={[0, -0.206, 0.172]} scale={[0.031, 0.029, 0.028]} outline={0.004} />
-    <Prim kind="sphere" mat={toon('#3a2a26', { opacity: 0.3 })} pos={[0, -0.03, 0.082]} scale={[0.152, 0.157, 0.088]} outline={false} shadow={false} />
+    <Prim kind="sphere" mat={toon('#3a2f33', { opacity: 0.36 })} pos={[0, -0.012, 0.078]} scale={[0.205, 0.18, 0.082]} outline={false} shadow={false} />
     {/* one-piece double chin */}
-    <Prim kind="sphere" mat={sk} pos={[0, -0.03, -0.012]} scale={[0.165, 0.15, 0.062]} outline={0.008} receive={false} />
+    <Prim kind="sphere" mat={sk} pos={[0, -0.032, 0.004]} scale={[0.15, 0.142, 0.078]} outline={0.008} receive={false} />
     {grin && [[-0.021, 0.0075, 0.0095], [0.004, 0.0065, 0.0075]].map(([x, a, b]) => <Prim key={x} kind="box" mat={tooth} pos={[x, my - 0.004, mz + 0.001 - b]} scale={[a, 0.005, b]} rot={[0, x * 4, 0]} args={{ round: 0.35 }} outline={0.0025} shadow={false} />)}
     {!grin && (v ? v.h > 0.14 && v.r < 0.6 : f.open > 0.06) && [[-0.013, 0.0075, 1], [0.009, 0.006, 0.8]].map(([x, a, b]) => <Prim key={x} kind="box" mat={tooth} pos={[x, my - 0.0125, mz + top - th * b]} scale={[a, 0.003, th * b]} args={{ round: 0.35 }} outline={false} shadow={false} />)}
     {/* side fringe from ear to ear, comb-over, one greasy shine */}
