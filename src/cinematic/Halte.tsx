@@ -49,7 +49,7 @@ export const h3Look = (look: any, o: any) => { if (look.h3.who !== 'fitri' || (o
 /** the stalker's eyes are smaller and stay round; his heavy lids (below) do the closing */
 /** 0..1 terror: wide eyes turn into small whites with pin pupils */
 const terror = (f: CharPose['face']) => (f.frown > 0.5 ? ss((f.eyes - 1.12) / 0.2) : 0);
-export const h3Pose = (look: any, p: CharPose): CharPose => (look.h3.who === 'penguntit' ? { ...p, face: { ...p.face, eyes: (0.76 - 0.2 * terror(p.face)) * lerp(p.face.eyes, 1, p.face.eyes < 0.9 ? 0.75 : 0.2), lid: 0, asym: (p.face.asym ?? 0) + 0.35 * (1 - terror(p.face)) } } : p);
+export const h3Pose = (look: any, p: CharPose): CharPose => (look.h3.who === 'penguntit' ? { ...p, face: { ...p.face, eyes: (0.76 - 0.36 * terror(p.face)) * lerp(p.face.eyes, 1, p.face.eyes < 0.9 ? 0.75 : 0.2), lid: 0, asym: (p.face.asym ?? 0) + 0.35 * (1 - terror(p.face)) } } : p);
 
 // ------------------------------------------------------------------ materials: same toon response + shared form shadow as toon.ts, with a map and an adjustable rim
 const mats = new Map<string, THREE.MeshToonMaterial>();
@@ -175,7 +175,7 @@ const CO = '#343a47', CO2 = '#1f232c';
 const Bigcoat: React.FC<{ l: Mats; hood: boolean }> = ({ l, hood }) => {
   const m = T3(CO, { rim: 0.3 }), d = T3(CO2, { rim: 0.24, side: THREE.DoubleSide }), inn = T3('#141820', { side: THREE.BackSide, rim: 0 }), st = T3('#AEBBCB');
   const S: Spec = { n: 3, up: [[0, 0.252, 0.182], [0.13, 0.25, 0.178], [0.3, 0.272, 0.182], [0.41, 0.312, 0.186], [0.475, 0.31, 0.182], [0.53, 0.282, 0.172], [0.558, 0.19, 0.145]], A: (s) => 0.252 + 0.115 * s, B: (s) => 0.182 + 0.16 * s, len: (th) => lerp(0.7, 0.96, ss((Math.PI - Math.abs(th - Math.PI)) / Math.PI * 1.15)), max: 0.96, drag: true, fold: (th, s) => s * 0.05 * Math.sin(th * 6 + 0.6) };
-  const E = cloth(l, S), o = (t: number) => (t < 0.72 ? 0.05 + 0.02 * ss(t / 0.72) : t < 1.1 ? 0.07 : lerp(0.07, 0.8, Math.pow(c01((t - 1.1) / 0.9), 0.9)));
+  const E = cloth(l, S), o = (t: number) => (t < 1.02 ? 0.0005 : t < 1.1 ? lerp(0.0005, 0.03, (t - 1.02) / 0.08) : lerp(0.03, 0.8, Math.pow(c01((t - 1.1) / 0.9), 0.9)));
   // raised forearms: the long sleeves slide back so the hands stay free
   const arm = (s: 'L' | 'R') => { const e = new V3().setFromMatrixPosition(worldOf(l, `el${s}`)), w = new V3().setFromMatrixPosition(worldOf(l, `hand${s}`)); return ss((w.z - e.z) / 0.16); };
   return <>
@@ -276,7 +276,7 @@ const lids = new Map<string, THREE.BufferGeometry>();
 /** heavy upper lid: top cap of a slightly bigger eye, c = how much of the eye it covers; e = dark lash line along its edge */
 const lidOf = (c: number, e: boolean) => { const k = `${c}${e}`; let g = lids.get(k); if (!g) { const p1 = Math.acos(Math.max(-0.97, 1 - 2 * c)); g = e ? shell(40, 5, (th, v) => { const p = p1 + (v - 0.4) * 0.17; return [Math.sin(p) * Math.sin(th) * 1.05, -Math.sin(p) * Math.cos(th) * 1.13, Math.cos(p) * 1.02]; }) : shell(40, 16, (th, v) => { const p = v * p1; return [Math.sin(p) * Math.sin(th), -Math.sin(p) * Math.cos(th), Math.cos(p)]; }); lids.set(k, g); } return g; };
 /** cheeks and chin of the stalker: widest at the jowls, one soft crease, one round double chin */
-const jowlPt = (th: number, v: number, off: number): number[] => { const [z, a, b] = rows([[0, 0.205, 0.12, 0.1], [0.12, 0.19, 0.17, 0.138], [0.34, 0.135, 0.226, 0.166], [0.52, 0.085, 0.236, 0.172], [0.68, 0.04, 0.214, 0.166], [0.8, 0.008, 0.188, 0.158], [0.92, -0.03, 0.15, 0.13], [1, -0.05, 0.0002, 0.0002]], v).slice(1); const q = sup(th, a + (v > 0.99 ? 0 : off), b + (v > 0.99 ? 0 : off), 2.15); return [q[0], q[1], z]; };
+const jowlPt = (th: number, v: number, off: number): number[] => { const [z, a, b] = rows([[0, 0.205, 0.12, 0.1], [0.1, 0.185, 0.18, 0.132], [0.24, 0.158, 0.2065, 0.152], [0.4, 0.118, 0.225, 0.166], [0.54, 0.08, 0.232, 0.172], [0.68, 0.04, 0.214, 0.166], [0.8, 0.008, 0.188, 0.158], [0.92, -0.03, 0.15, 0.13], [1, -0.05, 0.0002, 0.0002]], v).slice(1); const q = sup(th, a + (v > 0.99 ? 0 : off), b + (v > 0.99 ? 0 : off), 2.15); return [q[0], q[1], z]; };
 const JOWL = shell(96, 48, (th, v) => jowlPt(th, v, 0)), STUB = shell(96, 30, (th, v) => jowlPt(th, lerp(0.44 + 0.1 * Math.pow(Math.abs(Math.sin(th)), 3), 0.975, v), 0.0016));
 /** shaking open mouth: wavy lips, 4 phases */
 const wob = new Map<string, THREE.BufferGeometry>();
@@ -292,7 +292,7 @@ const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({
   return <>
     {[1, -1].map((s) => <React.Fragment key={s}>
       {/* bag under the eye + heavy lid, or small white eyes with pin pupils when terrified */}
-      {tr > 0.02 && <group position={[s * EX + ox * 0.4, faceY(EX, EZ) - 0.002, EZ + oz * 0.4]} rotation={[0, 0, s * 0.3]} scale={[tr, 1, tr]}><Prim kind="sphere" color="#F4EFDC" scale={[0.0315, 0.016, 0.033]} outline={0.0045} shadow={false} receive={false} /><Prim kind="sphere" mat={ink} pos={[-s * 0.004, -0.0155, -0.001]} scale={[0.0078, 0.004, 0.0084]} outline={false} shadow={false} /></group>}
+      {tr > 0.02 && <group position={[s * EX + ox * 0.4, faceY(EX, EZ) - 0.002, EZ + oz * 0.4]} rotation={[0, 0, s * 0.3]} scale={[tr, 1, tr]}><Prim kind="sphere" color="#F4EFDC" scale={[0.0368, 0.017, 0.034]} outline={0.0045} shadow={false} receive={false} /><Prim kind="sphere" mat={ink} pos={[-s * 0.004, -0.0155, -0.001]} scale={[0.0078, 0.004, 0.0084]} outline={false} shadow={false} /></group>}
       <Prim kind="sphere" mat={toon('#8a5a55')} pos={[s * EX, faceY(EX, 0.172) + 0.002, 0.174]} scale={[0.036, 0.0065, 0.0125]} rot={[0, s * -0.1, 0]} outline={false} shadow={false} />
       {c > 0.02 && <group position={[s * EX + ox, faceY(EX, EZ) + 0.001, EZ + oz]} rotation={[0, s * 0.13, 0]} scale={[0.0355, 0.0195, 0.0475 * ey + 0.0025]}><mesh geometry={lidOf(c, false)} material={dk} /><mesh geometry={lidOf(c, true)} material={ink} /></group>}
       {f.eyes < 0.12 && <Prim kind="box" mat={ink} pos={[s * EX + ox, faceY(EX, EZ) - 0.017, EZ + oz - 0.009]} scale={[0.034, 0.005, 0.0045]} rot={[0, s * 0.12, 0]} outline={false} shadow={false} />}

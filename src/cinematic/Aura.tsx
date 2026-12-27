@@ -207,7 +207,7 @@ let EMET: THREE.MeshStandardMaterial | null = null; const earMet = () => (EMET ?
 const Earrings: React.FC = () => <group>{STUD.map((p, i) => <mesh key={i} geometry={G_S} material={earMet()} position={p as any} scale={0.0078} />)}</group>;
 /** face in the shadow of the hood: dark from the hairline to under the eyes, the mouth and chin still catch light */
 const SKIN_SH = (() => { const m = rimify(std('#c69a7e', 0.7, 0, { vertexColors: true }), 0.5, 3), base = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); sh.vertexShader = 'varying float shz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nshz = position.z;'); sh.fragmentShader = 'varying float shz;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(0.15, 0.18, 0.27), vec3(0.86, 0.88, 0.94), smoothstep(0.185, 0.07, shz));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'au-skin-hood'; return m; })();
-const STRAND_SH = rimify(std('#3a475f', 0.5, 0), 0.9, 2.4), FURN = rimify(std('#ffffff', 1, 0, { vertexColors: true }), 0.1, 3);
+const EAR_SH = rimify(std('#5d4c4a', 0.7, 0, { vertexColors: true, side: THREE.DoubleSide }), 0.25, 3), STRAND_SH = rimify(std('#3a475f', 0.5, 0), 0.9, 2.4), FURN = rimify(std('#ffffff', 1, 0, { vertexColors: true }), 0.1, 3);
 const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: string; eg?: number; shade?: boolean }> = ({ face, gz, f, chin = 'A', eg = 0, shade = false }) => {
   const G = faceOf(chin);
   const c = useCanvas((EX1 - EX0) * EK, (EZ1 - EZ0) * EK), e = useCanvas((EX1 - EX0) * EK / 2, (EZ1 - EZ0) * EK / 2), mo = useCanvas(0.11 * 8000, 0.07 * 8000); const r = (v: number, n = 200) => Math.round(v * n) / n;
@@ -220,7 +220,7 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: s
     <group>
       {eg > 0.02 && op > 0.1 && <Glows pts={[-1, 1].flatMap((q) => [[q * 0.0775 * EW + gx * 0.011, faceY(CHIN.A, q * 0.0775 * EW, 0.2035) - 0.012, 0.2035 + gy * 0.007, 0.024]])} cols={[0.6, 0.6].map((v) => new THREE.Color('#6fc4ff').multiplyScalar(v * eg))} />}
       <mesh geometry={G.head} material={shade ? SKIN_SH : MX.skinF} castShadow receiveShadow={!shade} morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open), ...skin]} />
-      {EARG.map((g, i) => <mesh key={i} geometry={g} material={EARM} castShadow receiveShadow />)}
+      {EARG.map((g, i) => <mesh key={i} geometry={g} material={shade ? EAR_SH : EARM} castShadow receiveShadow />)}
       <Earrings />
       <mesh geometry={G.eyes} material={mE} renderOrder={3} morphTargetInfluences={skin} /><mesh geometry={G.mouth} material={mM} renderOrder={3} />
       <mesh geometry={HAIRG.shell} castShadow receiveShadow><primitive object={shellMat()} attach="material" /></mesh><mesh geometry={HAIRG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HAIRG.B} material={MX.hair2} castShadow receiveShadow />
