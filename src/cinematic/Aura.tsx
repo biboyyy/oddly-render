@@ -14,6 +14,7 @@ import { Character } from '../three/Character';
 import { CharPose, EXPRESSIONS, fk, HEAD_SCALE, L2, LOOKS, worldOf } from '../three/rig';
 import { FORM, FORM_BODY, FORM_HEAD, outlineMat, toon, toonContrast, toonGradient } from '../three/toon';
 import { DEG, Key, sample } from './tracks';
+import { Mantel } from './Mantel'; // af03: hooded winter coat with fur (wear 'mantel')
 import { h3Look, h3Pose, HalteBody, Raincoat } from './Halte'; // af03: Fitri, the stalker, yellow raincoat
 import { Halo } from './Electric';
 import { ADDA, bar, Bx, c01, ctex, Cy, fitText, Glows, G_B, G_C, G_S, G_T, hr, Inst, Mat, Pl, rad, Rb, repTex, Rod, Sp, ss, TRS } from './Natal';
@@ -204,23 +205,26 @@ let SHM: THREE.MeshStandardMaterial | null = null; const shellMat = () => (SHM ?
 const STUD = [1, -1].map((q) => { const a = EARG[q > 0 ? 0 : 1].attributes.position, y = 0.0105, z = 0.153; let X = 0; for (let i = 0; i < a.count / 2; i++) if (Math.hypot(a.getY(i) - y, a.getZ(i) - z) < 0.005) X = Math.max(X, a.getX(i) * q); return [q * (X + 0.0025), y, z]; });
 let EMET: THREE.MeshStandardMaterial | null = null; const earMet = () => (EMET ??= new THREE.MeshStandardMaterial({ color: '#E6E8EE', metalness: 0.2, roughness: 0.22, emissive: '#E6E8EE', emissiveIntensity: 0.22 }));
 const Earrings: React.FC = () => <group>{STUD.map((p, i) => <mesh key={i} geometry={G_S} material={earMet()} position={p as any} scale={0.0078} />)}</group>;
-const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: string; eg?: number }> = ({ face, gz, f, chin = 'A', eg = 0 }) => {
+/** face in the shadow of the hood: dark from the hairline to under the eyes, the mouth and chin still catch light */
+const SKIN_SH = (() => { const m = rimify(std('#c69a7e', 0.7, 0, { vertexColors: true }), 0.5, 3), base = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); sh.vertexShader = 'varying float shz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nshz = position.z;'); sh.fragmentShader = 'varying float shz;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(0.20, 0.23, 0.32), vec3(0.86, 0.88, 0.94), smoothstep(0.185, 0.07, shz));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'au-skin-hood'; return m; })();
+const STRAND_SH = rimify(std('#3a475f', 0.5, 0), 0.9, 2.4), FURN = rimify(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: toonGradient() }), 0.35, 2.6);
+const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: string; eg?: number; shade?: boolean }> = ({ face, gz, f, chin = 'A', eg = 0, shade = false }) => {
   const G = faceOf(chin);
   const c = useCanvas((EX1 - EX0) * EK, (EZ1 - EZ0) * EK), e = useCanvas((EX1 - EX0) * EK / 2, (EZ1 - EZ0) * EK / 2), mo = useCanvas(0.11 * 8000, 0.07 * 8000); const r = (v: number, n = 200) => Math.round(v * n) / n;
   const op = r(Math.max(0, Math.min(1.1, face.eyes))), gx = r(gz[0] + (face.gaze?.[0] ?? 0) * 0.6), gy = r(gz[1] + (face.gaze?.[1] ?? 0) * 0.6), as = r(face.asym ?? 0, 100), ck = r(face.cheek ?? 0, 60), bz = r(face.browZ, 2000), br = r(face.browRot); const k1 = [op, gx, gy, bz, br, as, ck].join(); if (c.k !== k1) { drawEyes(c.g, EK, op, gx, gy, bz, br, false, as, ck); drawEyes(e.g, EK / 2, op, gx, gy, bz, br, true, as, ck); c.k = k1; c.t.needsUpdate = true; e.t.needsUpdate = true; }
   const V = face.vis; const fur = c01((-face.browRot - 0.14) / 0.24), skin = [Math.min(1.3, ck * 0.35), fur, c01(0.55 * fur + (V ? 0.35 * V.h : 0))]; const cp = r(Math.max(-1, Math.min(1.2, as)) * 0.7, 20);
   const mk = V ? [r(V.h, 80), r(V.w, 80), r(V.r, 40), r(V.te, 40), r(V.to, 40), cp] : [r(face.open, 60), r(face.skew ?? 0, 60)]; if (mo.k !== mk.join()) { if (V) drawViseme(mo.g, 8000, { h: mk[0], w: mk[1], r: mk[2], te: mk[3], to: mk[4], cp: mk[5] }); else drawMouth(mo.g, 8000, mk[0], mk[1]); mo.k = mk.join(); mo.t.needsUpdate = true; }
   const mE = useMemo(() => new THREE.MeshToonMaterial({ map: c.t, emissiveMap: e.t, emissive: '#ffffff', emissiveIntensity: 0.8, gradientMap: toonGradient(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), []), mM = useMemo(() => new THREE.MeshToonMaterial({ map: mo.t, gradientMap: toonGradient(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), []);
-  mE.emissiveIntensity = 0.8 + 1.5 * eg;
+  mE.emissiveIntensity = 0.8 + 1.5 * eg; mE.color.set(shade ? '#5c6780' : '#ffffff');
   return (
     <group>
       {eg > 0.02 && op > 0.1 && <Glows pts={[-1, 1].flatMap((q) => [[q * 0.0775 * EW + gx * 0.011, faceY(CHIN.A, q * 0.0775 * EW, 0.2035) - 0.012, 0.2035 + gy * 0.007, 0.024]])} cols={[0.6, 0.6].map((v) => new THREE.Color('#6fc4ff').multiplyScalar(v * eg))} />}
-      <mesh geometry={G.head} material={MX.skinF} castShadow receiveShadow morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open), ...skin]} />
+      <mesh geometry={G.head} material={shade ? SKIN_SH : MX.skinF} castShadow receiveShadow morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open), ...skin]} />
       {EARG.map((g, i) => <mesh key={i} geometry={g} material={EARM} castShadow receiveShadow />)}
       <Earrings />
       <mesh geometry={G.eyes} material={mE} renderOrder={3} morphTargetInfluences={skin} /><mesh geometry={G.mouth} material={mM} renderOrder={3} />
       <mesh geometry={HAIRG.shell} castShadow receiveShadow><primitive object={shellMat()} attach="material" /></mesh><mesh geometry={HAIRG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HAIRG.B} material={MX.hair2} castShadow receiveShadow />
-      <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={HAIRG.loose} material={MX.hair} /></group>
+      <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={HAIRG.loose} material={shade ? STRAND_SH : MX.hair} /></group>
     </group>
   );
 };
@@ -326,22 +330,23 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
     <N m={l[`sh${s}`]}><N m={l[`el${s}`]}>{coat && [0, 1].map((k) => <mesh key={k} geometry={S1} material={MX.steel} scale={0.0065} position={[-sx * 0.05, 0.03, -0.2 - k * 0.02]} />)}
         <group position={[0, 0, -L2 + 0.018]}><Hand sx={sx} h={h}>{(o.hold ?? []).filter((q: any) => q.hand === s).map((q: any, i: number) => { if (sample<number>(q.keys, 'visible', f, 1) < 0.5) return null; return <group key={i} position={sample<number[]>(q.keys, 'pos', f, q.pos ?? [0, 0, 0]) as any} rotation={rad(sample<number[]>(q.keys, 'rot', f, q.rot ?? [0, 0, 0]))}><PropBody o={q} f={f} /></group>; })}</Hand></group>
       </N></N>); };
-  const wr: string = o.wear ?? 'coat', coat = wr === 'coat'; // af03: wear 'jas' = yellow raincoat over the turtleneck (hood, open, hide), 'turtle' = turtleneck only
+  const wr: string = o.wear ?? 'coat', mantel = wr === 'mantel', coat = wr === 'coat' || mantel, hup = mantel && sample<number>(o.keys, 'hood', f, o.hood ?? 1) > 0.5; // af03: wear 'mantel' = the same coat with a fur-trimmed hood (hood 1 up | 0 down, can be keyed); wear 'jas' = yellow raincoat over the turtleneck (hood, open, hide), 'turtle' = turtleneck only
   if (o.bare) return <Bare l={l} p={p} hand={(s) => sample<number[]>(o.hk?.[s], 'h', f, HAND0)} head={<N m={l.head}><group position={[0, 0, 0.015 / HEAD_SCALE]} scale={(o.hs ?? 0.75) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} chin={o.chin} /></group></N>} />;
   return (
     <>
       {coat && <><mesh geometry={sk} material={MX.coat} castShadow receiveShadow frustumCulled={false} /><mesh geometry={sk} material={MX.coatIn} frustumCulled={false} /></>}{wr !== 'jas' && slv.map((g, i) => <mesh key={i} geometry={g} material={coat ? COAT2 : KNIT2} castShadow receiveShadow frustumCulled={false} />)}
+      {mantel && <Mantel who="nar" l={l} up={hup} coat={COAT2} lining={MX.coatIn} fur={FURN} ink={!o.ghost} />}
       {wr === 'jas' && <Raincoat l={l} q={{ hood: sample<number>(o.keys, 'hood', f, o.hood ?? 1), open: o.open ?? 0, hide: o.hide ?? 1, len: 0.43, k: 0.97, hs: 0.74, hz: -0.01 }} />}
       <N m={l.root}><N m={l.hips}>
         {wr !== 'jas' && <mesh geometry={S1} material={MX.pants} scale={[0.17, 0.112, 0.1]} castShadow />}
         {(['L', 'R'] as const).map((s) => <N key={s} m={l[`hip${s}`]}>{wr === 'jas' ? <mesh geometry={tube(0.071, 0.066, THL * 0.4)} material={MX.pants} position={[0, 0, -THL * 0.6]} castShadow receiveShadow /> : <mesh geometry={tube(0.083, 0.066, THL)} material={MX.pants} castShadow receiveShadow />}<N m={l[`knee${s}`]}><mesh geometry={S1} material={MX.pants} scale={0.066} /><mesh geometry={tube(0.065, 0.058, SHL - 0.005)} material={MX.pants} castShadow receiveShadow /><N m={l[`ankle${s}`]}><group rotation={[o.fp ? -(p.legs[s][0] + p.legs[s][1]) - fpAt(s) * DEG : -(p.legs[s][0] + p.legs[s][1]) * 0.85, 0, 0]}>
           <mesh geometry={S1} material={MX.shoe} position={[0, -0.022, -0.012]} scale={[0.052, 0.085, 0.046]} castShadow /><mesh geometry={S1} material={MX.shoe} position={[0, -0.095, -0.028]} scale={[0.049, 0.086, 0.031]} castShadow /><mesh geometry={S1} material={MX.seam} position={[0, -0.056, -0.052]} scale={[0.05, 0.122, 0.011]} castShadow /></group></N></N></N>)}
         <N m={l.spine}><N m={l.breath}>
-          <mesh geometry={KNIT} material={coat ? MX.knit : KNIT2} receiveShadow />{coat && <><mesh geometry={COAT_UP} material={MX.coat} castShadow receiveShadow /><mesh geometry={COAT_UP} material={MX.coatIn} /><mesh geometry={COLLAR} material={MX.collar} castShadow receiveShadow />{LAPEL.map((g, i) => <mesh key={i} geometry={g} material={MX.lapel} receiveShadow />)}
+          <mesh geometry={KNIT} material={coat ? MX.knit : KNIT2} receiveShadow />{coat && <><mesh geometry={COAT_UP} material={MX.coat} castShadow receiveShadow /><mesh geometry={COAT_UP} material={MX.coatIn} />{!hup && <mesh geometry={COLLAR} material={MX.collar} castShadow receiveShadow />}{LAPEL.map((g, i) => <mesh key={i} geometry={g} material={MX.lapel} receiveShadow />)}
           {[[0.044, 0.155], [0.044, 0.1], [-0.044, 0.155], [-0.044, 0.1]].map(([x, z], i) => <mesh key={i} geometry={S1} material={MX.steel} position={[x, -0.119, z]} scale={[0.0105, 0.005, 0.0105]} />)}
           <mesh material={MX.lapel} position={[0, 0.113, 0.13]}><boxGeometry args={[0.18, 0.012, 0.034]} /></mesh>{[-1, 1].map((q) => <mesh key={q} geometry={S1} material={MX.steel} position={[q * 0.075, 0.12, 0.13]} scale={[0.01, 0.005, 0.01]} />)}</>}
           <N m={l.chest}><N m={l.neck}><mesh geometry={TURTLE} material={KNIT2} castShadow receiveShadow /><mesh geometry={tube(0.056, 0.06, 0.18)} material={MX.skin} position={[0, 0.012, 0.2]} />
-            <N m={l.head}><group position={[0, 0, 0.015 / HEAD_SCALE]} scale={(o.hs ?? 0.75) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} chin={o.chin} eg={eg} /></group></N></N>{arm('L')}{arm('R')}</N>
+            <N m={l.head}><group position={[0, 0, 0.015 / HEAD_SCALE]} scale={(o.hs ?? 0.75) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} chin={o.chin} eg={hup && !o.ghost ? Math.max(eg, o.eyeK ?? 0.45) : eg} shade={hup} /></group></N></N>{arm('L')}{arm('R')}</N>
         </N></N>
       </N></N>
     </>
@@ -355,7 +360,7 @@ const Ghost: React.FC<{ o: O; pose: (f: number) => CharPose; f: number; now: num
   const ref = useRef<THREE.Group>(null), q = useMemo(() => ({ ...o, keys: undefined, eg: 0, hold: [] }), [o]);
   const m = useMemo(() => new THREE.ShaderMaterial({ uniforms: { push: { value: shell ? 0.75 : 0.45 }, grow: { value: grow }, t: { value: 0 }, c: { value: new THREE.Color(c) }, o: { value: op }, shell: { value: shell ? 1 : 0 } }, vertexShader: GH_V, fragmentShader: GH_F, transparent: true, depthWrite: false, ...ADDA, side: shell ? THREE.BackSide : THREE.FrontSide }), []); m.uniforms.o.value = op; m.uniforms.t.value = now * 0.09;
   useLayoutEffect(() => { ref.current?.traverse((x: any) => { if (x.isMesh) { x.material = m; x.castShadow = false; x.receiveShadow = false; x.renderOrder = 4; } else if (x.isSprite || x.isPoints) x.visible = false; }); });
-  return <group ref={ref}><Noir o={q} pose={pose} f={f} /></group>;
+  return <group ref={ref}><Noir o={o.wear === 'mantel' ? { ...q, ghost: true, hood: sample<number>(o.keys, 'hood', f, o.hood ?? 1) } : q} pose={pose} f={f} /></group>;
 };
 const Trail: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o, pose, f }) => {
   const k = sample<number>(o.keys, 'tr', f, 0); if (k < 0.01) return null; const st = o.trStep ?? 11, n = o.trN ?? 6, p0 = pose(f);
