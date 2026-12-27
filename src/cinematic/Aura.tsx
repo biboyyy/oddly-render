@@ -199,10 +199,10 @@ const HAIRG = (() => {
 const strandTex = () => ctex('austrand', 1024, 64, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) { const v = Math.floor(70 + 150 * hr(i)); g.fillStyle = `rgba(${v},${v},${v},0.55)`; g.fillRect(hr(i + 3) * w, 0, 1 + 3 * hr(i + 5), h); } });
 
 let SHM: THREE.MeshStandardMaterial | null = null; const shellMat = () => (SHM ??= rimify(std('#0b0f18', 0.5, 0, { bumpMap: strandTex(), bumpScale: 1.4, side: THREE.DoubleSide }), 0.001, 3));
-/** EARRING: small silver hoop through each lobe, a slim bar hangs from his left one. The lobe is read from the ear mesh itself */
-const LOBE = [1, -1].map((q) => { const P: number[][] = []; EARG.forEach((g) => { const a = g.attributes.position; for (let i = 0; i < a.count; i++) if (a.getX(i) * q > 0) P.push([a.getX(i), a.getY(i), a.getZ(i)]); }); const z0 = Math.min(...P.map((p) => p[2])), B = P.filter((p) => p[2] < z0 + 0.012), X = Math.max(...B.map((p) => p[0] * q)); const y = B.reduce((s, p) => s + p[1], 0) / B.length; return [q * X, y, z0 + 0.006]; });
-const HOOP = new THREE.TorusGeometry(0.0125, 0.0021, 12, 40), EBAR = new THREE.CylinderGeometry(0.0021, 0.0032, 0.042, 12), ETIP = new THREE.OctahedronGeometry(0.0058); let EMET: THREE.MeshStandardMaterial | null = null; const earMet = () => (EMET ??= new THREE.MeshStandardMaterial({ color: '#eef4fb', metalness: 0.75, roughness: 0.18, emissive: '#a9c4dc', emissiveIntensity: 0.38 }));
-const Earrings: React.FC<{ f: number }> = ({ f }) => <group>{LOBE.map((p, i) => <group key={i} position={[p[0], p[1], p[2]]} rotation={[0.10 * Math.sin(f / 7 + i), 0.05 * Math.sin(f / 9), 0]}><mesh geometry={HOOP} material={earMet()} position={[0, 0, -0.0115]} rotation={[Math.PI / 2, 0.55 * (i ? -1 : 1), 0]} castShadow />{i === 0 && <group position={[0, 0, -0.024]} rotation={[0.12 * Math.sin(f / 6 + 1), 0, 0]}><mesh geometry={EBAR} material={earMet()} position={[0, 0, -0.021]} rotation={[Math.PI / 2, 0, 0]} /><mesh geometry={ETIP} material={earMet()} position={[0, 0, -0.045]} /></group>}</group>)}</group>;
+/** EARRING: one small silver-white ball at the piercing point of each lobe (same as Si Bengis in bg01, #E6E8EE); half sunk into the ear surface */
+const STUD = [1, -1].map((q) => { const a = EARG[q > 0 ? 0 : 1].attributes.position, y = 0.0105, z = 0.153; let X = 0; for (let i = 0; i < a.count / 2; i++) if (Math.hypot(a.getY(i) - y, a.getZ(i) - z) < 0.005) X = Math.max(X, a.getX(i) * q); return [q * (X + 0.0025), y, z]; });
+let EMET: THREE.MeshStandardMaterial | null = null; const earMet = () => (EMET ??= new THREE.MeshStandardMaterial({ color: '#E6E8EE', metalness: 0.2, roughness: 0.22, emissive: '#E6E8EE', emissiveIntensity: 0.22 }));
+const Earrings: React.FC = () => <group>{STUD.map((p, i) => <mesh key={i} geometry={G_S} material={earMet()} position={p as any} scale={0.0078} />)}</group>;
 const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: string; eg?: number }> = ({ face, gz, f, chin = 'A', eg = 0 }) => {
   const G = faceOf(chin);
   const c = useCanvas((EX1 - EX0) * EK, (EZ1 - EZ0) * EK), e = useCanvas((EX1 - EX0) * EK / 2, (EZ1 - EZ0) * EK / 2), mo = useCanvas(0.11 * 8000, 0.07 * 8000); const r = (v: number, n = 200) => Math.round(v * n) / n;
@@ -216,7 +216,7 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: s
       {eg > 0.02 && op > 0.1 && <Glows pts={[-1, 1].flatMap((q) => [[q * 0.0775 * EW + gx * 0.011, faceY(CHIN.A, q * 0.0775 * EW, 0.2035) - 0.012, 0.2035 + gy * 0.007, 0.024]])} cols={[0.6, 0.6].map((v) => new THREE.Color('#6fc4ff').multiplyScalar(v * eg))} />}
       <mesh geometry={G.head} material={MX.skinF} castShadow receiveShadow morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open), ...skin]} />
       {EARG.map((g, i) => <mesh key={i} geometry={g} material={EARM} castShadow receiveShadow />)}
-      <Earrings f={f} />
+      <Earrings />
       <mesh geometry={G.eyes} material={mE} renderOrder={3} morphTargetInfluences={skin} /><mesh geometry={G.mouth} material={mM} renderOrder={3} />
       <mesh geometry={HAIRG.shell} castShadow receiveShadow><primitive object={shellMat()} attach="material" /></mesh><mesh geometry={HAIRG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HAIRG.B} material={MX.hair2} castShadow receiveShadow />
       <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={HAIRG.loose} material={MX.hair} /></group>
