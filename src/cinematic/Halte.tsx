@@ -29,7 +29,7 @@ const rows = (K: number[][], t: number) => {
 const sup = (th: number, a: number, b: number, n = 2.7) => { const s = Math.sin(th), c = Math.cos(th); return [a * Math.sign(s) * Math.pow(Math.abs(s), 2 / n), -b * Math.sign(c) * Math.pow(Math.abs(c), 2 / n)]; };
 
 // ------------------------------------------------------------------ looks and expressions (rig.ts stays untouched)
-const FI = { skin: '#F6CDAA', hair: '#3d241c', hairStyle: 'round', outfit: 'gown', top: '#F7F7F4', topDark: '#DDE2EA', legs: '#F6CDAA', fringe: true, shortHair: true, hairFade: '#3d241c', shoe: '#1b1d24', sole: '#0f1015', iris: '#5a2f1c', brow: '#6e4334', browS: [0.036, 0.007, 0.0065], blush: '#FF8A9C', au2: { collar: 1 } };
+const FI = { skin: '#F6CDAA', hair: '#3d241c', hairStyle: 'round', outfit: 'gown', top: '#F7F7F4', topDark: '#DDE2EA', legs: '#F6CDAA', fringe: true, shortHair: true, hairFade: '#3d241c', shoe: '#1b1d24', sole: '#0f1015', iris: '#4e2a1b', brow: '#6e4334', browS: [0.036, 0.007, 0.0065], blush: '#FF8A9C', au2: { collar: 1 } };
 Object.assign(LOOKS, {
   af3_fitri: { ...FI, h3: { who: 'fitri', wear: 'seragam', bag: 1 } },
   af3_fitri_jas: { ...FI, h3: { who: 'fitri', wear: 'jas', hood: 1, open: 0, bag: 0 } },
@@ -45,7 +45,7 @@ const lookC = new Map<string, any>();
 /** the look <Character> gets: long back hair only when no coat covers it */
 export const h3Look = (look: any, o: any) => { if (look.h3.who !== 'fitri' || (o.wear ?? look.h3.wear) !== 'seragam') return look; const k = JSON.stringify(look); if (!lookC.has(k)) lookC.set(k, { ...look, longHair: true }); return lookC.get(k); };
 /** the stalker's eyes are smaller and stay round; his heavy lids (below) do the closing */
-export const h3Pose = (look: any, p: CharPose): CharPose => (look.h3.who === 'penguntit' ? { ...p, face: { ...p.face, eyes: 0.76 * lerp(p.face.eyes, 1, p.face.eyes < 0.9 ? 0.75 : 0.2), asym: (p.face.asym ?? 0) + 0.35 } } : p);
+export const h3Pose = (look: any, p: CharPose): CharPose => (look.h3.who === 'penguntit' ? { ...p, face: { ...p.face, eyes: 0.76 * lerp(p.face.eyes, 1, p.face.eyes < 0.9 ? 0.75 : 0.2), lid: 0, asym: (p.face.asym ?? 0) + 0.35 } } : p);
 
 // ------------------------------------------------------------------ materials: same toon response + shared form shadow as toon.ts, with a map and an adjustable rim
 const mats = new Map<string, THREE.MeshToonMaterial>();
@@ -162,7 +162,7 @@ export const Raincoat: React.FC<{ l: Mats; q: RainOpt }> = ({ l, q }) => {
     {(q.hood ?? 0) > 0.5 ? <>
       <N m={H}><group scale={q.hs ?? 1} position={[0, 0, q.hz ?? 0]}><Mo g={hoodOf(q.hide ?? 0, 'main')} m={y} ol={0.01} /><mesh geometry={hoodOf(q.hide ?? 0, 'main')} material={inn} /><Mo g={hoodOf(q.hide ?? 0, 'rim')} m={y2} ol={0.006} /></group></N>
       <N m={B}><Mo g={S1} m={y} p={[0, 0.02, 0.515]} s={[0.165 * k, 0.142 * k, 0.05]} ol={0.007} /></N>
-    </> : <N m={B}><group scale={[k, k, 1]}><Mo g={HOODDN} m={y} ol={0.008} /><Mo g={HOODIN} m={y2} ol={0.004} /></group></N>}
+    </> : <N m={B}><group scale={q.up ? [1.16, 1.24, 1.12] : [k, k, 1]} position={[0, 0, q.up ? -0.055 : 0]}><Mo g={HOODDN} m={y} ol={0.008} /><Mo g={HOODIN} m={y2} ol={0.004} /></group></N>}
   </>;
 };
 
@@ -264,14 +264,14 @@ const JCOL = Array.from({ length: 15 }, (_, i) => { const a = lerp(0.42, TAU - 0
 const HIPSP = shell(64, 24, (th, v) => { const ph = v * Math.PI, r = Math.pow(Math.sin(ph), 0.55), q = sup(th, 0.262 * r, 0.2 * r, 2.5); return [q[0], q[1] - 0.01, -0.095 + 0.115 * Math.cos(ph) - 0.035 * Math.max(0, Math.cos(th)) * Math.max(0, Math.cos(ph))]; });
 const LEGP = limb([[-0.03, 0.128, 0.142], [0.12, 0.13, 0.14], [0.3, 0.12, 0.126], [0.38, 0.114, 0.118]]), SHINP = limb([[-0.06, 0.114, 0.116], [0.1, 0.112, 0.116], [0.25, 0.112, 0.116], [0.285, 0.108, 0.112], [0.29, 0.06, 0.06]]);
 /** comb-over: four fat strands, plus one stuck to the forehead */
-const COMB = [[0.52, 0.03], [0.24, 0.06], [-0.04, 0.05], [-0.32, 0.04]].map(([y, d]) => rope([[0.93, y * 0.55], [0.72, y], [0.3, y - d], [-0.2, y - d * 1.6], [-0.62, y - d]].map(([x, yy]) => { const m = Math.min(0.985, Math.hypot(x, yy)), a = Math.atan2(x, -yy); return skull(a, Math.asin(m), 1.022); }), 0.0135));
+const COMB = [[0.52, 0.03], [0.24, 0.06], [-0.04, 0.05], [-0.3, 0.04]].map(([y, d]) => rope([[0.98, 0.1 + y * 0.35], [0.74, y], [0.3, y - d], [-0.2, y - d * 1.6], [-0.7, y * 0.9], [-0.97, 0.12 + y * 0.35]].map(([x, yy]) => { const m = Math.min(0.992, Math.hypot(x, yy)), a = Math.atan2(x, -yy); return skull(a, Math.asin(m), 1.022); }), 0.0135));
 const CURL = rope([skull(0.45, 0.5, 1.022), skull(0.12, 0.66, 1.026), skull(-0.06, 0.8, 1.026), skull(-0.08, 0.94, 1.03)], 0.0115);
 const lids = new Map<string, THREE.BufferGeometry>();
 /** heavy upper lid: top cap of a slightly bigger eye, c = how much of the eye it covers; e = dark lash line along its edge */
 const lidOf = (c: number, e: boolean) => { const k = `${c}${e}`; let g = lids.get(k); if (!g) { const p1 = Math.acos(Math.max(-0.97, 1 - 2 * c)); g = e ? shell(40, 5, (th, v) => { const p = p1 + (v - 0.4) * 0.17; return [Math.sin(p) * Math.sin(th) * 1.05, -Math.sin(p) * Math.cos(th) * 1.13, Math.cos(p) * 1.02]; }) : shell(40, 16, (th, v) => { const p = v * p1; return [Math.sin(p) * Math.sin(th), -Math.sin(p) * Math.cos(th), Math.cos(p)]; }); lids.set(k, g); } return g; };
 const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({ look, f, ey }) => {
   const sk = toon(look.skin), hair = toon(look.hair), ink = toon('#141824'), dk = toon('#a8764f'), tooth = toon('#E6C552'), [ox, oz] = f.eyeOff;
-  const c = Math.round(c01(f.eyes < 0.12 ? 1 : f.eyes > 1.15 ? 0 : 0.98 - 0.86 * f.eyes) * 40) / 40, mz = 0.115, my = faceY(0, mz) - 0.004, v = f.vis, shout = f.frown > 0.5 && f.open > 1, grin = !v && f.open <= 0.06 && f.frown < 0.5;
+  const c = Math.round(c01(f.eyes < 0.12 ? 0.86 : f.eyes > 1.15 ? 0 : 0.98 - 0.86 * f.eyes) * 40) / 40, mz = 0.115, my = faceY(0, mz) - 0.004, v = f.vis, shout = f.frown > 0.5 && f.open > 1, grin = !v && f.open <= 0.06 && f.frown < 0.5 && f.smile > 0.3;
   // teeth hang from the top of whichever mouth Character draws
   const mO = Math.min(1, 0.45 + f.open * 2.5), H = v ? (0.0036 + 0.031 * v.h) * (shout ? 1.25 : 1) : (0.006 + 0.026 * Math.min(1, f.open) * mO) * (shout ? 1.25 : 1), top = v ? -0.004 * v.h + H * 0.62 : 0.004 - 0.006 * mO + H * 0.66, th = Math.min(0.0085, H * 0.3);
   return <>
@@ -281,14 +281,14 @@ const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({
       <Prim kind="sphere" mat={toon('#8a5a55')} pos={[s * EX, faceY(EX, 0.172) + 0.002, 0.174]} scale={[0.036, 0.0065, 0.0125]} rot={[0, s * -0.1, 0]} outline={false} shadow={false} />
       {c > 0.02 && <group position={[s * EX + ox, faceY(EX, EZ) + 0.001, EZ + oz]} rotation={[0, s * 0.13, 0]} scale={[0.0355, 0.0165, 0.0475 * ey + 0.0025]}><mesh geometry={lidOf(c, false)} material={dk} /><mesh geometry={lidOf(c, true)} material={ink} /></group>}
     </React.Fragment>)}
-    <Prim kind="sphere" mat={sk} pos={[0, -0.206, 0.172]} scale={[0.031, 0.029, 0.028]} outline={0.004} />
+    <Prim kind="sphere" mat={sk} pos={[0, -0.206, 0.18]} scale={[0.029, 0.027, 0.026]} outline={0.004} />
     <Prim kind="sphere" mat={toon('#3a2f33', { opacity: 0.36 })} pos={[0, -0.012, 0.078]} scale={[0.205, 0.18, 0.082]} outline={false} shadow={false} />
     {/* one-piece double chin */}
     <Prim kind="sphere" mat={sk} pos={[0, -0.032, 0.004]} scale={[0.15, 0.142, 0.078]} outline={0.008} receive={false} />
     {grin && [[-0.021, 0.0075, 0.0095], [0.004, 0.0065, 0.0075]].map(([x, a, b]) => <Prim key={x} kind="box" mat={tooth} pos={[x, my - 0.004, mz + 0.001 - b]} scale={[a, 0.005, b]} rot={[0, x * 4, 0]} args={{ round: 0.35 }} outline={0.0025} shadow={false} />)}
     {!grin && (v ? v.h > 0.14 && v.r < 0.6 : f.open > 0.06) && [[-0.013, 0.0075, 1], [0.009, 0.006, 0.8]].map(([x, a, b]) => <Prim key={x} kind="box" mat={tooth} pos={[x, my - 0.0125, mz + top - th * b]} scale={[a, 0.003, th * b]} args={{ round: 0.35 }} outline={false} shadow={false} />)}
     {/* side fringe from ear to ear, comb-over, one greasy shine */}
-    <Prim kind="sphere" mat={hair} pos={[0, 0.058, 0.185]} scale={[0.227, 0.174, 0.118]} outline={0.008} />
+    <Prim kind="sphere" mat={hair} pos={[0, 0.062, 0.2]} scale={[0.226, 0.172, 0.165]} outline={0.008} />{[-0.15, -0.075, 0, 0.075, 0.15].map((x, i) => <Prim key={x} kind="sphere" mat={hair} pos={[x, 0.062 + 0.152 * Math.sqrt(1 - (x / 0.215) ** 2), 0.092 - 0.012 * (i % 2)]} scale={[0.05, 0.034, 0.058]} outline={0.006} />)}
     {[...COMB, CURL].map((g, i) => <Mo key={i} g={g} m={hair} ol={0.004} sh={false} />)}
     <Prim kind="sphere" mat={toon('#FFFFFF', { opacity: 0.55 })} pos={skull(-0.55, 0.82, 1.0) as any} scale={[0.026, 0.008, 0.013]} rot={[0.6, 0.35, -0.5]} outline={false} shadow={false} />
   </>;
