@@ -13,26 +13,26 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const hr = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const vec = (p: number[]) => new V3(p[0], p[1], p[2]);
 
-/** c / r = centre and radii of the hood, face = middle of the face opening, rim = opening from the crown to under the jaw, tail = rim behind the neck, cowl = [z, a, b] rows of the shoulder piece,
+/** c / r = centre and radii of the hood, face = middle of the face opening, rim = opening from the crown to under the jaw, tail = rim behind the neck, neck = inner collar top [a, b, z], cowl = [z, a, b front, b back] rows of the cloth that flows from the hood over the shoulders,
  *  sack = hood lying on the back [centre, radii], k = hair length factor, h0/h1 = heights between which chest turns into head.
  *  Fur band rows (her/his left side, bottom to top): [x, y, z, w = width, b = bulge, O = across the band away from the opening (3), F = out of the band (3)]; a row without O/F lies on the hood rim */
-type Cut = { c: number[]; r: number[]; face: number; rim: number[][]; tail: number[][]; cowl: number[][]; sack: number[][]; k: number; h0: number; h1: number; chest: number[][]; up: number[][]; down: number[][] };
+type Cut = { c: number[]; r: number[]; face: number; rim: number[][]; tail: number[][]; neck: number[]; cowl: number[][]; sack: number[][]; k: number; h0: number; h1: number; chest: number[][]; up: number[][]; down: number[][] };
 const CUT: Record<'nar' | 'fitri', Cut> = {
-  nar: { c: [0, 0.03, 0.735], r: [0.174, 0.216, 0.224], face: 0.72, k: 1, h0: 0.54, h1: 0.64,
+  nar: { c: [0, 0.03, 0.735], r: [0.172, 0.212, 0.182], face: 0.72, k: 1, h0: 0.54, h1: 0.64,
     rim: [[0, -0.228, 0.822], [0.052, -0.222, 0.812], [0.088, -0.202, 0.772], [0.0995, -0.182, 0.705], [0.101, -0.168, 0.635], [0.106, -0.157, 0.57]], tail: [[0.12, -0.01, 0.56], [0.06, 0.08, 0.56], [0, 0.1, 0.56]],
-    cowl: [[0.61, 0.135, 0.15], [0.572, 0.19, 0.168], [0.54, 0.243, 0.172], [0.5, 0.276, 0.164], [0.455, 0.274, 0.156], [0.432, 0.255, 0.138]], sack: [[0, 0.15, 0.43], [0.165, 0.092, 0.15]],
+    neck: [0.138, 0.152, 0.606], cowl: [[0.72, 0.16, 0.15, 0.218], [0.68, 0.166, 0.155, 0.224], [0.635, 0.167, 0.16, 0.214], [0.592, 0.184, 0.165, 0.2], [0.556, 0.222, 0.17, 0.187], [0.522, 0.256, 0.17, 0.177], [0.482, 0.263, 0.162, 0.166], [0.43, 0.246, 0.148, 0.153], [0.385, 0.229, 0.141, 0.144], [0.35, 0.212, 0.132, 0.135]], sack: [[0, 0.15, 0.43], [0.165, 0.092, 0.15]],
     chest: [[0.09, -0.118, 0.02, 0.062, 0.018, 0.9, 0.42, 0, 0.42, -0.9, 0], [0.086, -0.101, 0.12, 0.064, 0.022, 0.83, 0.56, 0, 0.5, -0.86, 0], [0.089, -0.118, 0.22, 0.078, 0.022, 0.86, 0.5, 0, 0.48, -0.87, 0], [0.092, -0.138, 0.32, 0.102, 0.026, 0.91, 0.41, 0, 0.41, -0.91, 0], [0.095, -0.14, 0.41, 0.13, 0.03, 0.91, 0.42, 0, 0.4, -0.91, 0.1]],
     up: [[0.103, -0.152, 0.49, 0.145, 0.03, 0.93, 0.32, 0.05, 0.3, -0.93, 0.2], [0.108, -0.155, 0.57, 0.085, 0.022, 0.86, 0.5, -0.1, 0.48, -0.86, 0.1], [0.101, -0.168, 0.64, 0.062, 0.018], [0.0995, -0.182, 0.705, 0.052, 0.015], [0.088, -0.202, 0.772, 0.05, 0.015], [0.052, -0.222, 0.812, 0.05, 0.015], [0, -0.228, 0.822, 0.05, 0.015]],
     down: [[0.1, -0.138, 0.485, 0.155, 0.03, 0.94, 0.32, 0.05, 0.25, -0.88, 0.4], [0.108, -0.075, 0.56, 0.16, 0.03, 0.9, 0, -0.42, 0.35, -0.35, 0.87], [0.105, 0.03, 0.6, 0.165, 0.03, 0.78, 0.35, -0.52, 0.42, 0.22, 0.87], [0.06, 0.1, 0.615, 0.16, 0.03, 0.4, 0.72, -0.57, 0.22, 0.5, 0.84], [0, 0.115, 0.62, 0.155, 0.03, 0, 0.8, -0.6, 0, 0.6, 0.8]] },
-  fitri: { c: [0, 0.035, 0.81], r: [0.352, 0.35, 0.37], face: 0.8, k: 1.3, h0: 0.54, h1: 0.66,
+  fitri: { c: [0, 0.035, 0.81], r: [0.35, 0.348, 0.325], face: 0.8, k: 1.3, h0: 0.54, h1: 0.66,
     rim: [[0, -0.33, 1.02], [0.125, -0.31, 0.995], [0.212, -0.258, 0.915], [0.236, -0.218, 0.8], [0.224, -0.21, 0.68], [0.185, -0.215, 0.585]], tail: [[0.21, -0.02, 0.555], [0.11, 0.12, 0.55], [0, 0.15, 0.55]],
-    cowl: [[0.63, 0.23, 0.22], [0.59, 0.27, 0.23], [0.55, 0.3, 0.228], [0.5, 0.32, 0.208], [0.46, 0.318, 0.2], [0.44, 0.3, 0.172]], sack: [[0, 0.21, 0.44], [0.215, 0.11, 0.17]], chest: [],
+    neck: [0.235, 0.224, 0.626], cowl: [[0.76, 0.332, 0.29, 0.345], [0.7, 0.33, 0.285, 0.348], [0.64, 0.314, 0.27, 0.325], [0.59, 0.316, 0.25, 0.285], [0.545, 0.334, 0.235, 0.248], [0.49, 0.336, 0.218, 0.226], [0.43, 0.32, 0.196, 0.202], [0.38, 0.3, 0.18, 0.186]], sack: [[0, 0.21, 0.44], [0.215, 0.11, 0.17]], chest: [],
     up: [[0.115, -0.215, 0.49, 0.14, 0.034, 0.94, 0.3, 0.05, 0.28, -0.94, 0.15], [0.185, -0.215, 0.585, 0.105, 0.03, 0.85, 0.45, -0.2, 0.45, -0.88, 0], [0.224, -0.21, 0.68, 0.08, 0.022], [0.236, -0.218, 0.8, 0.074, 0.021], [0.212, -0.258, 0.915, 0.074, 0.021], [0.125, -0.31, 0.995, 0.074, 0.021], [0, -0.33, 1.02, 0.074, 0.021]],
     down: [[0.105, -0.2, 0.48, 0.17, 0.034, 0.94, 0.3, 0.05, 0.28, -0.9, 0.3], [0.175, -0.145, 0.565, 0.15, 0.034, 0.88, 0.1, -0.45, 0.4, -0.3, 0.87], [0.19, 0, 0.6, 0.15, 0.034, 0.85, 0.25, -0.47, 0.42, 0.15, 0.9], [0.14, 0.135, 0.615, 0.15, 0.034, 0.55, 0.65, -0.52, 0.3, 0.45, 0.84], [0, 0.185, 0.62, 0.15, 0.034, 0, 0.84, -0.55, 0, 0.55, 0.84]] },
 };
 
 /** vertices in rest space + follow weight, deformed every frame */
-type Soft = { g: THREE.BufferGeometry; rest: Float32Array; h: Float32Array; stiff: boolean };
+type Soft = { wrap?: number; g: THREE.BufferGeometry; rest: Float32Array; h: Float32Array; stiff: boolean };
 const soft = (P: number[], I: number[], h: (z: number) => number): Soft => { const g = new THREE.BufferGeometry(), rest = new Float32Array(P), H = new Float32Array(P.length / 3); for (let i = 0; i < H.length; i++) H[i] = h(rest[i * 3 + 2]); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return { g, rest, h: H, stiff: false }; };
 const sheet = (nu: number, nv: number, fn: (u: number, v: number) => number[], flip = false) => { const P: number[] = [], I: number[] = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...fn(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; if (flip) I.push(a, a + 1, b, b, a + 1, b + 1); else I.push(a, b, a + 1, b, b + 1, a + 1); } return { P, I }; };
 const curve = (p: number[][]) => new THREE.CatmullRomCurve3(p.map(vec), false, 'centripetal');
@@ -97,17 +97,17 @@ const build = (who: 'nar' | 'fitri'): Set => {
   // hood: from the rim over a sphere-like shell to a point low on the back of the head
   const half = [...jaw, ...q.tail], loop = curve([...half.slice(1).reverse().map(mir), ...half]);
   const hood = sheet(120, 40, (u, v) => {
-    const P = loop.getPoint(u), X = P.x / ax, Y = (P.y - cy) / ay, Z = (P.z - cz) / az, a = Math.atan2(X, Z), p0 = Math.atan2(Math.hypot(X, Z), -Y), E = (p: number): number[] => { const up = Math.max(0, Math.cos(a)), pk = 0.23 * Math.pow(up, 4) * Math.exp(-(((p - 2.0) / 0.4) ** 2)), k = 1 + pk - 0.05 * Math.sin(p) * ss((-Math.cos(a) - 0.1) / 0.7) + 0.036 * Math.sin(a * 5 + p * 2.6) * Math.sin(p) ** 2 * ss((p - 1.1) / 0.5); return [cx + ax * k * Math.sin(p) * Math.sin(a), cy - ay * k * Math.cos(p), cz + az * k * Math.sin(p) * Math.cos(a)]; };
+    const P = loop.getPoint(u), X = P.x / ax, Y = (P.y - cy) / ay, Z = (P.z - cz) / az, a = Math.atan2(X, Z), p0 = Math.atan2(Math.hypot(X, Z), -Y), E = (p: number): number[] => { const up = Math.max(0, Math.cos(a)), pk = 0.09 * Math.pow(up, 4) * Math.exp(-(((p - 2.0) / 0.4) ** 2)), k = 1 + pk - 0.05 * Math.sin(p) * ss((-Math.cos(a) - 0.1) / 0.7) + 0.036 * Math.sin(a * 5 + p * 2.6) * Math.sin(p) ** 2 * ss((p - 1.1) / 0.5); return [cx + ax * k * Math.sin(p) * Math.sin(a), cy - ay * k * Math.cos(p), cz + az * k * Math.sin(p) * Math.cos(a)]; };
     const e0 = E(p0), e = E(lerp(p0, Math.PI, v)), w = Math.pow(1 - v, 3); return [e[0] + (P.x - e0[0]) * w, e[1] + (P.y - e0[1]) * w, e[2] + (P.z - e0[2]) * w];
   });
   { const o = 40 * 121; hood.I.forEach((i, k) => { if (i >= o) hood.I[k] = o; }); } // one vertex at the back pole: no pinch
-  const cowl = sheet(90, 24, (u, v) => { const a0 = who === 'nar' ? 0.66 : 1.05, a = lerp(a0, TAU - a0, u), n = q.cowl.length - 1, i = Math.min(n - 1, Math.floor(v * n)), t = ss(v * n - i) * 0.4 + (v * n - i) * 0.6, A = q.cowl[i], B = q.cowl[i + 1], k = 1 + 0.02 * Math.sin(a * 6 + v * 4) * Math.sin(v * Math.PI); return [Math.sin(a) * lerp(A[1], B[1], t) * k, 0.012 - Math.cos(a) * lerp(A[2], B[2], t) * k, lerp(A[0], B[0], t)]; });
+  const cowl = sheet(90, 48, (u, v) => { const a0 = who === 'nar' ? 0.66 : 1.05, a = lerp(a0, TAU - a0, u), n = q.cowl.length - 1, i = Math.min(n - 1, Math.floor(v * n)), t = v * n - i, A = q.cowl[i], B = q.cowl[i + 1], k = 1 + 0.02 * Math.sin(a * 6 + v * 4) * Math.sin(v * Math.PI); return [Math.sin(a) * lerp(A[1], B[1], t) * k, 0.012 - Math.cos(a) * (Math.cos(a) > 0 ? lerp(A[2], B[2], t) : lerp(lerp(A[2], B[2], t), lerp(A[3], B[3], t), ss(-Math.cos(a) * 1.4))) * k, lerp(A[0], B[0], t)]; });
   const [sc, sr] = q.sack;
   const sack = sheet(56, 28, (u, v) => { const a = u * TAU, p = v * Math.PI, z = Math.cos(p), n = 1 - 0.45 * ss((-z - 0.1) / 0.9); return [sc[0] + sr[0] * Math.sin(p) * Math.sin(a) * n, sc[1] - sr[1] * Math.sin(p) * Math.cos(a) * (1 + 0.1 * Math.sin(a * 3 + 1)), sc[2] + sr[2] * z]; });
   // inner collar: dark cloth from the edge of the fur down to the neck, all the way round, so nothing shows through beside or behind the neck
   const nk = who === 'nar' ? [0.074, 0.07, 0.548, 0.008] : [0.1, 0.095, 0.56, 0], funnel = (top: (a: number) => number[]) => sheet(72, 10, (u, v) => { const a = lerp(0.5, TAU - 0.5, u), T = top(a), k = Math.pow(v, 0.7), bz = nk[2] - 0.012; return [lerp(T[0], Math.sin(a) * nk[0], k), lerp(T[1], nk[3] - Math.cos(a) * nk[1], k), lerp(T[2], bz, v)]; });
-  const D = [...q.chest.slice(-1), ...q.down], dn = curve([...D.map((r) => r.slice(0, 3)), ...D.slice(0, -1).reverse().map(mir)]), iu = funnel((a) => [Math.sin(a) * q.cowl[0][1] * 1.02, 0.012 - Math.cos(a) * q.cowl[0][2] * 1.02, q.cowl[0][0] - 0.004]), id = funnel((a) => { const p = dn.getPointAt(lerp(0.12, 0.88, (a - 0.5) / (TAU - 1))); return [p.x * 1.05, p.y * 1.05, p.z + 0.006]; });
-  return { hood: outward(soft(hood.P, hood.I, h), q.c), cowl: outward(soft(cowl.P, cowl.I, (z) => 0.55 * h(z)), [0, 0, 0.45]), sack: outward(soft(sack.P, sack.I, body), sc), inUp: soft(iu.P, iu.I, (z) => 0.4 * h(z)), inDn: soft(id.P, id.I, body) };
+  const D = [...q.chest.slice(-1), ...q.down], dn = curve([...D.map((r) => r.slice(0, 3)), ...D.slice(0, -1).reverse().map(mir)]), iu = funnel((a) => [Math.sin(a) * q.neck[0], 0.012 - Math.cos(a) * q.neck[1], q.neck[2]]), id = funnel((a) => { const p = dn.getPointAt(lerp(0.12, 0.88, (a - 0.5) / (TAU - 1))); return [p.x * 1.05, p.y * 1.05, p.z + 0.006]; });
+  return { hood: { ...outward(soft(hood.P, hood.I, h), q.c), wrap: 120 }, cowl: outward(soft(cowl.P, cowl.I, h), [0, 0, 0.45]), sack: outward(soft(sack.P, sack.I, body), sc), inUp: soft(iu.P, iu.I, (z) => 0.4 * h(z)), inDn: soft(id.P, id.I, body) };
 };
 const sets = new Map<string, Set>();
 const setOf = (who: 'nar' | 'fitri') => { let s = sets.get(who); if (!s) { s = build(who); sets.set(who, s); } return s; };
@@ -121,7 +121,7 @@ const RESTINV = new THREE.Matrix4().makeTranslation(0, 0, 0.565).multiply(new TH
 const Piece: React.FC<{ s: Soft; l: Mats; m: THREE.Material; mi?: THREE.Material; ol?: number }> = ({ s, l, m, mi, ol }) => {
   const g = useMemo(() => s.g.clone(), [s]), B = worldOf(l, 'breath'), H = worldOf(l, 'head').clone().multiply(RESTINV), a = new V3(), b = new V3(), P = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < s.h.length; i++) { a.set(s.rest[i * 3], s.rest[i * 3 + 1], s.rest[i * 3 + 2]); b.copy(a); const w = s.h[i]; if (w < 1) a.applyMatrix4(B); if (w > 0) { b.applyMatrix4(H); a.lerp(b, w); } P.setXYZ(i, a.x, a.y, a.z); }
-  P.needsUpdate = true; g.computeVertexNormals();
+  P.needsUpdate = true; g.computeVertexNormals(); if (s.wrap) { const N = g.attributes.normal as THREE.BufferAttribute, w = s.wrap; for (let i = 0; i + w < s.h.length; i += w + 1) { a.set(N.getX(i) + N.getX(i + w), N.getY(i) + N.getY(i + w), N.getZ(i) + N.getZ(i + w)).normalize(); N.setXYZ(i, a.x, a.y, a.z); N.setXYZ(i + w, a.x, a.y, a.z); } }
   return <><mesh geometry={g} material={m} castShadow receiveShadow frustumCulled={false} />{mi && <mesh geometry={g} material={mi} frustumCulled={false} />}{ol && <mesh geometry={g} material={outlineMat(ol, '#080a10')} frustumCulled={false} />}</>;
 };
 /** hood + fur in rig world space. up = hood on the head; edge = lower front edges of the coat, [left, right], each top to hem; ghost = aura copy (no single hairs); olc = outline of the cloth parts */

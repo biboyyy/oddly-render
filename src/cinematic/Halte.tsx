@@ -31,7 +31,7 @@ const rows = (K: number[][], t: number) => {
 const sup = (th: number, a: number, b: number, n = 2.7) => { const s = Math.sin(th), c = Math.cos(th); return [a * Math.sign(s) * Math.pow(Math.abs(s), 2 / n), -b * Math.sign(c) * Math.pow(Math.abs(c), 2 / n)]; };
 
 // ------------------------------------------------------------------ looks and expressions (rig.ts stays untouched)
-const FI = { skin: '#F6CDAA', hair: '#3d241c', hairStyle: 'round', outfit: 'gown', top: '#F7F7F4', topDark: '#DDE2EA', legs: '#F6CDAA', fringe: true, shortHair: true, hairFade: '#3d241c', shoe: '#1b1d24', sole: '#0f1015', iris: '#4e2a1b', brow: '#6e4334', browS: [0.036, 0.007, 0.0065], blush: '#FF8A9C', au2: { collar: 1 } };
+const FI = { cleanFace: true, skin: '#F3BC94', hair: '#3d241c', hairStyle: 'round', outfit: 'gown', top: '#F7F7F4', topDark: '#DDE2EA', legs: '#F3BC94', fringe: true, shortHair: true, hairFade: '#3d241c', shoe: '#1b1d24', sole: '#0f1015', iris: '#4e2a1b', brow: '#6e4334', browS: [0.036, 0.007, 0.0065], blush: '#FF8A9C', au2: { collar: 1 } };
 Object.assign(LOOKS, {
   af3_fitri: { ...FI, h3: { who: 'fitri', wear: 'seragam', bag: 1 } },
   af3_fitri_jas: { ...FI, h3: { who: 'fitri', wear: 'jas', hood: 1, open: 0, bag: 0 } },
@@ -226,7 +226,7 @@ const FitriHead: React.FC<{ l: Mats; look: any; f: CharPose['face']; wear: strin
       </React.Fragment>)}
       {(wear === 'seragam' || !hood) && <Mo g={rope([skull(0.78, 0.98, 1.2), skull(0.95, 1.06, 1.2), skull(1.12, 1.16, 1.19)], 0.0145)} m={toon('#FFD447')} ol={0.005} />}
     </N>
-    {(wear === 'seragam' ? ['sL', 'sR'] : wear === 'jas' ? hood ? ['sLh', 'sRh', 'bks'] : ['sLo', 'sRo', 'bkh'] : hood ? ['sLs', 'sRs'] : ['sLs', 'sRs', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} m={hair} />)}
+    {(wear === 'seragam' ? ['sL', 'sR'] : wear === 'jas' ? hood ? ['sLh', 'sRh', 'bks'] : ['sLo', 'sRo', 'bkh'] : hood ? [] : ['sLs', 'sRs', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} m={hair} />)}
   </>;
 };
 

@@ -677,9 +677,9 @@ export const Character: React.FC<{ id: string; look: Look; pose: CharPose; brain
                     </>
                   )}
                   <group>
-                    <mesh geometry={HEAD_GEO} material={m.skin} position={[0, 0, 0.21]} scale={[RX, RY, RZ]} castShadow receiveShadow={!formOn()} />
+                    <mesh geometry={HEAD_GEO} material={m.skin} position={[0, 0, 0.21]} scale={[RX, RY, RZ]} castShadow receiveShadow={!formOn() && !(look as any).cleanFace} />
                     <mesh geometry={HEAD_GEO} material={headOutline} position={[0, 0, 0.21]} scale={[RX, RY, RZ]} />
-                    <mesh geometry={HEAD_GEO} material={m.skin} position={[0, -0.03, 0.12]} scale={[0.165, 0.15, 0.11]} castShadow receiveShadow={!formOn()} />
+                    <mesh geometry={HEAD_GEO} material={m.skin} position={[0, -0.03, 0.12]} scale={[0.165, 0.15, 0.11]} castShadow receiveShadow={!formOn() && !(look as any).cleanFace} />
                   </group>
                   {look.hairStyle !== 'hijab' && [-1, 1].map((sx) => (
                     look.shortHair ? (
