@@ -78,18 +78,6 @@ void main(){
 // camera motion blur: rebuild the world point from depth, project it with the camera at shutter open / close, average along that path
 const MBLUR = `
 uniform sampler2D tColor; uniform sampler2D tDepth; uniform mat4 invVP; uniform mat4 vp0; uniform mat4 vp1; uniform float maxLen; uniform float aspect; uniform float seed; varying vec2 vUv;
-// af02: optional dark grade (film.dark: 0 = off, 1 = recipe A: curve 0/0 .25/.15 .5/.38 .75/.67 1/.95, cool shadows, saturation .88, corner fall-off)
-float her(float u, float a, float b, float m, float n){ float u2 = u * u, u3 = u2 * u; return a * (2.0 * u3 - 3.0 * u2 + 1.0) + m * (u3 - 2.0 * u2 + u) + b * (3.0 * u2 - 2.0 * u3) + n * (u3 - u2); }
-float crv(float x){ return x < 0.25 ? her(x*4.0-0.0, 0.000, 0.150, 0.13304, 0.18393) : x < 0.5 ? her(x*4.0-1.0, 0.150, 0.380, 0.18393, 0.27125) : x < 0.75 ? her(x*4.0-2.0, 0.380, 0.670, 0.27125, 0.29107) : her(x*4.0-3.0, 0.670, 0.950, 0.29107, 0.27446); }
-vec3 darkGrade(vec3 c, vec2 uv){
-  vec3 g = vec3(crv(c.r), crv(c.g), crv(c.b));
-  float L = max(g.r, max(g.g, g.b)) + min(g.r, min(g.g, g.b));
-  float s = clamp((0.333 - L) * 4.0 + 0.5, 0.0, 1.0) * 0.7, m = clamp((L - 0.333) * 4.0 + 0.5, 0.0, 1.0) * clamp((1.0 - L - 0.333) * 4.0 + 0.5, 0.0, 1.0) * 0.7;
-  g = clamp(g + vec3(-0.05, 0.0, 0.07) * s + vec3(-0.01, 0.0, 0.02) * m, 0.0, 1.0);
-  g = mix(vec3(dot(g, vec3(0.299, 0.587, 0.114))), g, 0.88);
-  float a = cos(0.6283185 * length((uv - 0.5) * res) / (0.5 * length(res)));
-  return clamp(mix(c, g * a * a * a * a, dark), 0.0, 1.0);
-}
 float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec2 cl(vec2 v){ float l = length(v * vec2(aspect, 1.0)); return l > maxLen ? v * (maxLen / l) : v; }
 void main(){
@@ -122,6 +110,18 @@ vec3 aces(vec3 color){
   color *= exposure / 0.6; color = I * color; color = RRTAndODTFit(color); color = O * color; return clamp(color, 0.0, 1.0);
 }
 vec3 toSRGB(vec3 c){ return mix(pow(c, vec3(1.0 / 2.4)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
+// af02: optional dark grade (film.dark: 0 = off, 1 = recipe A: curve 0/0 .25/.15 .5/.38 .75/.67 1/.95, cool shadows, saturation .88, corner fall-off)
+float her(float u, float a, float b, float m, float n){ float u2 = u * u, u3 = u2 * u; return a * (2.0 * u3 - 3.0 * u2 + 1.0) + m * (u3 - 2.0 * u2 + u) + b * (3.0 * u2 - 2.0 * u3) + n * (u3 - u2); }
+float crv(float x){ return x < 0.25 ? her(x*4.0-0.0, 0.000, 0.150, 0.13304, 0.18393) : x < 0.5 ? her(x*4.0-1.0, 0.150, 0.380, 0.18393, 0.27125) : x < 0.75 ? her(x*4.0-2.0, 0.380, 0.670, 0.27125, 0.29107) : her(x*4.0-3.0, 0.670, 0.950, 0.29107, 0.27446); }
+vec3 darkGrade(vec3 c, vec2 uv){
+  vec3 g = vec3(crv(c.r), crv(c.g), crv(c.b));
+  float L = max(g.r, max(g.g, g.b)) + min(g.r, min(g.g, g.b));
+  float s = clamp((0.333 - L) * 4.0 + 0.5, 0.0, 1.0) * 0.7, m = clamp((L - 0.333) * 4.0 + 0.5, 0.0, 1.0) * clamp((1.0 - L - 0.333) * 4.0 + 0.5, 0.0, 1.0) * 0.7;
+  g = clamp(g + vec3(-0.05, 0.0, 0.07) * s + vec3(-0.01, 0.0, 0.02) * m, 0.0, 1.0);
+  g = mix(vec3(dot(g, vec3(0.299, 0.587, 0.114))), g, 0.88);
+  float a = cos(0.6283185 * length((uv - 0.5) * res) / (0.5 * length(res)));
+  return clamp(mix(c, g * a * a * a * a, dark), 0.0, 1.0);
+}
 float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 
 void main(){
