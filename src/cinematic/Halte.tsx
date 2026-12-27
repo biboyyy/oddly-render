@@ -277,11 +277,11 @@ const lids = new Map<string, THREE.BufferGeometry>();
 const lidOf = (c: number, e: boolean) => { const k = `${c}${e}`; let g = lids.get(k); if (!g) { const p1 = Math.acos(Math.max(-0.97, 1 - 2 * c)); g = e ? shell(40, 5, (th, v) => { const p = p1 + (v - 0.4) * 0.17; return [Math.sin(p) * Math.sin(th) * 1.05, -Math.sin(p) * Math.cos(th) * 1.13, Math.cos(p) * 1.02]; }) : shell(40, 16, (th, v) => { const p = v * p1; return [Math.sin(p) * Math.sin(th), -Math.sin(p) * Math.cos(th), Math.cos(p)]; }); lids.set(k, g); } return g; };
 /** cheeks and chin of the stalker: widest at the jowls, one soft crease, one round double chin */
 const jowlPt = (th: number, v: number, off: number): number[] => { const [z, a, b] = rows([[0, 0.205, 0.12, 0.1], [0.12, 0.19, 0.17, 0.138], [0.34, 0.135, 0.226, 0.166], [0.52, 0.085, 0.236, 0.172], [0.68, 0.04, 0.214, 0.166], [0.8, 0.008, 0.188, 0.158], [0.92, -0.03, 0.15, 0.13], [1, -0.05, 0.0002, 0.0002]], v).slice(1); const q = sup(th, a + (v > 0.99 ? 0 : off), b + (v > 0.99 ? 0 : off), 2.15); return [q[0], q[1], z]; };
-const JOWL = shell(96, 48, (th, v) => jowlPt(th, v, 0)), STUB = shell(96, 30, (th, v) => jowlPt(th, lerp(0.44 + 0.1 * Math.pow(Math.abs(Math.sin(th)), 3), 0.86, v), 0.0016));
+const JOWL = shell(96, 48, (th, v) => jowlPt(th, v, 0)), STUB = shell(96, 30, (th, v) => jowlPt(th, lerp(0.44 + 0.1 * Math.pow(Math.abs(Math.sin(th)), 3), 0.975, v), 0.0016));
 /** shaking open mouth: wavy lips, 4 phases */
 const wob = new Map<string, THREE.BufferGeometry>();
 const tremble = (k: number, o: number) => { const id = `${k}|${o}`; let g = wob.get(id); if (!g) { g = fill(newGeo(64, 6), 64, 6, (u, v) => { const a = u * TAU, x = Math.sin(a), z = Math.cos(a), w = 0.0035 * Math.sin(x * 9 + k * 1.57) * (1 - 0.6 * x * x), X = x * (0.047 + o), Z = (z > 0 ? 0.0185 + o : -0.0225 - o) * Math.pow(Math.abs(z), 0.75) + w - 0.007 * x * x; return [X * v, -0.008 - 0.004 * (1 - v) + 0.02 * (X * v) ** 2 / 0.05 , Z * v]; }, true, true); wob.set(id, g); } return g; };
-const DROPS = [[-0.135, 0.3, 1.15], [0.125, 0.315, 0.95], [0.168, 0.2, 1.05], [-0.172, 0.185, 0.85]];
+const DROPS = [[-0.135, 0.3, 1.15], [0.125, 0.315, 0.95], [0.158, 0.172, 1.05], [-0.172, 0.185, 0.85]];
 const DROP = shell(24, 20, (th, v) => { const p = v * Math.PI, r = 0.0115 * Math.sin(p) * Math.pow(Math.sin(p / 2), 0.9); return [Math.sin(th) * r, -Math.cos(th) * r * 0.8, 0.018 * Math.cos(p) + (v < 0.3 ? 0.006 * (0.3 - v) / 0.3 : 0)]; });
 const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({ look, f, ey }) => {
   const sk = toon(look.skin), hair = toon(look.hair), ink = toon('#141824'), dk = toon('#a8764f'), tooth = toon('#E6C552'), [ox, oz] = f.eyeOff;
@@ -292,7 +292,7 @@ const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({
   return <>
     {[1, -1].map((s) => <React.Fragment key={s}>
       {/* bag under the eye + heavy lid, or small white eyes with pin pupils when terrified */}
-      {tr > 0.02 && <group position={[s * EX + ox * 0.4, faceY(EX, EZ) - 0.002, EZ + oz * 0.4]} rotation={[0, 0, s * 0.3]} scale={[tr, 1, tr]}><Prim kind="sphere" color="#F4EFDC" scale={[0.0365, 0.017, 0.0385]} outline={0.0045} shadow={false} receive={false} /><Prim kind="sphere" mat={ink} pos={[-s * 0.004, -0.0155, -0.001]} scale={[0.0092, 0.004, 0.0098]} outline={false} shadow={false} /></group>}
+      {tr > 0.02 && <group position={[s * EX + ox * 0.4, faceY(EX, EZ) - 0.002, EZ + oz * 0.4]} rotation={[0, 0, s * 0.3]} scale={[tr, 1, tr]}><Prim kind="sphere" color="#F4EFDC" scale={[0.0315, 0.016, 0.033]} outline={0.0045} shadow={false} receive={false} /><Prim kind="sphere" mat={ink} pos={[-s * 0.004, -0.0155, -0.001]} scale={[0.0078, 0.004, 0.0084]} outline={false} shadow={false} /></group>}
       <Prim kind="sphere" mat={toon('#8a5a55')} pos={[s * EX, faceY(EX, 0.172) + 0.002, 0.174]} scale={[0.036, 0.0065, 0.0125]} rot={[0, s * -0.1, 0]} outline={false} shadow={false} />
       {c > 0.02 && <group position={[s * EX + ox, faceY(EX, EZ) + 0.001, EZ + oz]} rotation={[0, s * 0.13, 0]} scale={[0.0355, 0.0195, 0.0475 * ey + 0.0025]}><mesh geometry={lidOf(c, false)} material={dk} /><mesh geometry={lidOf(c, true)} material={ink} /></group>}
       {f.eyes < 0.12 && <Prim kind="box" mat={ink} pos={[s * EX + ox, faceY(EX, EZ) - 0.017, EZ + oz - 0.009]} scale={[0.034, 0.005, 0.0045]} rot={[0, s * 0.12, 0]} outline={false} shadow={false} />}
@@ -300,7 +300,7 @@ const StalkerHead: React.FC<{ look: any; f: CharPose['face']; ey: number }> = ({
     <Prim kind="sphere" mat={sk} pos={[0, -0.206, 0.18]} scale={[0.029, 0.027, 0.026]} outline={0.004} />
     {/* cheeks + double chin: ONE symmetrical shape, with a stubble shade on its lower half */}
     <mesh geometry={JOWL} material={sk} castShadow /><mesh geometry={JOWL} material={outlineMat(0.01)} />
-    <mesh geometry={STUB} material={toon('#3a2f33', { opacity: 0.3 })} />
+    <mesh geometry={STUB} material={toon('#3a2f33', { opacity: 0.22 })} />
     {tr > 0.5 && <><group position={[0, my, mz - 0.004]}><mesh geometry={tremble(Math.floor(fr / 2) % 4, 0.007)} material={ink} /><mesh geometry={tremble(Math.floor(fr / 2) % 4, 0)} material={toon('#5a1f28')} position={[0, -0.0035, 0]} /><Prim kind="box" mat={tooth} pos={[-0.017, -0.0125, 0.0105]} scale={[0.0085, 0.003, 0.0085]} args={{ round: 0.35 }} outline={0.002} shadow={false} /><Prim kind="box" mat={tooth} pos={[0.012, -0.0125, 0.0115]} scale={[0.0068, 0.003, 0.007]} args={{ round: 0.35 }} outline={0.002} shadow={false} /></group>
       {DROPS.map(([x, z, k], i) => { const d = 0.006 * Math.sin(fr / 9 + i * 2); return <group key={i} position={[x, faceY(x, z) - 0.004, z - 0.004 + d]} scale={k}><Mo g={DROP} m={toon('#8FD4FF')} ol={0.0035} sh={false} /><Prim kind="sphere" mat={WHT()} pos={[-0.004, -0.0095, -0.003]} scale={[0.0032, 0.002, 0.0045]} outline={false} shadow={false} /></group>; })}</>}
     {grin && [[-0.021, 0.0075, 0.0095], [0.004, 0.0065, 0.0075]].map(([x, a, b]) => <Prim key={x} kind="box" mat={tooth} pos={[x, my - 0.004, mz + 0.001 - b]} scale={[a, 0.005, b]} rot={[0, x * 4, 0]} args={{ round: 0.35 }} outline={0.0025} shadow={false} />)}
