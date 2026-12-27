@@ -87,7 +87,7 @@ void main(){
   float j = hash(gl_FragCoord.xy + seed) - 0.5;
   vec3 acc = vec3(0.0);
   for (int i = 0; i < 12; i++) { float u = (float(i) + 0.5 + j * 0.8) / 12.0 * 2.0 - 1.0; acc += min(texture2D(tColor, clamp(vUv + (u < 0.0 ? -u * va : u * vb), 0.001, 0.999)).rgb, vec3(24.0)); }
-  gl_FragColor = vec4(acc / 12.0, 1.0);
+  gl_FragColor = vec4(acc / 12.0, texture2D(tColor, vUv).a);
 }`;
 
 const COMPOSITE = `
@@ -156,7 +156,7 @@ void main(){
   l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, saturation);
   if (inv > 0.0) c = mix(c, vec3(1.0) - clamp(c, 0.0, 1.0), inv);
-  if (drain > 0.0) { float ins = 1.0 - smoothstep(ripple.z - 0.05, ripple.z + 0.01, rd); vec3 st = mix(vec3(l), c, 0.34) * vec3(0.80, 0.98, 1.22); c = mix(c, clamp(st * 1.04, 0.0, 1.0), drain * ins); c += vec3(0.35, 0.6, 0.8) * ripple.w * 5.0 * max(rw, 0.0) * 0.5; }
+  if (drain > 0.0) { float ins = 1.0 - smoothstep(ripple.z - 0.05, ripple.z + 0.01, rd); vec3 st = mix(vec3(l), c, 0.34) * vec3(0.80, 0.98, 1.22); c = mix(c, clamp(st * 1.04, 0.0, 1.0), drain * ins * clamp(texture2D(tColor, vUv).a, 0.0, 1.0)); /* af02: alpha 0 = keeps its colour */ c += vec3(0.35, 0.6, 0.8) * ripple.w * 5.0 * max(rw, 0.0) * 0.5; }
   c = lift + c * (1.0 - lift);
   // vignette (portrait: slightly elliptical)
   vec2 q = (vUv - 0.5) * vec2(1.0, 0.82);

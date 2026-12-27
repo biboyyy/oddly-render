@@ -8,7 +8,7 @@ import { rng } from '../three/math';
 export type Fx = {
   at: number;
   until: number;
-  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa' | 'letter' | 'product' | 'crack' | 'statcards' | 'rec';
+  type: 'speedlines' | 'shock' | 'sweat' | 'sparkle' | 'question' | 'burst' | 'flash' | 'tears' | 'thought' | 'stamp' | 'vignette' | 'rain' | 'notes' | 'diary' | 'gas' | 'bank' | 'chat' | 'card' | 'timer' | 'call' | 'siren' | 'blackout' | 'memory' | 'title' | 'vcall' | 'calc' | 'wa' | 'letter' | 'product' | 'crack' | 'statcards' | 'rec' | 'capt' | 'pill';
   start?: number;
   rate?: number;
   title?: string;
@@ -766,6 +766,25 @@ export const FxLayer: React.FC<{ fx: Fx[]; anchors: Record<string, AnchorTrack> 
             const pulse = 0.75 + 0.25 * Math.sin(local / 5);
             const fadeIn = Math.min(1, local / 10);
             return <AbsoluteFill key={i} style={{ background: `radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, ${e.color ?? 'rgba(160,10,30,0.55)'} 100%)`, opacity: fadeIn * pulse * out }} />;
+          }
+          case 'capt': {
+            // af02: small explaining caption near the top (thin blue rule, no box over faces)
+            const q = interpolate(local, [0, 7], [0, 1], clamp);
+            return (
+              <div key={i} style={{ position: 'absolute', left: 0, right: 0, top: (e.y ?? 0.1) * height, display: 'flex', justifyContent: 'center', opacity: q * out, transform: `translateY(${(1 - q) * 14}px)`, fontFamily: FONT }}>
+                <div style={{ background: 'rgba(8,14,26,0.72)', borderLeft: '5px solid #8fd0ff', borderRadius: 10, padding: '14px 24px', color: '#EAF4FF', fontWeight: 700, fontSize: e.size ?? 34, lineHeight: 1.25, textAlign: 'center', whiteSpace: 'pre-line' }}>{e.text}</div>
+              </div>
+            );
+          }
+          case 'pill': {
+            // af02: small yellow basket pill, bottom left, where the TikTok cart sits
+            const q = interpolate(local, [0, 9], [0, 1], clamp), b = 1 + 0.06 * Math.sin(Math.min(1, local / 14) * Math.PI);
+            return (
+              <div key={i} style={{ position: 'absolute', left: e.x ? e.x * width : 60, top: (e.y ?? 0.8) * height, opacity: q * out, transform: `translateY(${(1 - q) * 30}px) scale(${b})`, transformOrigin: '0% 50%', display: 'flex', alignItems: 'center', gap: 12, background: '#FFC928', borderRadius: 999, padding: '12px 28px 12px 20px', fontFamily: FONT, boxShadow: '0 10px 26px rgba(0,0,0,0.45)' }}>
+                <svg viewBox="0 0 24 24" width={42} height={42}><path d="M3 4h2.2l2.3 10.2a1.6 1.6 0 0 0 1.6 1.3h7.7a1.6 1.6 0 0 0 1.6-1.2L20.6 8H6.4" fill="none" stroke="#1B1E2B" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" /><circle cx="9.5" cy="19.5" r="1.6" fill="#1B1E2B" /><circle cx="16.5" cy="19.5" r="1.6" fill="#1B1E2B" /></svg>
+                <span style={{ color: '#1B1E2B', fontWeight: 800, fontSize: 36 }}>{e.text}</span>
+              </div>
+            );
           }
           case 'flash':
             return <AbsoluteFill key={i} style={{ background: e.color ?? '#FFFFFF', opacity: interpolate(local, [0, life], [0.7, 0], clamp) }} />;
