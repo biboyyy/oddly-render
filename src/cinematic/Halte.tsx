@@ -306,7 +306,7 @@ const StalkerBody: React.FC<{ l: Mats; look: any; pose: CharPose; umb: string; u
     {(['L', 'R'] as const).map((s) => <React.Fragment key={s}>
       <Sleeve l={l} s={s} from={0.13} R={[0.082, 0.106, 0.112, 0.102, 0.092, 0.09, 0.08, 0.078]} end={0.2} m={jk} cuff={jd} />
       <N m={W(`hip${s}`)}><Mo g={LEGP} m={pn} ol={0.01} /></N>
-      <N m={W(`knee${s}`)}><Mo g={SHINP} m={pn} ol={0.01} /><Prim kind="sphere" mat={sk} pos={[0, 0, -0.325]} scale={[0.055, 0.055, 0.05]} outline={0.006} />
+      <N m={W(`knee${s}`)}><Prim kind="sphere" mat={pn} scale={[0.115, 0.119, 0.115]} outline={0.008} /><Mo g={SHINP} m={pn} ol={0.01} /><Prim kind="sphere" mat={sk} pos={[0, 0, -0.325]} scale={[0.055, 0.055, 0.05]} outline={0.006} />
         <N m={l[`ankle${s}`]}><Prim kind="box" mat={sk} pos={[0, -0.045, -0.018]} scale={[0.062, 0.122, 0.036]} args={{ round: 0.5 }} outline={0.008} /><Prim kind="box" color="#5A3A24" pos={[0, -0.045, -0.057]} scale={[0.07, 0.134, 0.013]} args={{ round: 0.3 }} outline={0.006} /><Mo g={rope([[-0.066, -0.06, -0.045], [-0.05, -0.066, 0.008], [0, -0.07, 0.024], [0.05, -0.066, 0.008], [0.066, -0.06, -0.045]], 0.0155)} m={toon('#2f62a0')} ol={0.006} /></N></N>
     </React.Fragment>)}
     {umb !== 'none' && <Umbrella p={new V3().setFromMatrixPosition(worldOf(l, `hand${uh}`))} open={umb === 'open'} yaw={pose.yaw} />}
