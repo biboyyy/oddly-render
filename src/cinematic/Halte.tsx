@@ -182,7 +182,7 @@ const Bigcoat: React.FC<{ l: Mats; hood: boolean }> = ({ l, hood }) => {
   return <>
     <Garb E={E} o={o} m={m} mi={inn} nu={140} nv={96} ol={0.008} />
     {(['L', 'R'] as const).map((s) => <Sleeve key={s} l={l} s={s} from={0.16} R={[0.08, 0.11, 0.116, 0.104, 0.096, 0.094, 0.092, 0.098]} end={lerp(0.335, 0.215, arm(s))} m={m} cuff={T3(CO2, { rim: 0.24 })} />)}
-    <Mantel who="fitri" l={l} up={hood} coat={T3(CO, { rim: 0.2, side: THREE.DoubleSide })} lining={inn} olc={0.007} edge={[edge(1), edge(-1)]} />
+    <Mantel who="fitri" l={l} up={hood} coat={T3(CO, { rim: 0.2 })} lining={inn} inner={T3('#0c0e13', { side: THREE.DoubleSide, rim: 0 })} olc={0.007} edge={[edge(1), edge(-1)]} />
   </>;
 };
 
