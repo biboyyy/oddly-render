@@ -119,7 +119,8 @@ jobs:
           ls part_*.mp4 | sort | sed "s/.*/file '&'/" > list.txt
           ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy video.mp4
           ffmpeg -v error -y -i video.mp4 -i audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest master.mp4
-          ffmpeg -v error -y -i master.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k -ar 48000 -movflags +faststart final.mp4
+          ffmpeg -v error -y -i master.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k -ar 48000 -movflags +faststart final.mp4 \
+            || ffmpeg -v error -y -i master.mp4 -c copy -movflags +faststart final.mp4   # loudnorm fails on a scene without any sound
           D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 final.mp4)
           VB=$(python3 -c "d=float('$D');print(min(3000,int(45*8*1024/d-140)))")
           # Telegram silently drops bot files over 20 MB: extra 720p copy sized to ~18 MB. One decode, both encodes.
