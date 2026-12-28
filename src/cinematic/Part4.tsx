@@ -26,7 +26,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const S = (o: O, k: string, f: number, d: number) => sample<number>(o.keys, k, f, o[k] ?? d);
 
 Object.assign(LOOKS, {
-  p4_polisi: { skin: '#D8A279', hair: '#1f1815', hairStyle: 'side', outfit: 'tee', top: '#A98B62', topDark: '#A98B62', legs: '#4b3626', shoe: '#17181c', sole: '#0d0e11', iris: '#3f281a', brow: '#4c362b', shortHair: true, hairFade: '#2c221d', mustache: '#241a16', au2: { sleeve: 1, collar: 1 } },
+  p4_polisi: { skin: '#D8A279', hair: '#1f1815', hairStyle: 'side', outfit: 'tee', top: '#614e35', topDark: '#614e35', legs: '#2f2118', shoe: '#17181c', sole: '#0d0e11', iris: '#3f281a', brow: '#4c362b', shortHair: true, hairFade: '#2c221d', mustache: '#241a16', au2: { sleeve: 0, collar: 0 } },
 } as any);
 
 // ------------------------------------------------------------------ the post
@@ -77,17 +77,23 @@ const useWorld = (o: O) => useMemo(() => new World({ id: `${o.id}w`, frames: 999
 const CONV = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
 const N: React.FC<{ m: THREE.Matrix4; children?: React.ReactNode }> = ({ m, children }) => <group matrixAutoUpdate={false} matrix={m}>{children}</group>;
 const Polisi: React.FC<{ o: O }> = ({ o }) => {
-  const f = useCurrentFrame(), w = useWorld(o), a: any = Object.values(w.actors)[0], l = fk(a.poseAt(f)), W = (n: string) => worldOf(l, n), sh = '#A98B62', dk = '#8b7049';
+  const f = useCurrentFrame(), w = useWorld(o), a: any = Object.values(w.actors)[0], l = fk(a.poseAt(f)), W = (n: string) => worldOf(l, n), sh = '#614e35', hi = '#7a6345', dk = '#3a2d1d', skin = '#D8A279', bt = '#e6d9bb';
   return <><AuraObject o={{ ...o, type: 'aucast', sugar: 0 }} /><group scale={o.sc ?? 1}><group matrixAutoUpdate={false} matrix={CONV}>
     <N m={W('breath')}>
+      {/* placket with buttons, collar, two chest pockets, plain shoulder straps, black belt */}
+      <Prim kind="box" color={hi} pos={[0, -0.146, 0.262]} scale={[0.021, 0.006, 0.24]} args={{ round: 0.25 }} outline={0.004} />{[0.44, 0.35, 0.26, 0.17, 0.08].map((z) => <Prim key={z} kind="sphere" color={bt} pos={[0, -0.153, z]} scale={[0.0095, 0.005, 0.0095]} outline={0.002} />)}
       {[1, -1].map((s) => <React.Fragment key={s}>
-        <Prim kind="box" color={sh} pos={[s * 0.115, -0.147, 0.335]} scale={[0.054, 0.008, 0.056]} args={{ round: 0.25 }} outline={0.005} /><Prim kind="box" color={dk} pos={[s * 0.115, -0.156, 0.378]} scale={[0.057, 0.006, 0.02]} args={{ round: 0.3 }} outline={0.004} /><Prim kind="sphere" color="#d8b04a" pos={[s * 0.115, -0.163, 0.374]} scale={0.0075} outline={false} />
-        <Prim kind="box" color="#4b3626" pos={[s * 0.178, -0.005, 0.548]} scale={[0.07, 0.036, 0.009]} rot={[0, s * 0.16, 0]} args={{ round: 0.35 }} outline={0.005} /><Prim kind="sphere" color="#d8b04a" pos={[s * 0.128, -0.005, 0.566]} scale={[0.009, 0.009, 0.006]} outline={false} />
+        <Prim kind="box" color={hi} pos={[s * 0.066, -0.136, 0.52]} scale={[0.062, 0.009, 0.034]} rot={[0.62, s * 0.42, s * 0.25]} args={{ round: 0.25 }} outline={0.006} />
+        <Prim kind="box" color={sh} pos={[s * 0.118, -0.147, 0.335]} scale={[0.056, 0.009, 0.058]} args={{ round: 0.25 }} outline={0.006} /><Prim kind="box" color={hi} pos={[s * 0.118, -0.157, 0.379]} scale={[0.06, 0.007, 0.021]} args={{ round: 0.3 }} outline={0.005} /><Prim kind="sphere" color={bt} pos={[s * 0.118, -0.165, 0.374]} scale={0.0078} outline={false} />
+        <Prim kind="box" color={dk} pos={[s * 0.178, -0.005, 0.548]} scale={[0.07, 0.036, 0.009]} rot={[0, s * 0.16, 0]} args={{ round: 0.35 }} outline={0.005} />
       </React.Fragment>)}
-      <Prim kind="box" color="#20242c" pos={[-0.115, -0.152, 0.418]} scale={[0.05, 0.005, 0.0125]} args={{ round: 0.3 }} outline={0.003} />
-      <Prim kind="box" color="#4b3626" pos={[0, -0.158, 0.4]} scale={[0.024, 0.006, 0.105]} args={{ round: 0.3 }} outline={0.005} /><Prim kind="box" color="#3d2c1f" pos={[0, -0.16, 0.497]} scale={[0.022, 0.011, 0.018]} args={{ round: 0.4 }} outline={0.004} />
-      <Prim kind="box" color="#17181c" pos={[0, 0.0, 0.0]} scale={[0.232, 0.146, 0.021]} args={{ round: 0.5 }} outline={0.006} /><Prim kind="box" color="#d8b04a" pos={[0, -0.149, 0.0]} scale={[0.03, 0.007, 0.019]} args={{ round: 0.25 }} outline={0.004} />
+      <Prim kind="box" color="#121317" pos={[0, 0.0, 0.0]} scale={[0.232, 0.146, 0.024]} args={{ round: 0.5 }} outline={0.006} /><Prim kind="box" color="#a9b0b8" pos={[0, -0.149, 0.0]} scale={[0.03, 0.007, 0.02]} args={{ round: 0.25 }} outline={0.004} />
     </N>
+    {/* short sleeves: wide cloth to above the elbow, dark hem, bare arm below */}
+    {['L', 'R'].map((q) => <N key={q} m={W(`sh${q}`)}>
+      <Prim kind="sphere" color={sh} pos={[0, 0, -0.012]} scale={0.088} outline={0.007} /><Prim kind="cyl" color={sh} pos={[0, 0, -0.11]} scale={[0.079, 0.079, 0.2]} args={{ r2: 1.05, seg: 28 }} outline={0.007} />
+      <Prim kind="cyl" color={dk} pos={[0, 0, -0.208]} scale={[0.0865, 0.0865, 0.026]} args={{ seg: 28 }} outline={0.006} /><Prim kind="cyl" color={skin} pos={[0, 0, -0.252]} scale={[0.0605, 0.0605, 0.085]} args={{ r2: 0.95, seg: 24 }} outline={0.006} />
+    </N>)}
   </group></group></>;
 };
 
