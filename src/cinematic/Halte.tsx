@@ -145,32 +145,100 @@ const Sleeve: React.FC<{ l: Mats; s: 'L' | 'R'; R: number[]; end: number; m: THR
 
 // ------------------------------------------------------------------ yellow raincoat (Fitri and the narrator)
 const YEL = '#FFC21A', YEL2 = '#E39A0A';
-export type RainOpt = { hood?: number; open?: number; len?: number; k?: number; hs?: number; hz?: number; hide?: number; up?: number[][]; n?: number };
-/** hood up: cut-open egg round the head (head frame); hide = brim pulled over the face */
-const hoodG = new Map<string, THREE.BufferGeometry>();
-const hoodOf = (hide: number, part: 'main' | 'rim') => { const k = `${hide}${part}`; let g = hoodG.get(k); if (!g) { const f0 = lerp(1.06, 0.86, hide); g = fill(newGeo(80, part === 'main' ? 40 : 6), 80, part === 'main' ? 40 : 6, (u, v) => { const a = u * TAU, ph = part === 'main' ? lerp(f0, Math.PI, v) : lerp(f0 - 0.012, f0 + 0.1, v), q = part === 'main' ? 1 : 1.02, r = Math.sin(ph) * q, up = Math.max(0, Math.cos(a)), dn = Math.max(0, -Math.cos(a)), y = -Math.cos(ph); return [Math.sin(a) * r * (0.276 + 0.006 * dn), 0.036 - 0.05 * hide + y * 0.292 - (0.02 + 0.075 * hide) * up * up * gs(ph - f0, 0.5) + 0.03 * dn * gs(ph - f0, 0.4), 0.215 + Math.cos(a) * r * (0.297 + 0.005 * up) - 0.17 * hide * up * gs(ph - f0, 0.45) + 0.02 * up * Math.sin(ph)]; }, true, true); hoodG.set(k, g); } return g; };
-/** hood down: soft pouch lying on the back, open towards the neck */
-const HOODDN = shell(72, 36, (th, v) => { const ph = v * Math.PI, r = Math.sin(ph), bk = 0.5 - 0.5 * Math.cos(th), k = bk * bk; return [Math.sin(th) * r * lerp(0.165, 0.2, bk), 0.03 - Math.cos(th) * r * lerp(0.085, 0.255, bk), 0.53 + Math.cos(ph) * (0.045 + 0.02 * k) - 0.15 * k * r * r * r + 0.02 * k * Math.sin(ph * 2)]; });
-const HOODIN = shell(48, 12, (th, v) => { const bk = 0.5 - 0.5 * Math.cos(th); return [Math.sin(th) * (0.078 + 0.075 * v), 0.03 - Math.cos(th) * (0.072 + lerp(0.03, 0.12, bk) * v), 0.548 + 0.05 * v - 0.036 * v * v - 0.03 * bk * v * v]; });
+export type RainOpt = { who?: 'nar' | 'fitri'; hood?: number; open?: number; len?: number; hide?: number };
+/** matte wet rubber: toon response, thin highlights on the fold ridges, never greenish in the form shadow. vc = vertex colours (darker fold valleys) */
+const rub = new Map<string, THREE.MeshToonMaterial>();
+const RUB = (color: string, side: THREE.Side = THREE.FrontSide, vc = false, gl = 0.2) => {
+  const k = `${color}|${side}|${vc}|${gl}`; let m = rub.get(k); if (m) return m; m = new THREE.MeshToonMaterial({ color, side, vertexColors: vc, gradientMap: toonGradient() });
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, FORM); sh.fragmentShader = FORM_HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', `${FORM_BODY}{ vec3 Nj = normalize(normal), Vj = normalize(vViewPosition); float rj = 1.0 - clamp(dot(Nj, Vj), 0.0, 1.0), hj = max(0.0, dot(Nj, normalize(Vj + normalize(vec3(-0.55, 0.75, 0.4))))); outgoingLight += (smoothstep(0.7, 0.86, rj) * 0.09 * vec3(0.8, 0.88, 1.0) + smoothstep(0.978, 0.992, hj) * ${gl.toFixed(3)} * clamp(outgoingLight.r * 1.6, 0.0, 1.0) * vec3(1.0, 0.96, 0.82)); outgoingLight.r = max(outgoingLight.r, outgoingLight.g * 1.38); }\n#include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => `jas-${vc}-${gl}`; rub.set(k, m); return m;
+};
+/** one garment, two sizes. up = body rows [z, half width, half depth]; fa / fb = flare to the hem; R = sleeve radii, end = sleeve end below the elbow, drop = how far the sleeve head hangs under the shoulder joint
+ *  hood rings, crown to shoulders: [half width, y front, y back, z front, z back], brim = ring 4, chin = ring 8; om = half opening angle; roll / bag = hood lying down */
+type JCut = { up: number[][]; n: number; fa: number; fb: number; len: number; R: number[]; end: number; drop: number; hood: number[][]; om: number; roll: number[][]; bag: number[][]; nk: number[]; pk: number[] };
+const JCUT: Record<'nar' | 'fitri', JCut> = {
+  nar: { up: [[0, 0.226, 0.17], [0.2, 0.226, 0.166], [0.34, 0.234, 0.159], [0.42, 0.232, 0.151], [0.47, 0.208, 0.139], [0.51, 0.162, 0.125], [0.54, 0.118, 0.108], [0.558, 0.088, 0.094]], n: 2.8, fa: 0.1, fb: 0.085, len: 0.47, R: [0.05, 0.074, 0.083, 0.082, 0.078, 0.076, 0.074, 0.077], end: 0.222, drop: 0.042,
+    hood: [[0.004, 0.128, 0.138, 0.906, 0.898], [0.054, 0.035, 0.182, 0.93, 0.882], [0.103, -0.085, 0.208, 0.915, 0.85], [0.141, -0.182, 0.226, 0.868, 0.805], [0.156, -0.232, 0.232, 0.82, 0.762], [0.161, -0.222, 0.228, 0.745, 0.71], [0.154, -0.202, 0.212, 0.665, 0.655], [0.143, -0.186, 0.192, 0.605, 0.606], [0.152, -0.174, 0.188, 0.565, 0.572], [0.186, -0.162, 0.178, 0.528, 0.538], [0.196, -0.118, 0.135, 0.478, 0.49]], om: 0.76,
+    roll: [[0.028, -0.142, 0.5, 0.017], [0.085, -0.12, 0.533, 0.025], [0.13, -0.05, 0.558, 0.034], [0.142, 0.04, 0.57, 0.042], [0.1, 0.12, 0.577, 0.05], [0, 0.152, 0.579, 0.053]], bag: [[0, 0.6, 0.05, 0.15, 0.02], [0.12, 0.588, 0.135, 0.165, 0.055], [0.35, 0.52, 0.168, 0.186, 0.064], [0.6, 0.44, 0.162, 0.19, 0.057], [0.85, 0.365, 0.112, 0.182, 0.042], [1, 0.335, 0.003, 0.172, 0.004]], nk: [0.07, 0.068, 0.55], pk: [0.072, 0.182] },
+  fitri: { up: [[0, 0.286, 0.214], [0.2, 0.286, 0.21], [0.34, 0.293, 0.206], [0.44, 0.291, 0.198], [0.5, 0.274, 0.184], [0.54, 0.236, 0.167], [0.565, 0.17, 0.142], [0.582, 0.118, 0.116]], n: 3.4, fa: 0.1, fb: 0.09, len: 0.56, R: [0.06, 0.1, 0.109, 0.106, 0.102, 0.1, 0.097, 0.102], end: 0.3, drop: 0.015,
+    hood: [[0.006, 0.2, 0.216, 1.135, 1.124], [0.1, 0.06, 0.282, 1.168, 1.09], [0.197, -0.1, 0.326, 1.146, 1.04], [0.275, -0.252, 0.35, 1.085, 0.98], [0.312, -0.335, 0.355, 0.998, 0.91], [0.324, -0.332, 0.35, 0.885, 0.845], [0.311, -0.308, 0.33, 0.75, 0.75], [0.283, -0.272, 0.292, 0.635, 0.65], [0.276, -0.246, 0.27, 0.574, 0.588], [0.284, -0.218, 0.242, 0.536, 0.552], [0.245, -0.15, 0.17, 0.478, 0.494]], om: 0.82,
+    roll: [[0.038, -0.176, 0.52, 0.022], [0.12, -0.152, 0.553, 0.032], [0.19, -0.06, 0.576, 0.042], [0.205, 0.06, 0.586, 0.052], [0.14, 0.168, 0.592, 0.061], [0, 0.205, 0.594, 0.065]], bag: [[0, 0.615, 0.07, 0.205, 0.025], [0.12, 0.602, 0.18, 0.222, 0.068], [0.35, 0.525, 0.222, 0.242, 0.078], [0.6, 0.435, 0.212, 0.244, 0.07], [0.85, 0.35, 0.145, 0.232, 0.052], [1, 0.315, 0.004, 0.22, 0.005]], nk: [0.1, 0.095, 0.56], pk: [0.09, 0.225] },
+};
+/** cloth in rest space (breath frame, neutral pose): h = how much a vertex follows the head */
+type JSoft = { rest: Float32Array; h: Float32Array; col?: Float32Array; nu: number; nv: number; closed: boolean };
+const jsoft = (nu: number, nv: number, fn: Fn, h: (z: number) => number, closed = false, shade?: (u: number, v: number) => number): JSoft => { const n = (nu + 1) * (nv + 1), rest = new Float32Array(n * 3), H = new Float32Array(n), col = shade ? new Float32Array(n * 3) : undefined; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * (nu + 1) + i, p = fn(i / nu, j / nv); rest.set(p, k * 3); H[k] = h(p[2]); if (col) col.fill(shade!(i / nu, j / nv), k * 3, k * 3 + 3); } return { rest, h: H, col, nu, nv, closed }; };
+const JS: React.FC<{ s: JSoft; l: Mats; m: THREE.Material; mi?: THREE.Material; ol?: number | false }> = ({ s, l, m, mi, ol = 0.008 }) => {
+  const g = useMemo(() => { const q = newGeo(s.nu, s.nv); if (s.col) q.setAttribute('color', new THREE.BufferAttribute(s.col, 3)); return q; }, [s]), BR = worldOf(l, 'breath'), H = worldOf(l, 'head').clone().multiply(REST.clone().invert()), a = new V3(), b = new V3();
+  fill(g, s.nu, s.nv, (u, v) => { const i = Math.round(v * s.nv) * (s.nu + 1) + Math.round(u * s.nu), w = s.h[i]; a.set(s.rest[i * 3], s.rest[i * 3 + 1], s.rest[i * 3 + 2]); b.copy(a); a.applyMatrix4(BR); if (w > 0) a.lerp(b.applyMatrix4(H), w); return [a.x, a.y, a.z]; }, s.closed);
+  return <><Mo g={g} m={m} ol={ol} />{mi && <mesh geometry={g} material={mi} frustumCulled={false} />}</>;
+};
+/** tube with a radius per point, as cloth */
+const jtube = (P: number[][], n: number, loop: boolean, h: (z: number) => number, k = 10): JSoft => { const c = new THREE.CatmullRomCurve3(P.map((p) => new V3(p[0], p[1], p[2])), loop, 'centripetal'), fr = c.computeFrenetFrames(n, loop), N = P.length - (loop ? 0 : 1); return jsoft(k, n, (u, v) => { const j = Math.round(v * n), p = c.getPointAt(j / n), t = c.getUtoTmapping(j / n, 0) * N, i = Math.min(N - 1, Math.floor(t)), r = lerp(P[i][3], P[(i + 1) % P.length][3], ss(t - i)) * (loop ? 1 : Math.sqrt(Math.max(0.0001, 1 - Math.pow(Math.abs(2 * v - 1), 14)))), a = u * TAU, x = fr.normals[j], y = fr.binormals[j], C = Math.cos(a) * r, S = -Math.sin(a) * r; return [p.x + x.x * C + y.x * S, p.y + x.y * C + y.y * S, p.z + x.z * C + y.z * S]; }, h, true); };
+type JHood = { up: JSoft; rim: JSoft; seam: JSoft; roll: JSoft; bag: JSoft; bagSeam: JSoft; well: JSoft };
+const jhoods = new Map<string, JHood>();
+const jhoodOf = (who: 'nar' | 'fitri', hide: number): JHood => {
+  const id = `${who}${hide.toFixed(2)}`; let R = jhoods.get(id); if (R) return R; const Q = JCUT[who], sc = who === 'nar' ? 1 : 1.45, K = Q.hood.map((r, i) => { const w = Math.exp(-(((i - 4) / 0.9) ** 2)) * hide; return [i, r[0], r[1] - 0.014 * sc * w, r[2], r[3] - 0.02 * sc * w, r[4]]; }), h = (z: number) => ss((z - 0.545) / 0.12), body = () => 0;
+  const op = (t: number) => (t <= 4 || t >= 8 ? 0 : Q.om * Math.pow(Math.sin(Math.PI * Math.pow((t - 4) / 4, 0.8)), 0.5));
+  const cr = (th: number, t: number) => { const bk = ss(0.5 - 0.75 * Math.cos(th)), sd = Math.abs(Math.sin(th)); // creases: nape rolls, soft drapes from the crown
+    return bk * 0.034 * Math.sin((t - 6) * 5.2 + 1.5 * Math.cos(th * 2)) * gs(t - 7, 1.0) + 0.02 * Math.sin(th * 4 + t * 2.4 + (Math.sin(th) > 0 ? 0 : 1.1)) * sd * ss((t - 0.8) / 1.2) * (1 - ss((t - 7.6) / 1)) - 0.014 * gs(Math.abs(th - Math.PI), 0.1) * ss((t - 0.5) / 1) * (1 - ss((t - 6) / 2)); };
+  const pt = (th: number, t: number, off = 0): number[] => { const [, a, yf, yb, zf, zb] = rows(K, t), c = Math.cos(th), s = Math.sin(th), cy = (yf + yb) / 2, k = 1 + cr(th, t), y = (c > 0 ? (yf - cy) : (yb - cy)) * Math.pow(Math.abs(c), 0.92); return [Math.sign(s) * Math.pow(Math.abs(s), 0.92) * a * k + off * s, cy + y * k - off * c, lerp(zb, zf, 0.5 + 0.5 * c)]; };
+  const T: number[] = [...Array.from({ length: 18 }, (_, i) => (i / 18) * 4), ...Array.from({ length: 48 }, (_, i) => 4 + 2 * (1 - Math.cos((Math.PI * i) / 48))), ...Array.from({ length: 13 }, (_, i) => 8 + i / 6)], nv = T.length - 1, thOf = (u: number, t: number) => lerp(op(t), TAU - op(t), u);
+  const up = jsoft(112, nv, (u, v) => { const t = T[Math.round(v * nv)]; return pt(thOf(u, t), t); }, h, false, (u, v) => { const t = T[Math.round(v * nv)]; return 1 - 0.3 * c01(-cr(thOf(u, t), t) / 0.026); });
+  const s = Array.from({ length: 27 }, (_, i) => 4 + 2 * (1 - Math.cos((Math.PI * i) / 26))), rr = 0.0062 * sc, rim = jtube([...s.map((t) => [...pt(op(t), t), rr]), ...s.slice(1, -1).reverse().map((t) => [...pt(-op(t), t), rr])], 220, true, h, 8);
+  const sr = 0.0028 * sc, seam = jtube([...[3.95, 3.2, 2.4, 1.6, 0.8].map((t) => [...pt(0, t), sr]), ...[0.15, 0.8, 1.6, 2.4, 3.2, 4, 5, 6, 6.6, 7.2, 7.8, 8.5, 9].map((t) => [...pt(Math.PI, t), sr])], 120, false, h, 6);
+  const half = Q.roll, roll = jtube([...half, ...half.slice(0, -1).reverse().map((r) => [-r[0], r[1], r[2], r[3]])], 96, false, body, 18);
+  for (let j = 0; j <= roll.nv; j++) for (let i = 0; i <= roll.nu; i++) { const k = (j * (roll.nu + 1) + i) * 3; const v = j / roll.nv, w = 0.0045 * sc * Math.sin(v * 46 + (i / roll.nu) * TAU) * Math.sin(Math.PI * v); roll.rest[k + 2] += w; roll.rest[k + 1] += w * 0.6; } // soft rumples
+  const bp = (th: number, v: number, off = 0) => { const [, z, a, yc, d] = rows(Q.bag, v), c = Math.cos(th), sn = Math.sin(th), f = 0.007 * sc * Math.sin(v * 21 - Math.abs(sn) * 3.4) * Math.sin(Math.PI * v); return [sn * a, yc - c * (d + off) + (c < 0 ? f : 0), z - 0.02 * sc * sn * sn * (v - 0.5)]; };
+  const bag = jsoft(72, 44, (u, v) => bp(u * TAU, v), body, true, (u, v) => 1 - 0.28 * c01(-Math.sin(v * 21 - Math.abs(Math.sin(u * TAU)) * 3.4)) * c01(-Math.cos(u * TAU) * 2) * Math.sin(Math.PI * v)), bagSeam = jtube([0.14, 0.3, 0.45, 0.6, 0.75, 0.9, 0.97].map((v) => [...bp(Math.PI, v), sr]), 50, false, body, 6);
+  const rc = new THREE.CatmullRomCurve3([...half, ...half.slice(0, -1).reverse().map((r) => [-r[0], r[1], r[2]])].map((r) => new V3(r[0], r[1], r[2])), false, 'centripetal'), well = jsoft(64, 6, (u, v) => { const p = rc.getPointAt(u), a = lerp(0.12, TAU - 0.12, u); return [lerp(p.x, Math.sin(a) * Q.nk[0], v), lerp(p.y, 0.008 - Math.cos(a) * Q.nk[1], v), lerp(p.z + 0.006, Q.nk[2] - 0.01, v)]; }, body);
+  R = { up, rim, seam, roll, bag, bagSeam, well }; jhoods.set(id, R); return R;
+};
+/** loose straight sleeve from a dropped shoulder: elbow and wrist creases, turned cuff, dark inside */
+const JSleeve: React.FC<{ l: Mats; s: 'L' | 'R'; Q: JCut; y: THREE.Material; inn: THREE.Material }> = ({ l, s, Q, y, inn }) => {
+  const q = s === 'L' ? 1 : -1, ch = worldOf(l, 'chest'), el = worldOf(l, `el${s}`), dn = new V3(0, 0, -Q.drop).transformDirection(ch).multiplyScalar(Q.drop), S0 = new V3().setFromMatrixPosition(worldOf(l, `sh${s}`)), E0 = new V3().setFromMatrixPosition(el), hd = new V3().setFromMatrixPosition(worldOf(l, `hand${s}`)), lift = ss((hd.z - E0.z) / 0.16), W = new V3(0, 0, -lerp(Q.end, Math.min(Q.end, 0.235), lift)).applyMatrix4(el), S1_ = S0.clone().add(dn), mid = (a: THREE.Vector3, b: THREE.Vector3, t: number) => a.clone().lerp(b, t);
+  const c = new THREE.CatmullRomCurve3([new V3(q * 0.09, 0, -0.06 - Q.drop * 0.6).applyMatrix4(ch), new V3(q * 0.165, 0, -0.055 - Q.drop * 0.9).applyMatrix4(ch), mid(S1_, E0, 0.08), mid(S1_, E0, 0.5), mid(S1_, E0, 0.86), mid(E0, W, 0.2), mid(E0, W, 0.6), W], false, 'centripetal');
+  const nv = 72, nu = 36, g = useMemo(() => newGeo(nu, nv), []), g2 = useSurf(nu, 6), F: [THREE.Vector3, THREE.Vector3, THREE.Vector3, number, number][] = []; let n = new V3(0, 0, 1).transformDirection(ch); const T0 = new V3(); if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((nu + 1) * (nv + 1) * 3), 3));
+  for (let j = 0; j <= nv; j++) { const t = j / nv, T = c.getTangent(t); if (j) n.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(T0, T)); T0.copy(T); n = n.clone().addScaledVector(T, -n.dot(T)).normalize(); const k = t * 7, i = Math.min(6, Math.floor(k)); F.push([c.getPoint(t), n, T.clone().cross(n), lerp(Q.R[i], Q.R[i + 1], ss(k - i)), t]); }
+  const cr = (t: number, a: number) => 0.075 * Math.sin(t * 62 + 1.3 * Math.sin(a) + 0.6) * gs(t - 0.63, 0.085) + 0.055 * Math.sin(t * 74 + 1.6 * Math.cos(a + 0.8)) * gs(t - 0.87, 0.06) + 0.04 * Math.sin(2 * a + t * 9) * gs(t - 0.42, 0.14), pt = (j: number, a: number, k: number): number[] => { const [p, x, b, r, t] = F[j], w = r * k * (1 + (k > 1 ? 0 : cr(t, a))), C = Math.cos(a) * w, S = Math.sin(a) * w; return [p.x + x.x * C + b.x * S, p.y + x.y * C + b.y * S, p.z + x.z * C + b.z * S]; };
+  fill(g, nu, nv, (u, v) => pt(Math.round(v * nv), -u * TAU, 1), true); const C = g.attributes.color as THREE.BufferAttribute; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const w = 1 - 0.3 * c01(-cr(j / nv, (-i / nu) * TAU) / 0.05); C.setXYZ(j * (nu + 1) + i, w, w, w); } C.needsUpdate = true;
+  fill(g2, nu, 6, (u, v) => pt(nv - 6 + Math.round(v * 6), -u * TAU, 1.055), true);
+  return <><Mo g={g} m={y} ol={0.008} /><mesh geometry={g} material={inn} frustumCulled={false} /><Mo g={g2} m={RUB(YEL)} ol={0.006} /><mesh geometry={g2} material={inn} frustumCulled={false} /></>;
+};
+const JU = 176, JV = 92;
 export const Raincoat: React.FC<{ l: Mats; q: RainOpt }> = ({ l, q }) => {
-  const k = q.k ?? 1, len = q.len ?? 0.5, op = c01(q.open ?? 0), y = T3(YEL, { rim: 0.2, warm: true }), y2 = T3(YEL2, { rim: 0.1, warm: true }), inn = T3('#B8760A', { side: THREE.BackSide, rim: 0, warm: true }), sn = T3('#FFF6DC');
-  const S: Spec = { n: q.n ?? 3, up: (q.up ?? [[0, 0.232, 0.176], [0.2, 0.236, 0.172], [0.36, 0.25, 0.165], [0.45, 0.25, 0.156], [0.505, 0.205, 0.14], [0.54, 0.13, 0.112], [0.556, 0.1, 0.1]]).map((r) => [r[0], r[1] * k, r[2] * k]), A: (s) => ((q.up?.[0][1] ?? 0.232) + 0.05 * s) * k, B: (s) => ((q.up?.[0][2] ?? 0.176) + 0.045 * s) * k, len: () => len, max: len, fold: (th, s) => s * 0.035 * Math.sin(th * 7 + 0.5) };
-  // bent forward with a leg in front: the front hangs from the chest to the knee instead of folding into the waist (only deep folds are filled, a straight pose is untouched)
-  const E0 = cloth(l, S), fw = new V3(0, -1, 0).transformDirection(worldOf(l, 'hips')).setZ(0).normalize(), E: Cl = (th, t, off = 0) => { const p = E0(th, t, off), w = ss(Math.cos(th) * 1.5 + 0.1); if (w <= 0 || t <= 0.3 || t >= 1.8) return p; const a = E0(th, 0.3, off), b = E0(th, 1.8, off), u = (t - 0.3) / 1.5, d = ((lerp(a[0], b[0], u) - p[0]) * fw.x + (lerp(a[1], b[1], u) - p[1]) * fw.y - 0.03) * w; return d > 0 ? [p[0] + fw.x * d, p[1] + fw.y * d, p[2]] : p; };
-  const o = (t: number) => op * lerp(0.28, 0.62, ss(t / 1.2)) , B = worldOf(l, 'breath'), H = worldOf(l, 'head'), pos = (th: number, t: number, off: number) => E(th, t, off) as any;
+  const who = q.who ?? 'nar', Q = JCUT[who], len = q.len ?? Q.len, op = c01(q.open ?? 0), y = RUB(YEL, THREE.FrontSide, true), y1 = RUB(YEL), ln = RUB('#8f5c06', THREE.FrontSide, false, 0), y2 = RUB(YEL2, THREE.FrontSide, false, 0.05), inn = RUB('#7a5210', THREE.BackSide, false, 0), sn = T3('#FFF6DC');
+  const S: Spec = { n: Q.n, up: Q.up, A: (s) => Q.up[0][1] + Q.fa * s, B: (s) => Q.up[0][2] + Q.fb * s, len: (th) => len * (1 + 0.022 * Math.sin(2 * th + 1) + 0.013 * Math.sin(5 * th + 0.4)), max: len * 1.04 }, E = cloth(l, S), o = (t: number) => (op > 0.02 ? op * lerp(0.28, 0.62, ss(t / 1.2)) : 0);
+  const g = useMemo(() => { const x = newGeo(JU, JV); x.setAttribute('color', new THREE.BufferAttribute(new Float32Array((JU + 1) * (JV + 1) * 3), 3)); return x; }, []), W1 = JU + 1, X = new Float32Array(W1 * (JV + 1) * 3), C = g.attributes.color as THREE.BufferAttribute;
+  const H = worldOf(l, 'hips'), F = new V3(0, -1, 0).transformDirection(H).setZ(0).normalize(), Lt = new V3(1, 0, 0).transformDirection(H).setZ(0).normalize(), P3 = (n: string) => new V3().setFromMatrixPosition(worldOf(l, n)), tz = (P3('kneeL').sub(P3('hipL')).normalize().z + P3('kneeR').sub(P3('hipR')).normalize().z) / 2, free = ss((-tz - 0.4) / 0.35), j0 = Math.round(0.17 * JV);
+  for (let i = 0; i <= JU; i++) {
+    const thA = (j: number) => { const a = o((j / JV) * 2); return lerp(a, TAU - a, i / JU); }, th0 = thA(JV), ox = Lt.x * Math.sin(th0) + F.x * Math.cos(th0), oy = Lt.y * Math.sin(th0) + F.y * Math.cos(th0);
+    for (let j = 0; j <= JV; j++) X.set(E(thA(j), (j / JV) * 2), (j * W1 + i) * 3);
+    // the cloth hangs like a taut string from chest / shoulder blades over the hips to the hem: no fold can sink into the waist
+    if (free > 0) { const xs: number[] = [], sv: number[] = []; for (let j = j0; j <= JV; j++) { const k = (j * W1 + i) * 3; xs.push(Math.max(-X[k + 2], xs.length ? xs[xs.length - 1] + 1e-4 : -1e9)); sv.push(X[k] * ox + X[k + 1] * oy); } const st: number[] = []; for (let a = 0; a < xs.length; a++) { while (st.length > 1) { const p = st[st.length - 2], m = st[st.length - 1]; if ((sv[m] - sv[p]) * (xs[a] - xs[p]) <= (sv[a] - sv[p]) * (xs[m] - xs[p])) st.pop(); else break; } st.push(a); } for (let a = 0, s = 0; a < xs.length; a++) { while (s < st.length - 2 && st[s + 1] < a) s++; const p = st[s], m = st[Math.min(st.length - 1, s + 1)], v = m === p ? sv[p] : lerp(sv[p], sv[m], (xs[a] - xs[p]) / (xs[m] - xs[p])), d = Math.max(0, v - sv[a]) * free, k = ((a + j0) * W1 + i) * 3; X[k] += ox * d; X[k + 1] += oy * d; } }
+    for (let it = 0; it < 5; it++) for (const c of [0, 1, 2]) { let pv = X[((j0 - 1) * W1 + i) * 3 + c]; for (let j = j0; j < JV - 1; j++) { const k = (j * W1 + i) * 3 + c, cur = X[k], w = 0.25 * ss((j / JV - 0.2) / 0.15) * (1 - ss((j / JV - 0.8) / 0.18)); X[k] = cur + w * (pv + X[k + W1 * 3] - 2 * cur); pv = cur; } }
+    // long vertical folds growing to the hem, a few soft creases at the waist and under the arms
+    for (let j = 0; j <= JV; j++) { const t = (j / JV) * 2, th = thA(j), k = (j * W1 + i) * 3, fr = Math.min(th, TAU - th), wv = th + 0.2 * Math.sin(2 * th + 0.7) + 0.1 * Math.sin(3 * th), fo = Math.abs(Math.cos(2.5 * wv + 0.5)) * 1.65 - 1, kF = ss((fr - 0.1) / 0.3), am = (0.013 * ss((t - 0.35) / 0.6) + 0.026 * ss((t - 0.9) / 1.1)) * kF * lerp(0.4, 1, free), cz = 0.0055 * Math.sin(t * 30 + 2.6 * Math.sin(th) + (Math.sin(th) > 0 ? 0 : 1.4)) * gs(t - 0.62, 0.3) * kF, d = fo * am + cz; X[k] += (Lt.x * Math.sin(th) + F.x * Math.cos(th)) * d; X[k + 1] += (Lt.y * Math.sin(th) + F.y * Math.cos(th)) * d; const sh = 1 - 0.34 * c01(-fo) * Math.min(1, am / 0.022) - 0.16 * c01(-cz / 0.004); C.setXYZ(j * W1 + i, sh, sh, sh); }
+  }
+  C.needsUpdate = true; fill(g, JU, JV, (u, v) => { const k = (Math.round(v * JV) * W1 + Math.round(u * JU)) * 3; return [X[k], X[k + 1], X[k + 2]]; }, op <= 0.02);
+  const N0 = g.attributes.normal.array as Float32Array, PA = g.attributes.position.array as Float32Array;
+  /** point on the finished cloth, s metres round from the front edge (+ = left), off metres above it */
+  const near = (s: number, t: number, off: number): number[] => { const J = Math.min(JV - 0.001, (t / 2) * JV), j = Math.floor(J), r = [0, 0, 0, 0, 0, 0]; for (const [jj, w] of [[j, 1 - (J - j)], [j + 1, J - j]]) { let i = s >= 0 ? 0 : JU, a = 0; const st = s >= 0 ? 1 : -1, S_ = Math.abs(s); for (;;) { const k = (jj * W1 + i) * 3, m = k + st * 3, e = Math.hypot(PA[m] - PA[k], PA[m + 1] - PA[k + 1], PA[m + 2] - PA[k + 2]); if (a + e >= S_ || i === (st > 0 ? JU - 1 : 1)) { const u = e > 1e-6 ? Math.min(1, (S_ - a) / e) : 0; for (let c = 0; c < 3; c++) { r[c] += w * lerp(PA[k + c], PA[m + c], u); r[c + 3] += w * lerp(N0[k + c], N0[m + c], u); } break; } a += e; i += st; } } const nl = Math.hypot(r[3], r[4], r[5]) || 1; return [r[0] + (r[3] / nl) * off, r[1] + (r[4] / nl) * off, r[2] + (r[5] / nl) * off, r[3] / nl, r[4] / nl, r[5] / nl]; };
+  const pw = who === 'nar' ? 0.02 : 0.024, pc = op > 0.02 ? pw : 0, bt = who === 'nar' ? 0.0115 : 0.0135, HD = jhoodOf(who, c01(q.hide ?? 0)), dt = 0.0045 / len;
   return <>
-    <Garb E={E} o={op > 0.02 ? o : undefined} m={y} mi={inn} nu={120} nv={72} />
-    <Garb E={E} a={(t) => [o(t), o(t) + 0.13]} m={y2} off={0.007} nu={6} nv={60} t0={0.1} ol={0.004} />
-    {[0.3, 0.52, 0.74, 0.96, 1.25, 1.55].map((t) => <Mo key={t} g={S1} m={sn} ol={0.003} s={0.0125} p={pos(o(t) + 0.06, t, 0.011)} sh={false} />)}
-    <Garb E={E} o={op > 0.02 ? o : undefined} m={y2} off={0.003} t0={1.93} t1={1.995} nu={96} nv={3} ol={false} />
-    {[1, -1].map((s) => <Garb key={s} E={E} a={() => (s > 0 ? [0.86, 1.3] : [TAU - 1.3, TAU - 0.86])} m={y2} off={0.009} t0={1.1} t1={1.2} nu={10} nv={5} ol={0.004} />)}
-    {(['L', 'R'] as const).map((s) => <Sleeve key={s} l={l} s={s} R={[0.07, 0.085, 0.092, 0.084, 0.079, 0.078, 0.076, 0.08].map((r) => r * k)} end={0.225} m={y} cuff={y2} />)}
-    {(q.hood ?? 0) > 0.5 ? <>
-      <N m={H}><group scale={q.hs ?? 1} position={[0, 0, q.hz ?? 0]}><Mo g={hoodOf(q.hide ?? 0, 'main')} m={y} ol={0.01} /><mesh geometry={hoodOf(q.hide ?? 0, 'main')} material={inn} /><Mo g={hoodOf(q.hide ?? 0, 'rim')} m={y2} ol={0.006} /></group></N>
-      <N m={B}><Mo g={S1} m={y} p={[0, 0.02, 0.515]} s={[0.165 * k, 0.142 * k, 0.05]} ol={0.007} /></N>
-    </> : <N m={B}><group scale={q.up ? [1.16, 1.24, 1.12] : [k, k, 1]} position={[0, 0, q.up ? -0.055 : 0]}><Mo g={HOODDN} m={y} ol={0.008} /><Mo g={HOODIN} m={y2} ol={0.004} /></group></N>}
+    <Mo g={g} m={y} ol={0.009} /><mesh geometry={g} material={inn} frustumCulled={false} />
+    <JPatch f={near} s0={pc - pw - 0.0028} s1={pc + pw + 0.0028} t0={0.12} t1={1.985} off={0.0022} m={ln} nv={70} /><JPatch f={near} s0={pc - pw} s1={pc + pw} t0={0.12} t1={1.985} off={0.0055} m={y1} nv={70} />
+    {[0.26, 0.48, 0.7, 0.92, 1.17, 1.44].map((t) => { const p = near(pc, t, 0.007); return <Mo key={t} g={S1} m={sn} ol={0.0028} sh={false} mx={new THREE.Matrix4().compose(new V3(p[0], p[1], p[2]), new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), new V3(p[3], p[4], p[5])), new V3(bt, bt, bt * 0.42))} />; })}
+    {[1, -1].map((sd) => { const [a, b] = Q.pk, R_ = (e: number) => (sd > 0 ? [a - e, b + e] : [-b - e, -a + e]), z0 = 1.05, z1 = z0 + 0.135 / len, zf = z0 + 0.045 / len; return <React.Fragment key={sd}>
+      <JPatch f={near} s0={R_(0.0028)[0]} s1={R_(0.0028)[1]} t0={z0} t1={z1 + dt * 0.7} off={0.0022} m={ln} /><JPatch f={near} s0={R_(0)[0]} s1={R_(0)[1]} t0={z0} t1={z1} off={0.006} m={y1} />
+      <JPatch f={near} s0={R_(0.0075)[0]} s1={R_(0.0075)[1]} t0={z0 - dt * 2.2} t1={zf + dt * 0.9} off={0.0075} m={ln} /><JPatch f={near} s0={R_(0.005)[0]} s1={R_(0.005)[1]} t0={z0 - dt * 1.6} t1={zf} off={0.0115} m={y1} /></React.Fragment>; })}
+    <JPatch f={(u, t, off) => { const k = (Math.floor(Math.min(JV - 1, (t / 2) * JV)) * W1 + Math.round(u * JU)) * 3, m = k + W1 * 3, w = (t / 2) * JV - Math.floor(Math.min(JV - 1, (t / 2) * JV)); return [0, 1, 2].map((c) => lerp(PA[k + c], PA[m + c], w) + N0[k + c] * off); }} s0={0} s1={1} t0={2 - 0.05 / len} t1={2 - 0.045 / len} off={0.0018} m={y2} nu={JU} nv={2} />
+    {(['L', 'R'] as const).map((s) => <JSleeve key={s} l={l} s={s} Q={Q} y={y} inn={inn} />)}
+    {(q.hood ?? 0) > 0.5 ? <group key="up"><JS s={HD.up} l={l} m={y} mi={inn} ol={0.009} /><JS s={HD.rim} l={l} m={y1} ol={0.006} /><JS s={HD.seam} l={l} m={y2} ol={false} /></group>
+      : <group key="dn"><JS s={HD.well} l={l} m={RUB('#7a5210', THREE.DoubleSide, false, 0)} ol={false} /><JS s={HD.bag} l={l} m={y} ol={0.008} /><JS s={HD.bagSeam} l={l} m={y2} ol={false} /><JS s={HD.roll} l={l} m={y1} ol={0.008} /></group>}
   </>;
 };
+/** piece of cloth sewn onto the coat: follows its surface exactly, edges pressed down */
+const JPatch: React.FC<{ f: (s: number, t: number, off: number) => number[]; s0: number; s1: number; t0: number; t1: number; off: number; m: THREE.Material; nu?: number; nv?: number }> = ({ f, s0, s1, t0, t1, off, m, nu = 14, nv = 14 }) => { const g = useSurf(nu, nv); fill(g, nu, nv, (u, v) => f(lerp(s0, s1, u), lerp(t0, t1, v), off).slice(0, 3)); return <mesh geometry={g} material={m} receiveShadow frustumCulled={false} />; };
 
 // ------------------------------------------------------------------ the narrator's hooded fur coat on Fitri: far too big, hem on the floor
 const CO = '#1d2027', CO2 = '#14161b';
@@ -228,7 +296,7 @@ const FitriHead: React.FC<{ l: Mats; look: any; f: CharPose['face']; wear: strin
       </React.Fragment>)}
       {(wear === 'seragam' || !hood) && <Mo g={rope([skull(0.78, 0.98, 1.2), skull(0.95, 1.06, 1.2), skull(1.12, 1.16, 1.19)], 0.0145)} m={toon('#FFD447')} ol={0.005} />}
     </N>
-    {(wear === 'seragam' ? ['sL', 'sR'] : wear === 'jas' ? hood ? ['sLh', 'sRh', 'bks'] : ['sLo', 'sRo', 'bkh'] : hood ? [] : ['sLs', 'sRs', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} m={hair} />)}
+    {(wear === 'seragam' ? ['sL', 'sR'] : wear === 'jas' ? hood ? ['sLs', 'sRs'] : ['sLo', 'sRo', 'bkh'] : hood ? [] : ['sLs', 'sRs', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} m={hair} />)}
   </>;
 };
 
@@ -332,11 +400,10 @@ const StalkerBody: React.FC<{ l: Mats; look: any; pose: CharPose; umb: string; u
 };
 
 /** the add-on pieces of one af03 NPC (Character and Dress are drawn by AuCast). Options on the aucast object override the ones in its look */
-const JASUP = [[0, 0.262, 0.192], [0.2, 0.262, 0.19], [0.36, 0.272, 0.19], [0.46, 0.278, 0.186], [0.525, 0.264, 0.172], [0.552, 0.205, 0.145], [0.566, 0.12, 0.11]];
 export const HalteBody: React.FC<{ look: any; pose: CharPose; o: any }> = ({ look, pose, o }) => {
   const h = look.h3, v = (k: string, d: any) => o[k] ?? h[k] ?? d, l = fk(pose);
   if (h.who === 'penguntit') return <StalkerBody l={l} look={look} pose={pose} umb={v('umb', 'closed')} uh={v('umbHand', 'R')} />;
   const wear = v('wear', 'seragam');
   return <><FitriBody l={l} wear={wear} bag={!!v('bag', 0)} tie={wear !== 'jas' || v('open', 0) > 0.3} /><FitriHead l={l} look={look} f={pose.face} wear={wear} hood={v('hood', wear === 'jubah' ? 0 : 1) > 0.5} />
-    {wear === 'jas' && <Raincoat l={l} q={{ hood: v('hood', 1), open: v('open', 0), len: 0.5, up: JASUP, n: 4.5 }} />}{wear === 'jubah' && <Bigcoat l={l} hood={v('hood', 0) > 0.5} />}</>;
+    {wear === 'jas' && <Raincoat l={l} q={{ who: 'fitri', hood: v('hood', 1), open: v('open', 0), len: o.len }} />}{wear === 'jubah' && <Bigcoat l={l} hood={v('hood', 0) > 0.5} />}</>;
 };

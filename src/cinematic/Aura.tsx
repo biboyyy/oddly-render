@@ -213,8 +213,8 @@ const EAR_SH = rimify(std('#5d4c4a', 0.7, 0, { vertexColors: true, side: THREE.D
 /** hair pressed flat under the low hood: only what lies above the hairline, never in view */
 let HAIRF: { shell: THREE.BufferGeometry; A: THREE.BufferGeometry; B: THREE.BufferGeometry } | null = null;
 const flatHair = () => { if (HAIRF) return HAIRF; const f = (g0: THREE.BufferGeometry) => { const g = g0.clone(), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z > 0.35) p.setZ(i, 0.35 + (z - 0.35) * 0.45); } g.computeVertexNormals(); return g; }; HAIRF = { shell: f(HAIRG.shell), A: f(HAIRG.A), B: f(HAIRG.B) }; return HAIRF; };
-const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: string; eg?: number; shade?: boolean }> = ({ face, gz, f, chin = 'A', eg = 0, shade = false }) => {
-  const G = faceOf(chin), HG = shade ? flatHair() : HAIRG;
+const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: string; eg?: number; shade?: boolean; flat?: boolean }> = ({ face, gz, f, chin = 'A', eg = 0, shade = false, flat = shade }) => {
+  const G = faceOf(chin), HG = flat ? flatHair() : HAIRG;
   const c = useCanvas((EX1 - EX0) * EK, (EZ1 - EZ0) * EK), e = useCanvas((EX1 - EX0) * EK / 2, (EZ1 - EZ0) * EK / 2), mo = useCanvas(0.11 * 8000, 0.07 * 8000); const r = (v: number, n = 200) => Math.round(v * n) / n;
   const op = r(Math.max(0, Math.min(1.1, face.eyes))), gx = r(gz[0] + (face.gaze?.[0] ?? 0) * 0.6), gy = r(gz[1] + (face.gaze?.[1] ?? 0) * 0.6), as = r(face.asym ?? 0, 100), ck = r(face.cheek ?? 0, 60), bz = r(face.browZ, 2000), br = r(face.browRot); const k1 = [op, gx, gy, bz, br, as, ck].join(); if (c.k !== k1) { drawEyes(c.g, EK, op, gx, gy, bz, br, false, as, ck); drawEyes(e.g, EK / 2, op, gx, gy, bz, br, true, as, ck); c.k = k1; c.t.needsUpdate = true; e.t.needsUpdate = true; }
   const V = face.vis; const fur = c01((-face.browRot - 0.14) / 0.24), skin = [Math.min(1.3, ck * 0.35), fur, c01(0.55 * fur + (V ? 0.35 * V.h : 0))]; const cp = r(Math.max(-1, Math.min(1.2, as)) * 0.7, 20);
@@ -226,10 +226,10 @@ const Head: React.FC<{ face: CharPose['face']; gz: number[]; f: number; chin?: s
       {eg > 0.02 && op > 0.1 && <Glows pts={[-1, 1].flatMap((q) => [[q * 0.0775 * EW + gx * 0.011, faceY(CHIN.A, q * 0.0775 * EW, 0.2035) - 0.012, 0.2035 + gy * 0.007, 0.024]])} cols={[0.6, 0.6].map((v) => new THREE.Color('#6fc4ff').multiplyScalar(v * eg))} />}
       <mesh geometry={G.head} material={shade ? SKIN_SH : MX.skinF} castShadow receiveShadow={!shade} morphTargetInfluences={[Math.min(1.1, V ? V.h : face.open), ...skin]} />
       {EARG.map((g, i) => <mesh key={i} geometry={g} material={shade ? EAR_SH : EARM} castShadow receiveShadow />)}
-      {!shade && <Earrings />}
+      {!flat && <Earrings />}
       <mesh geometry={G.eyes} material={mE} renderOrder={3} morphTargetInfluences={skin} /><mesh geometry={G.mouth} material={mM} renderOrder={3} />
       <mesh geometry={HG.shell} castShadow receiveShadow><primitive object={shellMat()} attach="material" /></mesh><mesh geometry={HG.A} material={MX.hair} castShadow receiveShadow /><mesh geometry={HG.B} material={MX.hair2} castShadow receiveShadow />
-      <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={shade ? HAIRG.looseF : HAIRG.loose} material={shade ? STRAND_SH : MX.hair} /></group>
+      <group rotation={[0, 0, 0.03 * Math.sin(f / 17)]}><mesh geometry={flat ? HAIRG.looseF : HAIRG.loose} material={shade ? STRAND_SH : MX.hair} /></group>
     </group>
   );
 };
@@ -353,7 +353,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
     <>
       {coat && <><mesh geometry={sk} material={mantel ? WOOLF : MX.coat} castShadow receiveShadow frustumCulled={false} /><mesh geometry={sk} material={mantel ? LINING : MX.coatIn} frustumCulled={false} /></>}{wr !== 'jas' && slv.map((g, i) => <mesh key={i} geometry={g} material={mantel ? WOOL : coat ? COAT2 : wr === 'turtle' ? RIBM : KNIT2} castShadow receiveShadow frustumCulled={false} />)}
       {mantel && <Mantel who="nar" l={l} up={hup} coat={WOOLF} lining={LINING} inner={INNER} fur={FURL} edge={[edge(1), edge(-1)]} ghost={!!o.ghost} />}
-      {wr === 'jas' && <Raincoat l={l} q={{ hood: sample<number>(o.keys, 'hood', f, o.hood ?? 1), open: o.open ?? 0, hide: o.hide ?? 1, len: 0.43, k: 0.97, hs: 0.74, hz: -0.01 }} />}
+      {wr === 'jas' && <Raincoat l={l} q={{ hood: sample<number>(o.keys, 'hood', f, o.hood ?? 1), open: o.open ?? 0, hide: o.hide ?? 1, len: o.len }} />}
       {knit && <><Sweater l={l} m={RIBM} /><Trousers l={l} m={TROU} belt={BELTM} steel={MX.steel} th={THL} sh={SHL} /></>}
       <N m={l.root}><N m={l.hips}>
         {wr !== 'jas' && !knit && <mesh geometry={S1} material={MX.pants} scale={[0.17, 0.112, 0.1]} castShadow />}
@@ -364,7 +364,7 @@ const Noir: React.FC<{ o: O; pose: (f: number) => CharPose; f: number }> = ({ o,
           {[[0.044, 0.155], [0.044, 0.1], [-0.044, 0.155], [-0.044, 0.1]].map(([x, z], i) => <mesh key={i} geometry={S1} material={MX.steel} position={[x, -0.119, z]} scale={[0.0105, 0.005, 0.0105]} />)}</>}
           <mesh material={MX.lapel} position={[0, 0.113, 0.13]}><boxGeometry args={[0.18, 0.012, 0.034]} /></mesh>{[-1, 1].map((q) => <mesh key={q} geometry={S1} material={MX.steel} position={[q * 0.075, 0.12, 0.13]} scale={[0.01, 0.005, 0.01]} />)}</>}
           <N m={l.chest}><N m={l.neck}>{!knit && <mesh geometry={TURTLE} material={KNIT2} castShadow receiveShadow />}<mesh geometry={tube(0.056, 0.06, 0.18)} material={MX.skin} position={[0, 0.012, 0.2]} />
-            <N m={l.head}><group position={[0, 0, 0.015 / HEAD_SCALE]} scale={(o.hs ?? 0.75) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} chin={o.chin} eg={hup && !o.ghost ? Math.max(eg, o.eyeK ?? 0.45) : eg} shade={hup} /></group></N></N>{arm('L')}{arm('R')}</N>
+            <N m={l.head}><group position={[0, 0, 0.015 / HEAD_SCALE]} scale={(o.hs ?? 0.75) / HEAD_SCALE}><Head face={p.face} gz={gz} f={f} chin={o.chin} eg={hup && !o.ghost ? Math.max(eg, o.eyeK ?? 0.45) : eg} shade={hup} flat={hup || (wr === 'jas' && sample<number>(o.keys, 'hood', f, o.hood ?? 1) > 0.5)} /></group></N></N>{arm('L')}{arm('R')}</N>
         </N></N>
       </N></N>
     </>
