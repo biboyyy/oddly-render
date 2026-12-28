@@ -51,8 +51,9 @@ jobs:
           set -e
           gh release download "${{ inputs.assets }}" -R "$GITHUB_REPOSITORY" -p assets.tar.enc -O /tmp/a.enc
           gh release download "ep-$EP" -R "$GITHUB_REPOSITORY" -p "${{ inputs.nonce }}.tar.enc" -O /tmp/e.enc
-          for f in /tmp/a.enc /tmp/e.enc; do
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass env:K -in "$f" | tar -x -C .
+          for f in "/tmp/a.enc x" "/tmp/e.enc xz"; do
+            set -- $f
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass env:K -in "$1" | tar -${2}f - -C .
           done
           rm -f /tmp/*.enc
           rm -rf bundle/public && mv public bundle/public   # prebuilt bundle: no webpack on the runners
