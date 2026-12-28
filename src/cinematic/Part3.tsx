@@ -3,6 +3,7 @@
 //   p3splash  water crown standing still around o.pos: o.R radius, o.h height, o.n tongues, o.seed, o.drops
 //   p3bolt    lightning that hangs in the sky: o.a -> o.b, o.w width, o.k brightness, key k
 //   p3cloth   an empty coat in the air: o.coat 'jas' | 'mantel', keys pos / rot / open 0..1 (tails), o.k scale
+//   p3wipe    cloth across the whole lens (coat swap): o.coat 'jas' | 'mantel', o.ang direction in degrees (0 = to the right, 90 = up), keys a = leading edge, b = trailing edge along that direction (0..1 = the frame), covered where b < s < a
 //   p3door    warm light inside the open bus door (o.pos, w, h, key k)
 //   p3keep    materials of the listed colours keep their colour while the rest of the world is drained (writes alpha 0, same trick as the narrator's `keep`)
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -107,6 +108,25 @@ const JasFly: React.FC<{ o: O }> = ({ o }) => {
   return <group position={pos as any} rotation={rot.map((x) => x * DEG) as any} scale={o.k ?? 1}><group matrixAutoUpdate={false} matrix={m}><Raincoat l={l} q={{ who: 'nar', hood: 0, open: 0.25 + 0.6 * op }} /></group></group>;
 };
 
+const WPV = 'uniform float dist; varying vec2 vu; void main(){ vu = uv; vec4 q = projectionMatrix * vec4(0.0, 0.0, -dist, 1.0); gl_Position = vec4(position.xy, q.z / q.w, 1.0); }';
+const WPF = `uniform float a, b, va, vb, ang, sd, fur; uniform vec3 c0, c1, c2; varying vec2 vu;
+float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+float hgt(vec2 p){ float w = p.y * 13.0 + 1.5 * sin(p.x * 2.6 + sd) + 0.8 * sin(p.x * 5.3 + p.y * 4.0 + sd * 2.0); return 0.60 * pow(0.5 + 0.5 * sin(w), 0.7) + 0.26 * sin(w * 0.47 + p.x * 3.0) + 0.10 * sin(w * 2.1 + p.x * 7.0); }
+vec3 cloth(vec2 p){ float e = 0.004, h = hgt(p); vec3 n = normalize(vec3((h - hgt(p + vec2(e, 0))) / e * 0.10, (h - hgt(p + vec2(0, e))) / e * 0.10, 1.0)); vec3 l = normalize(vec3(-0.35, 0.65, 0.65)); float d = clamp(dot(n, l), 0.0, 1.0), sp = pow(clamp(dot(n, normalize(l + vec3(0, 0, 1))), 0.0, 1.0), 40.0); vec3 c = mix(c1, c0, smoothstep(0.15, 0.80, d) * (0.45 + 0.55 * smoothstep(-0.1, 0.6, h))); return c + c2 * sp * 0.30; }
+vec3 furc(vec2 p){ float k = 0.0; vec2 q = p + 0.02 * vec2(vn(p * 9.0), vn(p * 9.0 + 7.0)); for (int i = 0; i < 4; i++) { float f = float(i), g = 0.35 * sin(f * 2.1 + 3.0 * vn(q * 3.0 + f)); vec2 r = vec2(q.x * cos(g) - q.y * sin(g), q.x * sin(g) + q.y * cos(g)); float s = vn(vec2(r.x * (9.0 + 3.0 * f) + f * 13.0, r.y * (120.0 + 45.0 * f))); k += pow(s, 3.0) * (0.6 - 0.09 * f); } float cl = vn(q * vec2(5.0, 14.0)); return mix(vec3(0.004, 0.005, 0.007), c2 * 0.42, clamp(k * (0.35 + 0.9 * cl), 0.0, 1.0)); }
+void main(){ vec2 p = (vu - 0.5) * vec2(0.5625, 1.0), d = vec2(cos(ang), sin(ang)); float L = abs(d.x) * 0.5625 + abs(d.y), s = dot(p, d) / L + 0.5, t = dot(p, vec2(-d.y, d.x)); float w = 0.05 * sin(t * 6.0 + sd) + 0.02 * sin(t * 15.0 + sd * 3.0);
+  float ba = 0.012 + va, bb = 0.012 + vb, cv = (1.0 - smoothstep(a - ba, a + ba, s + w)) * smoothstep(b - bb, b + bb, s + w); if (cv < 0.01) discard;
+  vec3 c = vec3(0.0); float bl = max(va, vb) * L; for (int i = 0; i < 9; i++) { float o = (float(i) / 8.0 - 0.5) * bl; vec2 q = vec2((s - a) * L + o, t); vec3 k = cloth(q); float m = (s + w - a); if (fur > 0.5) { float e = max(smoothstep(-0.62, -0.50, m + 0.03 * vn(vec2(t * 30.0, m * 8.0))), 1.0 - smoothstep(0.16, 0.24, s + w - b)); k = mix(k, furc(q), e); } else { k *= 1.0 - 0.45 * (1.0 - smoothstep(0.003, 0.006, abs(m + 0.09))); } c += k / 9.0; }
+  gl_FragColor = vec4(c, cv); }`;
+const WCOL: Record<string, string[]> = { jas: ['#FFC21A', '#B87708', '#fff2cc'], mantel: ['#232730', '#07080b', '#aeb8c8'] };
+const Wipe: React.FC<{ o: O }> = ({ o }) => {
+  const f = useCurrentFrame(), S = (k: string, x: number) => sample<number>(o.keys, k, x, -1), a = S('a', f), b = S('b', f), C = WCOL[o.coat];
+  const m = useMemo(() => new THREE.ShaderMaterial({ uniforms: { a: { value: 0 }, b: { value: 0 }, va: { value: 0 }, vb: { value: 0 }, ang: { value: (o.ang ?? 0) * DEG }, sd: { value: o.seed ?? 1 }, fur: { value: o.coat === 'mantel' ? 1 : 0 }, dist: { value: o.dist ?? 0.9 }, c0: { value: new THREE.Color(C[0]) }, c1: { value: new THREE.Color(C[1]) }, c2: { value: new THREE.Color(C[2]) } }, vertexShader: WPV, fragmentShader: WPF, transparent: true, depthTest: false, depthWrite: true }), []);
+  const u = m.uniforms; u.a.value = a; u.b.value = b; u.va.value = Math.abs(S('a', f + 0.5) - S('a', f - 0.5)) * 0.28; u.vb.value = Math.abs(S('b', f + 0.5) - S('b', f - 0.5)) * 0.28;
+  if (a < -0.3 || b > 1.3) return null; return <mesh material={m} frustumCulled={false} renderOrder={60}><planeGeometry args={[2, 2]} /></mesh>;
+};
+
 const doorTex = (() => { let t: THREE.CanvasTexture | null = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d')!, q = g.createLinearGradient(0, 0, 0, 512); q.addColorStop(0, '#fff0cc'); q.addColorStop(0.45, '#e6b26a'); q.addColorStop(1, '#5a3a1e'); g.fillStyle = q; g.fillRect(0, 0, 256, 512); g.fillStyle = 'rgba(60,34,16,0.55)'; g.fillRect(150, 90, 86, 200); g.fillStyle = 'rgba(255,240,205,0.5)'; g.fillRect(158, 98, 70, 90); g.fillStyle = '#d9b04a'; g.fillRect(34, 60, 9, 380); g.fillStyle = '#3a2a1c'; g.fillRect(0, 428, 256, 84); g.fillStyle = '#7a5a36'; g.fillRect(0, 428, 256, 8); g.fillStyle = '#c99a4a'; g.fillRect(0, 470, 256, 6); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }; })();
 const Door: React.FC<{ o: O }> = ({ o }) => { const f = useCurrentFrame(), k = sample<number>(o.keys, 'k', f, o.k ?? 1), w = sample<number>(o.keys, 'w', f, o.w ?? 1); return w < 0.02 ? null : <mesh position={o.pos} rotation={[0, Math.PI, 0]} scale={[w, 1, 1]}><planeGeometry args={[1, o.h ?? 2.3]} /><meshBasicMaterial map={doorTex()} color={new THREE.Color(1, 1, 1).multiplyScalar(1.25 * k)} toneMapped={false} /></mesh>; };
 
@@ -128,7 +148,7 @@ const Keep: React.FC<{ o: O }> = ({ o }) => {
   return null;
 };
 
-export const PART3_TYPES = ['p3drops', 'p3splash', 'p3bolt', 'p3cloth', 'p3door', 'p3keep'];
-const MAP: Record<string, React.FC<{ o: O }>> = { p3drops: Drops, p3splash: Splash, p3bolt: Bolt, p3cloth: ({ o }) => (o.coat === 'jas' ? <JasFly o={o} /> : <Cloth o={o} />), p3door: Door, p3keep: Keep };
+export const PART3_TYPES = ['p3drops', 'p3splash', 'p3bolt', 'p3cloth', 'p3wipe', 'p3door', 'p3keep'];
+const MAP: Record<string, React.FC<{ o: O }>> = { p3drops: Drops, p3splash: Splash, p3bolt: Bolt, p3cloth: ({ o }) => (o.coat === 'jas' ? <JasFly o={o} /> : <Cloth o={o} />), p3wipe: Wipe, p3door: Door, p3keep: Keep };
 /** `vis` = [[f0, f1), ...] windows in which the object exists */
 export const Part3Object: React.FC<{ o: any }> = ({ o }) => { const f = useCurrentFrame(), C = MAP[o.type]; if (o.vis && !(o.vis as number[][]).some(([a, b]) => f >= a && f < b)) return null; return C ? <C o={o} /> : null; };
