@@ -215,7 +215,7 @@ const StBook: React.FC<{ o: O }> = ({ o }) => {
 };
 
 // recolours toon materials by their colour: map = [[from, to, emissive?, k?], ...] (used where a look must read differently in this night light without editing the shared model)
-const StTint: React.FC<{ o: O }> = ({ o }) => { const M = useMemo(() => (o.map as [string, string, string?, number?][]).map(([a, b, e, k]) => ({ a: new THREE.Color(a).getHex(), b: new THREE.Color(b), e: e ? new THREE.Color(e) : null, k: k ?? 0 })), []); useFrame(({ scene }) => { scene.traverse((q: any) => { const m = q.material; if (!m || !m.isMeshToonMaterial) return; const t = M.find((x) => x.a === m.color.getHex()); if (t) { m.color.copy(t.b); if (t.e) { m.emissive.copy(t.e); m.emissiveIntensity = t.k; } } }); }, -5); return null; };
+const StTint: React.FC<{ o: O }> = ({ o }) => { const M = useMemo(() => (o.map as [string, string, string?, number?, number?][]).map(([a, b, e, k, tx]) => ({ tx: !!tx, a: new THREE.Color(a).getHex(), b: new THREE.Color(b), e: e ? new THREE.Color(e) : null, k: k ?? 0 })), []); useFrame(({ scene }) => { scene.traverse((q: any) => { const m = q.material; if (!m || !m.isMeshToonMaterial) return; const t = M.find((x) => x.a === m.color.getHex() && (!x.tx || !!m.map)); if (t) { m.color.copy(t.b); if (t.e) { m.emissive.copy(t.e); m.emissiveIntensity = t.k; } } }); }, -5); return null; };
 export const STOP_TYPES = ['sttint', 'stset', 'stbus', 'stcar', 'strain', 'stumb', 'stbook'];
 const MAP: Record<string, React.FC<{ o: O }>> = { sttint: StTint, stset: StSet, stbus: StBus, stcar: StCar, strain: StRain, stumb: StUmb, stbook: StBook };
 /** `vis` = [[f0, f1), ...] windows in which the object exists */
