@@ -6,6 +6,7 @@
 //   p2cabin   inside the bus: window side = +x, driving to +z, floor y 0, seat top 0.41 at the origin. keys: none (street lights run past)
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import { useThree } from '@react-three/fiber';
 import { useCurrentFrame } from 'remotion';
 import { DEG, Key, sample } from './tracks';
 import { AuraObject } from './Aura';
@@ -39,13 +40,13 @@ const Splash: React.FC<{ o: O }> = ({ o }) => {
     const t = (f - h.f) / 30, k = h.k ?? 1; if (t < 0 || t > 1.5) return; const [x, y, z] = h.p, n = Math.round(230 * Math.min(1.2, k));
     for (let i = 0; i < n; i++) {
       const a = 6.283 * hr(i + j * 50), sp = (0.8 + 2.0 * hr(i + 0.2)) * Math.sqrt(k), up = (1.4 + 3.1 * hr(i + 0.4)) * Math.sqrt(k), r0 = 0.24 * k, X = x + Math.cos(a) * (r0 + sp * t), Z = z + Math.sin(a) * (r0 + sp * t), Y = y + 0.03 + up * t - 4.9 * t * t; if (Y < 0.01) continue;
-      const s = (0.005 + 0.010 * hr(i + 0.6)) * Math.sqrt(k), vy = up - 9.8 * t, q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a) * sp, vy, Math.sin(a) * sp).normalize());
+      const s = (0.004 + 0.007 * hr(i + 0.6)) * Math.sqrt(k), vy = up - 9.8 * t, q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a) * sp, vy, Math.sin(a) * sp).normalize());
       D.push(new THREE.Matrix4().compose(new THREE.Vector3(X, Y, Z), q, new THREE.Vector3(s * 0.8, s * (1.3 + 0.35 * Math.hypot(sp, vy)), s * 0.8))); if (i % 2) { pts.push([X, Y, Z, s * 5]); cs.push(new THREE.Color('#bfdcff').multiplyScalar(0.28)); }
     }
     for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + hr(i), u = Math.min(1, t / 0.55), R = (0.22 + 0.62 * u) * k, op = 0.5 * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)); if (u < 1) ex.push(<sprite key={`${j}s${i}`} position={[x + Math.cos(a) * R, y + (0.1 + 0.42 * Math.sin(u * 2.4) * (0.6 + 0.6 * hr(i + 3))) * k, z + Math.sin(a) * R]} scale={[(0.35 + 0.4 * u) * k, (0.5 + 0.4 * u) * k, 1]} renderOrder={8}><spriteMaterial map={mistTex()} color="#b7cfea" transparent depthWrite={false} opacity={op} /></sprite>); }
     [0, 0.14, 0.3].forEach((d, i) => { const u = (t - d) / 1.0; if (u > 0 && u < 1) { const R = (0.25 + 1.5 * (1 - (1 - u) ** 2)) * k; ex.push(<mesh key={`${j}r${i}`} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.014 + 0.001 * i, z]} renderOrder={5}><ringGeometry args={[R * 0.955, R, 80]} /><meshBasicMaterial color={new THREE.Color('#a9c8ee').multiplyScalar(0.55 * (1 - u))} transparent depthWrite={false} {...ADDA} /></mesh>); } });
   });
-  const m = useMemo(() => new THREE.MeshStandardMaterial({ color: '#cfe2f7', roughness: 0.08, metalness: 0.1, emissive: '#7fa6d8', emissiveIntensity: 0.25 }), []);
+  const m = useMemo(() => new THREE.MeshStandardMaterial({ color: '#9dbbe0', roughness: 0.05, metalness: 0.1, emissive: '#5f86b8', emissiveIntensity: 0.2, transparent: true, opacity: 0.6 }), []);
   return <group><Inst geo={G_S} mats={D} mat={m} />{ex}<Glows pts={pts} cols={cs} /></group>;
 };
 
@@ -53,8 +54,8 @@ const Rot: React.FC<{ o: O }> = ({ o }) => <group position={o.pos} rotation={[0,
 
 const streakTex = () => ctex('p2streak', 512, 64, (g, w, h) => { const im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x / (w - 1)) * 2 - 1, v = (y / (h - 1)) * 2 - 1, a = Math.pow(1 - Math.abs(u), 2.2) * Math.exp(-((v * (2.4 + 9 * Math.abs(u))) ** 2)), i = (y * w + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * a; } g.putImageData(im, 0, 0); });
 const Eyes: React.FC<{ o: O }> = ({ o }) => {
-  const f = useCurrentFrame(), k = sample<number>(o.keys, 'k', f, o.k ?? 1); if (k < 0.01) return null; const P = o.path as number[][], i = Math.max(0, Math.min(P.length - 1, Math.round(f))), q = P[i], fk = 0.94 + 0.06 * Math.sin(f * 1.3);
-  return <>{[0, 3].map((s) => <group key={s} position={[q[1 + s], q[2 + s], q[3 + s]]}><Halo pos={[0, 0, 0]} size={0.22 * (0.7 + 0.3 * k)} color="#1f7dff" opacity={Math.min(1, 0.95 * k * fk)} fog={false} /><sprite scale={[(o.w ?? 0.34) * (0.5 + 0.5 * k), 0.03 + 0.012 * k, 1]} renderOrder={12}><spriteMaterial map={streakTex()} color={new THREE.Color('#7fc4ff').multiplyScalar(1.6)} transparent depthWrite={false} {...ADDA} toneMapped={false} opacity={Math.min(1, 0.7 * k * fk)} fog={false} /></sprite></group>)}</>;
+  const f = useCurrentFrame(), cam = useThree((s) => s.camera), k = sample<number>(o.keys, 'k', f, o.k ?? 1); if (k < 0.01) return null; const P = o.path as number[][], i = Math.max(0, Math.min(P.length - 1, Math.round(f))), q = P[i], fk = 0.94 + 0.06 * Math.sin(f * 1.3);
+  return <>{[0, 3].map((s) => { const e = new THREE.Vector3(q[1 + s], q[2 + s], q[3 + s]); e.addScaledVector(cam.position.clone().sub(e).normalize(), 0.11); /* in front of nose and brow, else they cut a dark patch out of the glow */ return <group key={s} position={e}><Halo pos={[0, 0, 0]} size={0.15 * (0.7 + 0.3 * k)} color="#1f7dff" opacity={Math.min(1, 0.8 * k * fk)} fog={false} /><sprite scale={[(o.w ?? 0.34) * (0.5 + 0.5 * k), 0.03 + 0.012 * k, 1]} renderOrder={12}><spriteMaterial map={streakTex()} color={new THREE.Color('#7fc4ff').multiplyScalar(1.6)} transparent depthWrite={false} {...ADDA} toneMapped={false} opacity={Math.min(1, 0.7 * k * fk)} fog={false} /></sprite></group>; })}</>;
 };
 
 // ------------------------------------------------------------------ bus cabin
