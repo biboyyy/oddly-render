@@ -16,7 +16,7 @@ import { bar, Bx, c01, ctex, Cy, fitText, Glows, G_B, G_C, G_S, hr, Inst, Pl, ra
 import { outlineMat, toonGradient } from '../three/toon';
 import { EXPRESSIONS } from '../three/rig';
 // Fitri at the stop: small worried mouth, the brows do the work
-Object.assign(EXPRESSIONS, { st_waswas: [0.014, 0.44, 1.0, 0.16, 1, 0, 0] });
+Object.assign(EXPRESSIONS, { st_waswas: [0.014, 0.32, 1.0, 0.16, 1, 0, 0] });
 
 type O = { id: string; keys?: Key[]; [k: string]: any };
 const FONT = 'Montserrat, sans-serif';

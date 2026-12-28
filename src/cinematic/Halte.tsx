@@ -31,7 +31,7 @@ const rows = (K: number[][], t: number) => {
 const sup = (th: number, a: number, b: number, n = 2.7) => { const s = Math.sin(th), c = Math.cos(th); return [a * Math.sign(s) * Math.pow(Math.abs(s), 2 / n), -b * Math.sign(c) * Math.pow(Math.abs(c), 2 / n)]; };
 
 // ------------------------------------------------------------------ looks and expressions (rig.ts stays untouched)
-const FI = { cleanFace: true, skin: '#F3BC94', hair: '#3d241c', hairStyle: 'round', outfit: 'gown', top: '#F7F7F4', topDark: '#DDE2EA', legs: '#F3BC94', fringe: true, shortHair: true, hairFade: '#3d241c', shoe: '#1b1d24', sole: '#0f1015', iris: '#4e2a1b', brow: '#6e4334', browS: [0.036, 0.007, 0.0065], blush: '#FF8A9C', au2: { collar: 1 } };
+const FI = { cleanFace: true, skin: '#F3BC94', hair: '#3d241c', hairStyle: 'round', outfit: 'gown', top: '#F7F7F4', topDark: '#DDE2EA', legs: '#F3BC94', fringe: true, shortHair: true, hairFade: '#3d241c', shoe: '#1b1d24', sole: '#0f1015', iris: '#4e2a1b', brow: '#3a2219', browS: [0.034, 0.006, 0.0048], blush: '#FF8A9C', au2: { collar: 1 } };
 Object.assign(LOOKS, {
   af3_fitri: { ...FI, h3: { who: 'fitri', wear: 'seragam', bag: 1 } },
   af3_fitri_jas: { ...FI, h3: { who: 'fitri', wear: 'jas', hood: 1, open: 0, bag: 0 } },
@@ -316,8 +316,8 @@ const StalkerBody: React.FC<{ l: Mats; look: any; pose: CharPose; umb: string; u
   const W = (n: string) => worldOf(l, n), sk = toon(look.skin), jk = toon(look.top), jd = toon('#30342f'), pn = toon(look.legs), sh = toon('#87484b'), st = toon('#54292c');
   return <>
     <N m={W('hips')}><Mo g={HIPSP} m={pn} ol={0.01} /></N>
-    <N m={W('breath')}><Mo g={BELLY} m={sk} ol={0.01} />
-      <Mo g={SHIRT} m={sh} ol={0.01} />{SPOTS.map((g, i) => <mesh key={i} geometry={g} material={st} receiveShadow />)}
+    <N m={W('breath')}><Mo g={BELLY} m={sh} ol={0.01} />
+      <Mo g={SHIRT} m={sh} ol={0.0015} />{SPOTS.map((g, i) => <mesh key={i} geometry={g} material={st} receiveShadow />)}
       <Mo g={JACK} m={jk} ol={0.01} /><mesh geometry={JACK} material={toon('#23261f', { side: THREE.BackSide })} /><Mo g={JHEM} m={jd} ol={0.007} />{JEDGE.map((p, i) => <Mo key={i} g={rope(p, 0.0135)} m={jd} ol={0.006} />)}<Mo g={rope(JCOL, 0.036)} m={jd} ol={0.008} /></N>
     <N m={W('neck')}><Prim kind="sphere" mat={sk} pos={[0, 0.005, 0.01]} scale={[0.152, 0.14, 0.085]} outline={0.006} /></N>
     <N m={W('head')}><StalkerHead look={look} f={pose.face} ey={h3Pose(look, pose).face.eyes} /></N>
