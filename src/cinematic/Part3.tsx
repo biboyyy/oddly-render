@@ -13,7 +13,8 @@ import { DEG, Key, sample } from './tracks';
 import { ADDA, Halo } from './Electric';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { outlineMat, toonGradient } from '../three/toon';
-import { fk, worldOf, World } from '../three/rig';
+import { fk, worldOf } from '../three/rig';
+import { World } from '../three/world';
 import { Raincoat } from './Halte';
 
 type O = { id: string; keys?: Key[]; [k: string]: any };
