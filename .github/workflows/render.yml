@@ -5,11 +5,12 @@ on:
       ep: {required: true, type: string}
       assets: {required: true, type: string}
       nonce: {required: true, type: string}
-      items: {required: true, type: string}   # JSON list: "audio:S-E" | "S-E" (frames) | "stills:label@frame,label@frame"
-      expect: {required: false, type: string, default: "0"}   # video parts of the whole job (0 = stills, no assemble)
+      items: {required: true, type: string}   # JSON list: "stills:label@frame,..." or, for a video, the ARM worker numbers
+      units: {required: false, type: string, default: ""}   # video: "S-E,S-E,..." claimed by the workers (gh/worker.py); empty = stills
+      range: {required: false, type: string, default: ""}
+      macs: {required: false, type: string, default: "[]"}
       scale: {required: false, type: string, default: "1"}
       conc: {required: false, type: string, default: "4"}
-      frames: {required: false, type: string, default: "0"}
 run-name: render ${{ inputs.ep }} ${{ inputs.nonce }}
 permissions:
   contents: write
@@ -21,7 +22,8 @@ env:
   TAG: out-${{ inputs.nonce }}
   NODE_OPTIONS: --dns-result-order=ipv4first
 jobs:
-  render:
+  stills:
+    if: ${{ inputs.units == '' }}
     runs-on: ubuntu-24.04-arm   # free for public repos; same picture as x64 (SSIM .99), about 35% faster in SwiftShader
     timeout-minutes: 60
     strategy:
@@ -30,13 +32,16 @@ jobs:
       matrix:
         item: ${{ fromJson(inputs.items) }}
     steps:
-      - uses: actions/setup-node@v4
+      - &node
+        uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: install   # the bundle is prebuilt, so only the renderer is needed
+      - &install
+        name: install   # the bundle is prebuilt, so only the renderer is needed
         run: |
           echo '{"private":true}' > package.json
           for i in 1 2 3; do npm i --no-audit --no-fund @remotion/cli@4.0.542 remotion@4.0.542 react@19.2.0 react-dom@19.2.0 && npx remotion browser ensure && break; sleep 5; done
-      - name: fetch + decrypt inputs
+      - &fetch
+        name: fetch + decrypt inputs
         run: |
           set -e
           dl() { for i in 1 2 3 4; do gh release download "$@" --clobber && return; sleep 4; done; return 1; }   # GitHub drops a download now and then
@@ -68,58 +73,70 @@ jobs:
             done
             tar -C /tmp/stills -cf /tmp/out/s.tar .
             NAME=stills_$(echo "$ITEM" | sha1sum | cut -c1-12); OUT=/tmp/out/s.tar ;;
-          audio:*)
-            retry npx remotion render bundle "ODDLY-$EP" /tmp/out/audio.wav --frames=${ITEM#audio:} --codec=wav --concurrency=4 $COMMON
-            OUT=/tmp/out/audio.wav; NAME=audio ;;
-          *)
-            NAME=$(printf "part_%05d" "${ITEM%-*}"); OUT=/tmp/out/$NAME.mp4
-            retry npx remotion render bundle "ODDLY-$EP" "$OUT" --frames=$ITEM --scale=$SCALE --muted --codec=h264 --crf=17 --pixel-format=yuv420p --concurrency=$CONC $COMMON ;;
           esac
           openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -pass env:K -in "$OUT" -out "/tmp/$NAME.enc"
           for i in 1 2 3; do gh release upload "$TAG" "/tmp/$NAME.enc" --clobber -R "$GITHUB_REPOSITORY" && break; sleep 5; done
-  assemble:
-    needs: render
-    if: ${{ always() && inputs.expect != '0' }}
-    runs-on: ubuntu-latest
+  mac:   # real GPU, ~10x faster per frame, but its queue takes 2 s to 15 min: only helps, nothing waits for it
+    if: ${{ inputs.units != '' && inputs.macs != '[]' }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        w: ${{ fromJson(inputs.macs) }}
     steps:
+      - *node
+      - *install
+      - *fetch
+      - name: work
+        env:
+          UNITS: ${{ inputs.units }}
+          RANGE: ${{ inputs.range }}
+          SCALE: ${{ inputs.scale }}
+          CONC: ${{ inputs.conc }}
+        run: python3 worker.py mac ${{ matrix.w }}
+  arm:
+    if: ${{ inputs.units != '' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        w: ${{ fromJson(inputs.items) }}
+    steps:
+      - *node
+      - *install
+      - *fetch
+      - name: work
+        env:
+          UNITS: ${{ inputs.units }}
+          RANGE: ${{ inputs.range }}
+          SCALE: ${{ inputs.scale }}
+          CONC: ${{ inputs.conc }}
+        run: python3 worker.py arm ${{ matrix.w }}
+  finish:   # sound + assembly
+    if: ${{ inputs.units != '' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - *node
+      - *install
+      - *fetch
       - uses: actions/cache@v4   # apt once needed 6 minutes for ffmpeg while everything else was done
-        with: {path: ~/ff, key: ffmpeg-static-1}
+        with: {path: ~/ff, key: ffmpeg-static-arm-1}
       - name: ffmpeg
         run: |
           if [ ! -x ~/ff/ffprobe ]; then
             mkdir -p ~/ff
-            curl -sSfL --retry 4 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o /tmp/ff.tar.xz \
+            curl -sSfL --retry 4 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linuxarm64-gpl.tar.xz -o /tmp/ff.tar.xz \
               && tar -xJf /tmp/ff.tar.xz -C ~/ff --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe' || true
           fi
-          ~/ff/ffmpeg -version | head -1 && echo "$HOME/ff" >> "$GITHUB_PATH" || true
-      - name: assemble final + telegram copy
-        run: |
-          set -e
-          which ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
-          mkdir -p /tmp/w && cd /tmp/w
-          for i in 1 2 3 4; do gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "part_*.enc" -p "audio.enc" --clobber && break; sleep 4; done
-          for f in *.enc; do
-            b=${f%.enc}; ext=mp4; [ "$b" = audio ] && ext=wav
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass env:K -in "$f" -out "$b.$ext"; rm "$f"
-          done
-          EXPECT=${{ inputs.expect }}; T=${{ inputs.frames }}
-          HAVE=$(ls part_*.mp4 | wc -l)
-          [ -f audio.wav ] || { echo "missing audio"; exit 1; }
-          [ "$HAVE" = "$EXPECT" ] || { echo "parts $HAVE/$EXPECT"; exit 1; }
-          ls part_*.mp4 | sort | sed "s/.*/file '&'/" > list.txt
-          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy video.mp4
-          ffmpeg -v error -y -i video.mp4 -i audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest master.mp4
-          ffmpeg -v error -y -i master.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k -ar 48000 -movflags +faststart final.mp4 \
-            || ffmpeg -v error -y -i master.mp4 -c copy -movflags +faststart final.mp4   # loudnorm fails on a scene without any sound
-          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 final.mp4)
-          VB=$(python3 -c "d=float('$D');print(min(3000,int(45*8*1024/d-140)))")
-          # Telegram silently drops bot files over 20 MB: extra 720p copy sized to ~18 MB. One decode, both encodes.
-          SB=$(python3 -c "d=float('$D');print(max(500,min(1400,int(18*8*1000/d-128))))")
-          ffmpeg -v error -y -i final.mp4 -filter_complex "[0:v]split=2[a][b];[b]scale=720:-2[s]" \
-            -map "[a]" -map 0:a -c:v libx264 -preset veryfast -b:v ${VB}k -maxrate $((VB*12/10))k -bufsize $((VB*2))k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart tg.mp4 \
-            -map "[s]" -map 0:a -c:v libx264 -preset veryfast -b:v ${SB}k -maxrate $((SB*12/10))k -bufsize $((SB*2))k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart small.mp4
-          FR=$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 video.mp4)
-          echo "frames $FR / $T"
-          [ "$FR" = "$T" ] || { echo "frame count mismatch"; exit 1; }
-          for f in final tg small; do openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -pass env:K -in $f.mp4 -out $f.enc; done
-          gh release upload "$TAG" final.enc tg.enc small.enc --clobber -R "$GITHUB_REPOSITORY"
+          if ~/ff/ffmpeg -version | head -1; then echo "$HOME/ff" >> "$GITHUB_PATH"; else sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+      - name: work
+        env:
+          UNITS: ${{ inputs.units }}
+          RANGE: ${{ inputs.range }}
+          SCALE: ${{ inputs.scale }}
+          CONC: ${{ inputs.conc }}
+        run: python3 worker.py finish 0
