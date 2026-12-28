@@ -45,7 +45,8 @@ jobs:
       - &mesa   # Mesa's CPU renderer (lavapipe) draws the same picture ~4x faster per frame than Chrome's SwiftShader
         name: mesa
         run: |
-          mkdir -p ~/mesa/partial
+          mkdir -p ~/mesa/partial ~/shaders
+          echo "MESA_SHADER_CACHE_DIR=$HOME/shaders" >> "$GITHUB_ENV"
           if ! ls ~/mesa/mesa-vulkan-drivers*.deb > /dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq --reinstall --download-only -o Dir::Cache::archives=$HOME/mesa mesa-vulkan-drivers libvulkan1 || true
             sudo chown -R "$USER" ~/mesa
@@ -53,6 +54,9 @@ jobs:
           sudo dpkg -i ~/mesa/*.deb > /dev/null 2>&1 || sudo apt-get install -y -qq mesa-vulkan-drivers || true
           ICD=$(ls /usr/share/vulkan/icd.d/lvp*.json 2>/dev/null | head -1)
           if [ -n "$ICD" ]; then echo "VK_ICD_FILENAMES=$ICD" >> "$GITHUB_ENV"; echo "GL=vulkan" >> "$GITHUB_ENV"; else echo "::warning::no mesa, slow renderer"; echo "GL=swangle" >> "$GITHUB_ENV"; fi
+      - &shaders   # compiled shaders of earlier renders: first frame after ~10 s instead of 30-40 s
+        uses: actions/cache/restore@v4
+        with: {path: ~/shaders, key: "shaders-${{ github.run_id }}", restore-keys: shaders-}
       - &fetch
         name: fetch + decrypt inputs
         run: |
@@ -102,6 +106,7 @@ jobs:
       - *install
       - *mesac
       - *mesa
+      - *shaders
       - *fetch
       - name: work
         env:
@@ -119,6 +124,7 @@ jobs:
       - *install
       - *mesac
       - *mesa
+      - *shaders
       - *fetch
       - uses: actions/cache@v4   # apt once needed 6 minutes for ffmpeg while everything else was done
         with: {path: ~/ff, key: ffmpeg-static-arm-1}
@@ -137,3 +143,5 @@ jobs:
           SCALE: ${{ inputs.scale }}
           CONC: ${{ inputs.conc }}
         run: python3 worker.py finish 0
+      - uses: actions/cache/save@v4
+        with: {path: ~/shaders, key: "shaders-${{ github.run_id }}"}
