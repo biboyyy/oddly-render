@@ -7,15 +7,15 @@
 //   p4prints  what a face and two hands look like from the other side of the glass: keys k 0..1, dy, smear 0..1
 //   p4coat    the raincoat as one loose cloth: keys pos (collar), ang (0 = hangs, 90 = trails sideways), yaw, amp, scale, visible
 //   p4bolt    lightning: keys b 0..1.   p4wave  ring of water and mist running over the ground from o.pos, o.at0 = frame
-//   p4mug     coffee mug with spoon (keys pos, stir 0..1) and steam.   p4cabin  inside of the bus at night, seat at the origin, window on the -x side
+//   p4mug     coffee mug with spoon (keys pos, stir 0..1) and steam.
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { useCurrentFrame } from 'remotion';
 import { DEG, Key, sample } from './tracks';
 import { ADDA, Halo } from './Electric';
 import { AuraObject } from './Aura';
-import { Bx, c01, ctex, Cy, fitText, Glows, hr, Pl, rad, Rb, Rod, Sp, ss } from './Natal';
-import { outlineMat, toon } from '../three/toon';
+import { Bx, c01, ctex, Cy, fitText, Glows, hr, Pl, Rb, Rod, Sp } from './Natal';
+import { toon } from '../three/toon';
 import { Prim } from '../three/prims';
 import { fk, LOOKS, worldOf } from '../three/rig';
 import { World } from '../three/world';
@@ -157,24 +157,7 @@ const Mug: React.FC<{ o: O }> = ({ o }) => {
     {Array.from({ length: 5 }, (_, i) => { const u = (i / 5 + f * 0.012) % 1; return <Halo key={i} pos={[0.012 * Math.sin(f / 13 + i * 2), 0.11 + u * 0.2, 0]} size={0.05 + 0.07 * u} color="#dfe6ee" opacity={0.16 * Math.sin(Math.PI * u)} fog={false} />; })}</group>;
 };
 
-// ------------------------------------------------------------------ bus cabin
-const winTex = () => ctex('p4win', 512, 512, (g, w) => { g.clearRect(0, 0, w, w); const q = g.createRadialGradient(w / 2, w / 2, w * 0.25, w / 2, w / 2, w * 0.72); q.addColorStop(0, 'rgba(190,205,225,0.02)'); q.addColorStop(1, 'rgba(190,205,225,0.30)'); g.fillStyle = q; g.fillRect(0, 0, w, w); for (let i = 0; i < 150; i++) { const x = hr(i + 3) * w, y = hr(i + 8) * w, r = 1.5 + 4.5 * hr(i + 11) ** 2; const c = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); c.addColorStop(0, 'rgba(255,250,235,0.95)'); c.addColorStop(0.6, 'rgba(180,205,230,0.35)'); c.addColorStop(1, 'rgba(180,205,230,0)'); g.fillStyle = c; g.fillRect(x - r, y - r, 2 * r, 2 * r); } });
-const seatTex = () => ctex('p4seat', 256, 256, (g, w) => { g.fillStyle = '#23566a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 90; i++) { g.fillStyle = ['rgba(224,166,58,0.55)', 'rgba(120,190,200,0.45)', 'rgba(20,40,60,0.5)'][i % 3]; g.save(); g.translate(hr(i) * w, hr(i + 4) * w); g.rotate(hr(i + 8) * 3); g.fillRect(-7, -2.5, 14, 5); g.restore(); } });
-const BusSeat: React.FC<{ p: number[]; w?: number }> = ({ p, w = 0.98 }) => <group position={p as any}><Rb s={[w, 0.12, 0.5]} p={[0, 0.36, 0.02]} rd={0.05} c="#ffffff" map={seatTex()} r={0.9} /><Rb s={[w, 0.84, 0.12]} p={[0, 0.78, -0.31]} rot={[-7, 0, 0]} rd={0.055} c="#ffffff" map={seatTex()} r={0.9} /><Rb s={[w + 0.02, 0.1, 0.135]} p={[0, 1.18, -0.36]} rot={[-7, 0, 0]} rd={0.045} c="#1b2430" r={0.6} />{[-1, 1].map((q) => <Rod key={q} a={[q * (w / 2 - 0.12), 1.22, -0.37]} b={[q * (w / 2 - 0.2), 1.3, -0.38]} r={0.016} c="#d9b04a" />)}<Rod a={[-(w / 2 - 0.2), 1.3, -0.38]} b={[w / 2 - 0.2, 1.3, -0.38]} r={0.016} c="#d9b04a" /><Bx s={[w - 0.1, 0.3, 0.4]} p={[0, 0.15, 0]} c="#20262e" sh={false} /></group>;
-const Cabin: React.FC<{ o: O }> = ({ o }) => {
-  const f = useCurrentFrame(), sway = 0.012 * Math.sin(f / 11), X0 = -0.66, X1 = 2.0, H = 2.38, Z = [-5.4, 2.2], W0 = 0.98, W1 = 2.0, PZ = 1.3, v = o.v ?? 0.16;
-  const side = (x: number, s: number) => <group key={x}><Bx s={[0.08, W0, Z[1] - Z[0]]} p={[x, W0 / 2, (Z[0] + Z[1]) / 2]} c="#b9b3a0" r={0.7} /><Bx s={[0.085, 0.09, Z[1] - Z[0]]} p={[x + s * 0.005, W0, (Z[0] + Z[1]) / 2]} c="#1f6472" sh={false} /><Bx s={[0.08, H - W1 + 0.1, Z[1] - Z[0]]} p={[x, (H + W1) / 2, (Z[0] + Z[1]) / 2]} c="#c9c4b2" r={0.7} />{Array.from({ length: 6 }, (_, i) => <Bx key={i} s={[0.09, W1 - W0, 0.09]} p={[x, (W0 + W1) / 2, 1.45 - i * PZ]} c="#1b2028" sh={false} />)}{Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[x + s * 0.01, (W0 + W1) / 2, 1.45 - (i + 0.5) * PZ]} rotation={[0, (s * Math.PI) / 2, 0]} renderOrder={4}><planeGeometry args={[PZ - 0.08, W1 - W0]} /><meshBasicMaterial map={winTex()} transparent opacity={0.75} depthWrite={false} toneMapped={false} /></mesh>)}
-    <mesh position={[x - s * 4.2, 1.6, -1.6]} rotation={[0, (s * Math.PI) / 2, 0]}><planeGeometry args={[26, 7]} /><meshBasicMaterial color="#0b1830" toneMapped={false} fog={false} /></mesh>{Array.from({ length: 12 }, (_, i) => { const z = ((((i * 1.55 + hr(i + s) * 0.9 - f * v * (0.8 + 0.4 * hr(i + 6))) % 18) + 18) % 18) - 12, d = 1.4 + 2.2 * hr(i + 9); return <Halo key={i} pos={[x - s * d, 1.25 + 0.95 * hr(i + 12), z]} size={0.35 + 0.35 * hr(i + 15)} color={['#ffc27a', '#ffe6c0', '#8fbcff', '#ff7a5a', '#ffd29a'][i % 5]} opacity={0.75} fog={false} />; })}</group>;
-  return <group position={[0, 0, 0]}>
-    <Bx s={[X1 - X0, 0.04, Z[1] - Z[0]]} p={[(X0 + X1) / 2, -0.02, (Z[0] + Z[1]) / 2]} c="#3b4148" r={0.6} /><Bx s={[X1 - X0, 0.05, Z[1] - Z[0]]} p={[(X0 + X1) / 2, H + 0.02, (Z[0] + Z[1]) / 2]} c="#cfcab8" r={0.8} sh={false} /><Bx s={[X1 - X0, H, 0.08]} p={[(X0 + X1) / 2, H / 2, Z[0]]} c="#a9a390" r={0.8} sh={false} />
-    {side(X0, 1)}{side(X1, -1)}
-    {/* ceiling lamps, poles, straps */}{[-0.05, 1.35].map((x) => <React.Fragment key={x}><mesh position={[x, H - 0.03, -1.6]}><boxGeometry args={[0.13, 0.03, 6.6]} /><meshBasicMaterial color={new THREE.Color('#ffe9c4').multiplyScalar(1.5)} toneMapped={false} fog={false} /></mesh></React.Fragment>)}<Rod a={[0.66, 2.05, Z[0]]} b={[0.66, 2.05, 2]} r={0.018} c="#d9b04a" m={0.3} />{[-0.55, -2.2, -3.8].map((z) => <Rod key={z} a={[0.62, 0, z]} b={[0.62, H, z]} r={0.022} c="#d9b04a" m={0.3} />)}{Array.from({ length: 8 }, (_, i) => { const z = -0.2 - i * 0.6, a = sway * 6 * (0.7 + 0.5 * hr(i)); return <group key={i} position={[0.66, 2.04, z]} rotation={[a, 0, a * 0.6]}><Bx s={[0.02, 0.2, 0.02]} p={[0, -0.1, 0]} c="#2b3038" sh={false} /><mesh position={[0, -0.25, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.055, 0.011, 8, 22]} /><meshStandardMaterial color="#e6e2d4" roughness={0.5} /></mesh></group>; })}
-    {[0, -1.15, -2.3, -3.45].map((z) => <React.Fragment key={z}><BusSeat p={[-0.08, 0, z]} /><BusSeat p={[1.5, 0, z]} w={0.86} /></React.Fragment>)}
-  </group>;
-};
-
-export const PART4_TYPES = ['p4post', 'p4polisi', 'p4flat', 'p4prints', 'p4coat', 'p4bolt', 'p4wave', 'p4mug', 'p4cabin'];
-const MAP: Record<string, React.FC<{ o: O }>> = { p4post: Post, p4polisi: Polisi, p4flat: Flat, p4prints: Prints, p4coat: Coat, p4bolt: Bolt, p4wave: Wave, p4mug: Mug, p4cabin: Cabin };
+export const PART4_TYPES = ['p4post', 'p4polisi', 'p4flat', 'p4prints', 'p4coat', 'p4bolt', 'p4wave', 'p4mug'];
+const MAP: Record<string, React.FC<{ o: O }>> = { p4post: Post, p4polisi: Polisi, p4flat: Flat, p4prints: Prints, p4coat: Coat, p4bolt: Bolt, p4wave: Wave, p4mug: Mug };
 /** `vis` = [[f0, f1), ...] windows in which the object exists */
 export const Part4Object: React.FC<{ o: any }> = ({ o }) => { const f = useCurrentFrame(), C = MAP[o.type]; if (o.vis && !(o.vis as number[][]).some(([a, b]) => f >= a && f < b)) return null; return C ? <C o={o} /> : null; };
-void outlineMat; void rad; void ss;
