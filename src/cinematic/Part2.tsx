@@ -28,7 +28,7 @@ const strike = (h: any) => {
 const Strike: React.FC<{ h: any; v: number }> = ({ h, v }) => {
   const M = useMemo(() => strike(h), [h]), core = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), []), glow = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, depthWrite: false, ...ADDA }), []);
   const W = useMemo(() => M.map((m) => m.clone().scale(new THREE.Vector3(4.2, 1.02, 4.2))), [M]);
-  core.color.set('#dfeaff').multiplyScalar(0.3 + 9 * v * (h.k ?? 1)); glow.color.set('#5c8dff').multiplyScalar(0.9 * v * (h.k ?? 1));
+  core.color.set('#dfeaff').multiplyScalar(0.3 + 26 * v * (h.k ?? 1)); glow.color.set('#5c8dff').multiplyScalar(1.6 * v * (h.k ?? 1));
   return <group><Inst geo={G_C} mats={M} mat={core} /><Inst geo={G_C} mats={W} mat={glow} /><Halo pos={[h.x + 1, (h.h ?? 44) * 0.75, h.z]} size={46} color="#7ba2ff" opacity={0.75 * v * (h.k ?? 1)} fog={false} /></group>;
 };
 const Bolt: React.FC<{ o: O }> = ({ o }) => { const f = useCurrentFrame(); return <>{(o.hits as any[]).map((h, i) => { const v = flash(f - h.f); return v > 0.02 ? <Strike key={i} h={h} v={v} /> : null; })}</>; };
