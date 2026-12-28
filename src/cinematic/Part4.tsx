@@ -15,7 +15,7 @@ import { DEG, Key, sample } from './tracks';
 import { ADDA, Halo } from './Electric';
 import { AuraObject } from './Aura';
 import { Bx, c01, ctex, Cy, fitText, Glows, hr, Pl, Rb, Rod, Sp } from './Natal';
-import { outlineMat, toon } from '../three/toon';
+import { FORM, FORM_BODY, FORM_HEAD, outlineMat, toon, toonGradient } from '../three/toon';
 import { Prim } from '../three/prims';
 import { fk, LOOKS, worldOf } from '../three/rig';
 import { World } from '../three/world';
@@ -114,24 +114,43 @@ const Prints: React.FC<{ o: O }> = ({ o }) => {
 };
 
 // ------------------------------------------------------------------ the raincoat in the air
-type Part = { nu: number; nv: number; fn: (u: number, v: number) => [number, number, number]; c: string };
+type Part = { nu: number; nv: number; fn: (u: number, v: number) => [number, number, number]; c: string; vc?: boolean; ol?: number };
+// same colours and the same matte wet rubber as the worn raincoat (Halte.tsx: YEL, YEL2, seam, RUB; not exported there, so the recipe is repeated)
+const YEL = '#FFC21A', SEAM = '#8f5c06', rubC = new Map<string, THREE.MeshToonMaterial>();
+const RUB = (color: string, vc = false, gl = 0.055) => {
+  const k = `${color}|${vc}|${gl}`; let m = rubC.get(k); if (m) return m; m = new THREE.MeshToonMaterial({ color, side: THREE.DoubleSide, vertexColors: vc, gradientMap: toonGradient() });
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, FORM); sh.fragmentShader = FORM_HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', `${FORM_BODY}{ vec3 Nj = normalize(normal), Vj = normalize(vViewPosition); float rj = 1.0 - clamp(dot(Nj, Vj), 0.0, 1.0), hj = max(0.0, dot(Nj, normalize(Vj + normalize(vec3(-0.55, 0.75, 0.4))))); outgoingLight += (smoothstep(0.7, 0.86, rj) * 0.09 * vec3(0.8, 0.88, 1.0) + smoothstep(0.988, 0.996, hj) * ${gl.toFixed(3)} * clamp(outgoingLight.r * 1.6, 0.0, 1.0) * vec3(1.0, 0.96, 0.82)); outgoingLight.r = max(outgoingLight.r, outgoingLight.g * 1.38); }\n#include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => `p4jas-${vc}-${gl}`; rubC.set(k, m); return m;
+};
+/** long folds of the body: they start under the shoulders and open to the hem */
+const fold = (x: number, s: number) => { const v = c01(s / 1.12); return Math.pow(v, 0.7) * (0.62 * Math.sin(x * 21 / (0.72 + 0.4 * v) + 0.7) + 0.38 * Math.sin(x * 37 / (0.72 + 0.4 * v) + 2.1 + v)); };
+const halfW = (v: number) => { const sh = 0.30 * Math.min(1, 0.40 + v * 8.5); return Math.max(sh, lerp(0.285, 0.43, Math.pow(c01((v - 0.08) / 0.92), 0.9))) * (v < 0.075 ? Math.min(1, sh / 0.29) : 1); };
+const onB = (x: number, s: number, d: number): [number, number, number] => [x, s, 0.02 * fold(x, s) + d];
+const line = (x0: number, s0: number, x1: number, s1: number, w = 0.0022): Part => ({ nu: 1, nv: 24, c: SEAM, ol: 0, fn: (u, v) => { const L = Math.hypot(x1 - x0, s1 - s0), nx = -(s1 - s0) / L, ny = (x1 - x0) / L; return onB(lerp(x0, x1, v) + nx * (u - 0.5) * 2 * w, lerp(s0, s1, v) + ny * (u - 0.5) * 2 * w, 0.0115); } });
+const sleeve = (q: number, u: number, v: number, k = 1, d = 0): [number, number, number] => { const a = (38 - 14 * v) * DEG, L = 0.62 * v, w = lerp(0.118, 0.092, v) * k, cx = q * (0.225 + Math.sin(a) * L), cy = 0.095 + Math.cos(a) * L, t = (u - 0.5) * 2 * w; return [cx + q * Math.cos(a) * t, cy - Math.sin(a) * t, -0.012 * q + 0.012 * Math.sin(v * 24 + u * 4) * Math.sin(Math.PI * v) + d]; };
+const PK = [0.17, 0.66, 0.085, 0.052]; // flap pocket: centre x, top, half width, height
 const COAT: Part[] = [ // flat pattern: x across, s down from the collar, d = small depth offset
-  { nu: 48, nv: 70, c: '#FFC21A', fn: (u, v) => { const s = v * 1.12, sh = 0.30 * Math.min(1, 0.36 + v * 9), w = Math.max(sh, lerp(0.285, 0.43, Math.pow(c01((v - 0.08) / 0.92), 0.9))); return [(u - 0.5) * 2 * Math.min(w, v < 0.09 ? sh : 9), s, 0]; } },
-  { nu: 5, nv: 60, c: '#E39A0A', fn: (u, v) => [0.02 + (u - 0.5) * 0.1, 0.03 + v * 1.08, 0.008] },
-  { nu: 48, nv: 3, c: '#E39A0A', fn: (u, v) => [(u - 0.5) * 2 * 0.432, 1.075 + v * 0.05, 0.006] },
-  ...[1, -1].map((q): Part => ({ nu: 16, nv: 34, c: '#F7B80F', fn: (u, v) => { const a = (38 - 14 * v) * DEG, L = 0.62 * v, w = lerp(0.115, 0.085, v), cx = q * (0.24 + Math.sin(a) * L), cy = 0.09 + Math.cos(a) * L, t = (u - 0.5) * 2 * w; return [cx + q * Math.cos(a) * t, cy - Math.sin(a) * t, -0.012 * q]; } })),
-  ...[1, -1].map((q): Part => ({ nu: 16, nv: 4, c: '#E39A0A', fn: (u, v) => { const a = 24 * DEG, L = 0.56 + 0.08 * v, w = 0.092, cx = q * (0.24 + Math.sin(a) * L), cy = 0.09 + Math.cos(a) * L, t = (u - 0.5) * 2 * w; return [cx + q * Math.cos(a) * t, cy - Math.sin(a) * t, -0.012 * q + 0.008]; } })),
-  { nu: 30, nv: 20, c: '#FFC21A', fn: (u, v) => { const a = lerp(-1.75, 1.75, u); return [Math.sin(a) * 0.2 * v, 0.13 - (Math.cos(a) * 0.5 + 0.5) * 0.44 * v, -0.02]; } },
+  { nu: 72, nv: 80, c: YEL, vc: true, fn: (u, v) => { const x = (u - 0.5) * 2 * halfW(v); return onB(x, v * 1.12, 0); } },
+  { nu: 5, nv: 70, c: YEL, ol: 0, fn: (u, v) => onB(0.02 + (u - 0.5) * 0.075, 0.02 + v * 1.09, 0.007) },
+  line(-0.0175, 0.03, -0.0175, 1.10), line(0.0575, 0.03, 0.0575, 1.10),
+  { nu: 72, nv: 1, c: SEAM, ol: 0, fn: (u, v) => onB((u - 0.5) * 2 * 0.418, 1.08 + v * 0.0045, 0.009) },
+  ...[1, -1].flatMap((q): Part[] => [{ nu: 14, nv: 8, c: YEL, ol: 0.004, fn: (u, v) => onB(q * PK[0] + (u - 0.5) * 2 * PK[2], PK[1] + v * PK[3], 0.012 + 0.008 * v) }, line(q * PK[0] - PK[2], PK[1] + PK[3], q * PK[0] - PK[2], PK[1] + 0.17), line(q * PK[0] + PK[2], PK[1] + PK[3], q * PK[0] + PK[2], PK[1] + 0.17), line(q * PK[0] - PK[2], PK[1] + 0.17, q * PK[0] + PK[2], PK[1] + 0.17)]),
+  ...[1, -1].map((q): Part => ({ nu: 18, nv: 40, c: YEL, fn: (u, v) => sleeve(q, u, v) })),
+  ...[1, -1].map((q): Part => ({ nu: 18, nv: 1, c: SEAM, ol: 0, fn: (u, v) => sleeve(q, u, 0.92 + v * 0.007, 1, 0.008) })),
+  // soft hood: a rumpled bag from the collar, seam in the middle
+  { nu: 44, nv: 30, c: YEL, vc: true, fn: (u, v) => { const x = (u - 0.5) * 2, w = 0.125 + 0.075 * Math.sin(Math.PI * Math.min(1, v * 0.62 + 0.12)), e = Math.sqrt(Math.max(0, 1 - Math.pow(v, 3.2))); return [x * w * Math.max(0.05, e), 0.07 - 0.36 * v + 0.045 * x * x * v, 0.05 * Math.sin(Math.PI * v) * (1 - x * x) + 0.010 * Math.sin(v * 19 - Math.abs(x) * 3.2) * Math.sin(Math.PI * v) + 0.004]; } },
+  { nu: 1, nv: 24, c: SEAM, ol: 0, fn: (u, v) => [(u - 0.5) * 0.005, 0.06 - 0.34 * v, 0.05 * Math.sin(Math.PI * v) + 0.010 * Math.sin(v * 19) * Math.sin(Math.PI * v) + 0.0075] },
 ];
-const BTN = Array.from({ length: 6 }, (_, i) => [0.02, 0.12 + i * 0.17, 0.016]);
+const BTN = Array.from({ length: 6 }, (_, i) => onB(0.02, 0.11 + i * 0.165, 0.016));
+const shadeOf = (k: number, u: number, v: number) => (k === 0 ? 1 - 0.38 * c01(-fold((u - 0.5) * 2 * halfW(v), v * 1.12) * 1.3) : 1 - 0.3 * c01(-Math.sin(v * 19 - Math.abs(u - 0.5) * 6.4)) * Math.sin(Math.PI * v));
 const newGeo = (nu: number, nv: number) => { const g = new THREE.BufferGeometry(), I: number[] = []; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, b, a + 1, b, b + 1, a + 1); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((nu + 1) * (nv + 1) * 3), 3)); g.setIndex(I); return g; };
 const Coat: React.FC<{ o: O }> = ({ o }) => {
-  const f = useCurrentFrame(), geos = useMemo(() => COAT.map((p) => newGeo(p.nu, p.nv)), []); const vis = S(o, 'visible', f, 1); if (vis < 0.5) return null;
+  const f = useCurrentFrame(), geos = useMemo(() => COAT.map((p, k) => { const g = newGeo(p.nu, p.nv); if (p.vc) { const C = new Float32Array((p.nu + 1) * (p.nv + 1) * 3); for (let j = 0; j <= p.nv; j++) for (let i = 0; i <= p.nu; i++) C.fill(shadeOf(k, i / p.nu, j / p.nv), (j * (p.nu + 1) + i) * 3, (j * (p.nu + 1) + i) * 3 + 3); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); } return g; }), []); const vis = S(o, 'visible', f, 1); if (vis < 0.5) return null;
   const pos = sample<number[]>(o.keys, 'pos', f, [0, 0, 0]), ang = S(o, 'ang', f, 0), yaw = S(o, 'yaw', f, 0), amp = S(o, 'amp', f, 1), bend = S(o, 'bend', f, 0), sc = S(o, 'scale', f, 1), t = S(o, 'tt', f, f / 30), roll = S(o, 'roll', f, 0);
   // chain in the picture plane: direction turns by `bend` along the cloth, a wave runs through it
   const CH = useMemo(() => new Float32Array(3 * 71), []), n = 70, ds = 1.5 / n; { let x = 0, y = 0; for (let i = 0; i <= n; i++) { const s = i * ds, th = (ang + bend * s) * DEG + amp * 0.34 * Math.sin(s * 5.2 - t * 9) * Math.min(1, s * 2); CH.set([x, y, th], i * 3); x += Math.sin(th) * ds; y -= Math.cos(th) * ds; } }
   const at = (x: number, s: number, d: number) => { const q = Math.max(0, Math.min(n - 1e-3, s / ds)), i = Math.floor(q), u = q - i, X = lerp(CH[i * 3], CH[i * 3 + 3], u), Y = lerp(CH[i * 3 + 1], CH[i * 3 + 4], u), th = lerp(CH[i * 3 + 2], CH[i * 3 + 5], u), z = amp * (0.085 * Math.sin(x * 9 + s * 4 - t * 7) * Math.min(1, 0.25 + s) + 0.05 * Math.sin(x * 17 - s * 7 + t * 5) * s) + d, up = s < 0 ? -s : 0; return [X + Math.cos(th) * x - Math.sin(th) * up, Y + Math.sin(th) * x + Math.cos(th) * up, z]; };
-  return <group position={pos as any} rotation={[0, yaw * DEG, roll * DEG]} scale={sc}>{COAT.map((p, k) => { const g = geos[k], A = g.attributes.position as THREE.BufferAttribute; for (let j = 0; j <= p.nv; j++) for (let i = 0; i <= p.nu; i++) { const q = p.fn(i / p.nu, j / p.nv), w = at(q[0], q[1], q[2]); A.setXYZ(j * (p.nu + 1) + i, w[0], w[1], w[2]); } A.needsUpdate = true; g.computeVertexNormals(); return <React.Fragment key={k}><mesh geometry={g} material={toon(p.c, { side: THREE.DoubleSide })} castShadow frustumCulled={false} /><mesh geometry={g} material={outlineMat(0.009)} frustumCulled={false} /></React.Fragment>; })}{BTN.map((b, i) => <mesh key={i} position={at(b[0], b[1], b[2]) as any} material={toon('#FFF6DC')}><sphereGeometry args={[0.017, 14, 10]} /></mesh>)}</group>;
+  return <group position={pos as any} rotation={[0, yaw * DEG, roll * DEG]} scale={sc}>{COAT.map((p, k) => { const g = geos[k], A = g.attributes.position as THREE.BufferAttribute; for (let j = 0; j <= p.nv; j++) for (let i = 0; i <= p.nu; i++) { const q = p.fn(i / p.nu, j / p.nv), w = at(q[0], q[1], q[2]); A.setXYZ(j * (p.nu + 1) + i, w[0], w[1], w[2]); } A.needsUpdate = true; g.computeVertexNormals(); return <React.Fragment key={k}><mesh geometry={g} material={RUB(p.c, !!p.vc, p.c === SEAM ? 0 : 0.055)} castShadow frustumCulled={false} />{p.ol !== 0 && <mesh geometry={g} material={outlineMat(p.ol ?? 0.008)} frustumCulled={false} />}</React.Fragment>; })}{BTN.map((b, i) => <mesh key={i} position={at(b[0], b[1], b[2]) as any} material={toon('#FFF6DC')}><sphereGeometry args={[0.013, 14, 10]} /></mesh>)}</group>;
 };
 
 // ------------------------------------------------------------------ lightning, ground wave
