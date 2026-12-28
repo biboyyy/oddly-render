@@ -49,8 +49,9 @@ jobs:
       - name: fetch + decrypt inputs
         run: |
           set -e
-          gh release download "${{ inputs.assets }}" -R "$GITHUB_REPOSITORY" -p assets.tar.enc -O /tmp/a.enc
-          gh release download "ep-$EP" -R "$GITHUB_REPOSITORY" -p "${{ inputs.nonce }}.tar.enc" -O /tmp/e.enc
+          dl() { for i in 1 2 3 4; do gh release download "$@" --clobber && return; sleep 4; done; return 1; }   # GitHub drops a download now and then
+          dl "${{ inputs.assets }}" -R "$GITHUB_REPOSITORY" -p assets.tar.enc -O /tmp/a.enc
+          dl "ep-$EP" -R "$GITHUB_REPOSITORY" -p "${{ inputs.nonce }}.tar.enc" -O /tmp/e.enc
           for f in "/tmp/a.enc x" "/tmp/e.enc xz"; do
             set -- $f
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass env:K -in "$1" | tar -${2}f - -C .
@@ -96,7 +97,7 @@ jobs:
           set -e
           which ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
           mkdir -p /tmp/w && cd /tmp/w
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "part_*.enc" -p "audio.enc"
+          for i in 1 2 3 4; do gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "part_*.enc" -p "audio.enc" --clobber && break; sleep 4; done
           for f in *.enc; do
             b=${f%.enc}; ext=mp4; [ "$b" = audio ] && ext=wav
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass env:K -in "$f" -out "$b.$ext"; rm "$f"
