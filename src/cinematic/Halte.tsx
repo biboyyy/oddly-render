@@ -145,7 +145,7 @@ const Sleeve: React.FC<{ l: Mats; s: 'L' | 'R'; R: number[]; end: number; m: THR
 
 // ------------------------------------------------------------------ yellow raincoat (Fitri and the narrator)
 const YEL = '#FFC21A', YEL2 = '#E39A0A';
-export type RainOpt = { who?: 'nar' | 'fitri'; hood?: number; open?: number; len?: number; hide?: number };
+export type RainOpt = { who?: 'nar' | 'fitri'; hood?: number; open?: number; len?: number; hide?: number; seal?: number };
 /** matte wet rubber: toon response, thin highlights on the fold ridges, never greenish in the form shadow. vc = vertex colours (darker fold valleys) */
 const rub = new Map<string, THREE.MeshToonMaterial>();
 const RUB = (color: string, side: THREE.Side = THREE.FrontSide, vc = false, gl = 0.055) => {
@@ -194,15 +194,16 @@ const jhoodOf = (who: 'nar' | 'fitri', hide: number): JHood => {
   R = { up, rim, seam, roll, bag, bagSeam, well }; jhoods.set(id, R); return R;
 };
 /** loose straight sleeve from a dropped shoulder: elbow and wrist creases, turned cuff, dark inside */
-const JSleeve: React.FC<{ l: Mats; s: 'L' | 'R'; Q: JCut; y: THREE.Material; inn: THREE.Material }> = ({ l, s, Q, y, inn }) => {
+const JSleeve: React.FC<{ l: Mats; s: 'L' | 'R'; Q: JCut; y: THREE.Material; inn: THREE.Material; seal?: boolean }> = ({ l, s, Q, y, inn, seal }) => {
   const q = s === 'L' ? 1 : -1, ch = worldOf(l, 'chest'), el = worldOf(l, `el${s}`), dn = new V3(0, 0, -Q.drop).transformDirection(ch).multiplyScalar(Q.drop), S0 = new V3().setFromMatrixPosition(worldOf(l, `sh${s}`)), E0 = new V3().setFromMatrixPosition(el), hd = new V3().setFromMatrixPosition(worldOf(l, `hand${s}`)), lift = ss((hd.z - E0.z) / 0.16), W = new V3(0, 0, -lerp(Q.end, Math.min(Q.end, 0.235), lift)).applyMatrix4(el), S1_ = S0.clone().add(dn), mid = (a: THREE.Vector3, b: THREE.Vector3, t: number) => a.clone().lerp(b, t);
   const c = new THREE.CatmullRomCurve3([new V3(q * 0.09, 0, -0.06 - Q.drop * 0.6).applyMatrix4(ch), new V3(q * 0.165, 0, -0.055 - Q.drop * 0.9).applyMatrix4(ch), mid(S1_, E0, 0.08), mid(S1_, E0, 0.5), mid(S1_, E0, 0.86), mid(E0, W, 0.2), mid(E0, W, 0.6), W], false, 'centripetal');
-  const nv = 72, nu = 36, g = useMemo(() => newGeo(nu, nv), []), g2 = useSurf(nu, 6), F: [THREE.Vector3, THREE.Vector3, THREE.Vector3, number, number][] = []; let n = new V3(0, 0, 1).transformDirection(ch); const T0 = new V3(); if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((nu + 1) * (nv + 1) * 3), 3));
+  const nv = 72, nu = 36, g = useMemo(() => newGeo(nu, nv), []), g2 = useSurf(nu, 6), g3 = useSurf(nu, 8), F: [THREE.Vector3, THREE.Vector3, THREE.Vector3, number, number][] = []; let n = new V3(0, 0, 1).transformDirection(ch); const T0 = new V3(); if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((nu + 1) * (nv + 1) * 3), 3));
   for (let j = 0; j <= nv; j++) { const t = j / nv, T = c.getTangent(t); if (j) n.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(T0, T)); T0.copy(T); n = n.clone().addScaledVector(T, -n.dot(T)).normalize(); const k = t * 7, i = Math.min(6, Math.floor(k)); F.push([c.getPoint(t), n, T.clone().cross(n), lerp(Q.R[i], Q.R[i + 1], ss(k - i)), t]); }
   const cr = (t: number, a: number) => 0.045 * Math.sin(t * 58 + 1.3 * Math.sin(a) + 0.6) * gs(t - 0.63, 0.085) + 0.03 * Math.sin(t * 66 + 1.6 * Math.cos(a + 0.8)) * gs(t - 0.87, 0.06) + 0.05 * Math.sin(2 * a + t * 9) * gs(t - 0.42, 0.14), pt = (j: number, a: number, k: number): number[] => { const [p, x, b, r, t] = F[j], w = r * k * (1 + (k > 1 ? 0 : cr(t, a))), C = Math.cos(a) * w, S = Math.sin(a) * w; return [p.x + x.x * C + b.x * S, p.y + x.y * C + b.y * S, p.z + x.z * C + b.z * S]; };
   fill(g, nu, nv, (u, v) => pt(Math.round(v * nv), -u * TAU, 1), true); const C = g.attributes.color as THREE.BufferAttribute; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const w = 1 - 0.3 * c01(-cr(j / nv, (-i / nu) * TAU) / 0.05); C.setXYZ(j * (nu + 1) + i, w, w, w); } C.needsUpdate = true;
   fill(g2, nu, 6, (u, v) => pt(nv - 6 + Math.round(v * 6), -u * TAU, 1.055), true);
-  return <><Mo g={g} m={y} ol={0.008} /><mesh geometry={g} material={inn} frustumCulled={false} /><Mo g={g2} m={RUB(YEL)} ol={0.006} /><mesh geometry={g2} material={inn} frustumCulled={false} /></>;
+  if (seal) fill(g3, nu, 8, (u, v) => pt(nv - Math.round(v * 3), -u * TAU, lerp(1.045, 0.3, v)), true);
+  return <><Mo g={g} m={y} ol={0.008} /><mesh geometry={g} material={inn} frustumCulled={false} /><Mo g={g2} m={RUB(YEL)} ol={0.006} /><mesh geometry={g2} material={inn} frustumCulled={false} />{seal && <mesh geometry={g3} material={RUB('#C98A0C', THREE.DoubleSide, false, 0)} frustumCulled={false} />}</>;
 };
 const JU = 176, JV = 92;
 export const Raincoat: React.FC<{ l: Mats; q: RainOpt }> = ({ l, q }) => {
@@ -236,7 +237,7 @@ export const Raincoat: React.FC<{ l: Mats; q: RainOpt }> = ({ l, q }) => {
       <JPatch f={near} s0={R_(0.0028)[0]} s1={R_(0.0028)[1]} t0={z0} t1={z1 + dt * 0.7} off={0.0022} m={ln} /><JPatch f={near} s0={R_(0)[0]} s1={R_(0)[1]} t0={z0} t1={z1} off={0.006} m={y1} />
       <JPatch f={near} s0={R_(0.0075)[0]} s1={R_(0.0075)[1]} t0={z0 - dt * 2.2} t1={zf + dt * 0.9} off={0.0075} m={ln} /><JPatch f={near} s0={R_(0.005)[0]} s1={R_(0.005)[1]} t0={z0 - dt * 1.6} t1={zf} off={0.0115} m={y1} /></React.Fragment>; })}
     <JPatch f={(u, t, off) => { const k = (Math.floor(Math.min(JV - 1, (t / 2) * JV)) * W1 + Math.round(u * JU)) * 3, m = k + W1 * 3, w = (t / 2) * JV - Math.floor(Math.min(JV - 1, (t / 2) * JV)); return [0, 1, 2].map((c) => lerp(PA[k + c], PA[m + c], w) + N0[k + c] * off); }} s0={0} s1={1} t0={2 - 0.05 / len} t1={2 - 0.045 / len} off={0.0018} m={y2} nu={JU} nv={2} />
-    {(['L', 'R'] as const).map((s) => <JSleeve key={s} l={l} s={s} Q={Q} y={y} inn={inn} />)}
+    {(['L', 'R'] as const).map((s) => <JSleeve key={s} l={l} s={s} Q={Q} y={y} inn={inn} seal={!!q.seal} />)}
     {(q.hood ?? 0) > 0.5 ? <group key="up"><JS s={HD.up} l={l} m={y} mi={inn} ol={0.009} /><JS s={HD.rim} l={l} m={y1} ol={0.003} /><JS s={HD.seam} l={l} m={y2} ol={false} /></group>
       : <group key="dn"><JS s={HD.well} l={l} m={RUB('#4e330c', THREE.DoubleSide, false, 0)} ol={false} /><JS s={HD.bag} l={l} m={y} ol={0.008} /><JS s={HD.bagSeam} l={l} m={y2} ol={false} /><JS s={HD.roll} l={l} m={y1} ol={0.008} /></group>}
   </>;
@@ -409,5 +410,5 @@ export const HalteBody: React.FC<{ look: any; pose: CharPose; o: any }> = ({ loo
   if (h.who === 'penguntit') return <StalkerBody l={l} look={look} pose={pose} umb={v('umb', 'closed')} uh={v('umbHand', 'R')} />;
   const wear = v('wear', 'seragam');
   return <><FitriBody l={l} wear={wear} bag={!!v('bag', 0)} tie={wear !== 'jas' || v('open', 0) > 0.3} /><FitriHead l={l} look={look} f={pose.face} wear={wear} hood={v('hood', wear === 'jubah' ? 0 : 1) > 0.5} />
-    {wear === 'jas' && <Raincoat l={l} q={{ who: 'fitri', hood: v('hood', 1), open: v('open', 0), len: o.len }} />}{wear === 'jubah' && <Bigcoat l={l} hood={v('hood', 0) > 0.5} />}</>;
+    {wear === 'jas' && <Raincoat l={l} q={{ who: 'fitri', hood: v('hood', 1), open: v('open', 0), len: o.len, seal: o.seal }} />}{wear === 'jubah' && <Bigcoat l={l} hood={v('hood', 0) > 0.5} />}</>;
 };
