@@ -104,7 +104,10 @@ const Keep: React.FC<{ o: O }> = ({ o }) => {
   useEffect(() => () => { KEEP.p3keepA.value = 1; }, []);
   useFrame(({ scene }) => {
     KEEP.p3keepA.value = 0;
-    scene.traverse((q: any) => { const m = q.material; if (!m || !m.isMeshToonMaterial || m.userData.p3 || !C.has(m.color.getHex())) return;
+    scene.traverse((q: any) => { const m = q.material;
+      // eyes and mouth are transparent decals on the narrator's face: they must not write alpha, else the drain turns the open mouth blue-black
+      if (m && q.renderOrder === 3 && m.isMeshToonMaterial && m.transparent && m.map && !m.userData.p3d) { m.userData.p3d = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.needsUpdate = true; }
+      if (!m || !m.isMeshToonMaterial || m.userData.p3 || !C.has(m.color.getHex())) return;
       const was = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m); m.userData.p3 = true;
       m.onBeforeCompile = (sh: any, r: any) => { was?.call(m, sh, r); Object.assign(sh.uniforms, KEEP); sh.fragmentShader = 'uniform float p3keepA;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= p3keepA;'); };
       m.customProgramCacheKey = () => `${key ? key() : ''}|p3keep`; m.needsUpdate = true; });

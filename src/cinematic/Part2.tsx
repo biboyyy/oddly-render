@@ -2,13 +2,17 @@
 //   p2bolt    forked lightning in the sky. hits = [{f, x, z, h, seed, k}] (f = frame), brightness = the same flicker as the light keys in part2/build_part2.py
 //   p2splash  body or shoe hits a puddle. hits = [{f, p:[x,y,z], k}]  crown of drops, low spray, rings
 //   p2rot     an aura object (auaura, auflame, auspot ...) in a turned frame: pos, ry, o. The aura kit is drawn for a camera on +z, here he is seen along the street
-//   p2eyes    glow of both eyes: path = [[f, lx, ly, lz, rx, ry, rz]], key k
+//   p2eyes    glow on both pupils: who = actor data of the narrator's aucast, key k
+//   p2terror  terrified eyes and sweat of the stalker while he speaks: who = his actor data
 //   p2cabin   inside the bus: window side = +x, driving to +z, floor y 0, seat top 0.41 at the origin. keys: none (street lights run past)
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useCurrentFrame } from 'remotion';
 import { DEG, Key, sample } from './tracks';
+import { fk, HEAD_SCALE, worldOf } from '../three/rig';
+import { World } from '../three/world';
+import { Prim } from '../three/prims';
 import { AuraObject } from './Aura';
 import { ADDA, Halo } from './Electric';
 import { bar, Bx, c01, ctex, Glows, G_B, G_C, G_S, hr, Inst, Pl, Rb, Rod, TRS } from './Natal';
@@ -53,9 +57,27 @@ const Splash: React.FC<{ o: O }> = ({ o }) => {
 const Rot: React.FC<{ o: O }> = ({ o }) => <group position={o.pos} rotation={[0, (o.ry ?? 0) * DEG, 0]}><AuraObject o={o.o} /></group>;
 
 const streakTex = () => ctex('p2streak', 512, 64, (g, w, h) => { const im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x / (w - 1)) * 2 - 1, v = (y / (h - 1)) * 2 - 1, a = Math.pow(1 - Math.abs(u), 2.2) * Math.exp(-((v * (2.4 + 9 * Math.abs(u))) ** 2)), i = (y * w + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * a; } g.putImageData(im, 0, 0); });
+/** same actor data as the aucast -> head matrix in the world, face state */
+const CONV2 = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
+const useHead = (o: O, f: number) => { const w = useMemo(() => new World({ id: o.id, frames: 99999, sets: { main: [0, 0, 0] }, actors: o.who.actors.map((a: any) => ({ ...a, set: 'main' })), props: [], shots: [{ at: 0, set: 'main', keys: [{ at: 0, pos: [0, -3, 1.5], aim: [0, 0, 1] }] }] } as any), [o]), p = Object.values(w.actors)[0].poseAt(f), s = o.who.sc ?? 1; return { p, m: new THREE.Matrix4().makeScale(s, s, s).multiply(CONV2).multiply(worldOf(fk(p), 'head')) }; };
+/** front surface of the narrator's face at the height of the eyes (Aura.tsx faceY, chin A, upper half) */
+const gs = (v: number, s: number) => Math.exp(-((v / s) ** 2));
+const narY = (x: number, z: number) => { const EW = 0.88, a = Math.abs(x) / EW, Z = Math.max(0, (z - 0.21) / 0.224), jw = 1 + 0.085 * gs(z - 0.064, 0.032), Y = -Math.sqrt(Math.max(0, 1 - (x / (0.146 * jw)) ** 2 - Z * Z)), sm = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+  const rel = -0.017 * gs(a - 0.074, 0.036) * gs(z - 0.205, 0.021) + 0.005 * gs(a - 0.074, 0.025) * gs(z - 0.204, 0.012) + 0.17 * Math.max(0, Math.min(a, 0.112) - 0.036) * (1 - sm((a - 0.108) / 0.045)) * gs(z - 0.208, 0.036) + 0.006 * gs(a - 0.062, 0.045) * gs(z - 0.24, 0.013) + 0.004 * gs(a - 0.095, 0.03) * gs(z - 0.168, 0.018); return 0.196 * Y - rel * sm(-Y / 0.35); };
 const Eyes: React.FC<{ o: O }> = ({ o }) => {
-  const f = useCurrentFrame(), cam = useThree((s) => s.camera), k = sample<number>(o.keys, 'k', f, o.k ?? 1); if (k < 0.01) return null; const P = o.path as number[][], i = Math.max(0, Math.min(P.length - 1, Math.round(f))), q = P[i], fk = 0.94 + 0.06 * Math.sin(f * 1.3);
-  return <>{[0, 3].map((s) => { const e = new THREE.Vector3(q[1 + s], q[2 + s], q[3 + s]); e.addScaledVector(cam.position.clone().sub(e).normalize(), 0.11); /* in front of nose and brow, else they cut a dark patch out of the glow */ return <group key={s} position={e}><Halo pos={[0, 0, 0]} size={0.15 * (0.7 + 0.3 * k)} color="#1f7dff" opacity={Math.min(1, 0.8 * k * fk)} fog={false} /><sprite scale={[(o.w ?? 0.34) * (0.5 + 0.5 * k), 0.03 + 0.012 * k, 1]} renderOrder={12}><spriteMaterial map={streakTex()} color={new THREE.Color('#7fc4ff').multiplyScalar(1.6)} transparent depthWrite={false} {...ADDA} toneMapped={false} opacity={Math.min(1, 0.7 * k * fk)} fog={false} /></sprite></group>; })}</>;
+  const f = useCurrentFrame(), cam = useThree((s) => s.camera), k = sample<number>(o.keys, 'k', f, o.k ?? 1), { p, m } = useHead(o, f); if (k < 0.01) return null;
+  const gz = sample<number[]>(o.who.gz, 'g', f, [0, 0]), gx = gz[0] + (p.face.gaze?.[0] ?? 0) * 0.6, gy = gz[1] + (p.face.gaze?.[1] ?? 0) * 0.6, hs = (o.who.hs ?? 0.75) / HEAD_SCALE, fk2 = 0.95 + 0.05 * Math.sin(f * 1.3);
+  const E = [-1, 1].map((q) => { const x = 0.88 * (q * 0.0775 + gx * 0.013), z = 0.2035 + gy * 0.007; return new THREE.Vector3(x * hs, (narY(x, z) - 0.001) * hs, 0.015 / HEAD_SCALE + z * hs).applyMatrix4(m); });
+  cam.updateMatrixWorld(); const A = E.map((e) => e.clone().applyMatrix4(cam.matrixWorldInverse)), roll = Math.atan((A[1].y / -A[1].z - A[0].y / -A[0].z) / ((A[1].x / -A[1].z - A[0].x / -A[0].z) || 1e-6));
+  return <>{E.map((e, i) => { const P = e.clone().addScaledVector(cam.position.clone().sub(e).normalize(), 0.11); /* along the line pupil -> camera: clear of nose and brow, projected place unchanged */
+    return <group key={i} position={P}><Halo pos={[0, 0, 0]} size={0.085 * (0.7 + 0.3 * k)} color="#2f8dff" opacity={Math.min(1, 0.7 * k * fk2)} fog={false} /><sprite scale={[0.098, 0.011, 1]} renderOrder={12}><spriteMaterial map={streakTex()} rotation={roll} color={new THREE.Color('#7fc4ff').multiplyScalar(1.3)} transparent depthWrite={false} {...ADDA} toneMapped={false} opacity={Math.min(1, 0.6 * k * fk2)} fog={false} /></sprite></group>; })}</>;
+};
+/** the stalker's terrified eyes and sweat while he SPEAKS: Halte.tsx draws them only when no viseme is running. Same numbers as there */
+const npcY = (x: number, z: number) => -0.2 * Math.sqrt(Math.max(0, 1 - (x / 0.21) ** 2 - ((z - 0.21) / 0.227) ** 2));
+const Terror: React.FC<{ o: O }> = ({ o }) => {
+  const f = useCurrentFrame(), { p, m } = useHead(o, f), F = p.face; if (!F.vis || F.frown <= 0.5) return null; const u = Math.max(0, Math.min(1, (F.eyes - 1.12) / 0.2)), tr = u * u * (3 - 2 * u); if (tr < 0.02) return null; const [ox, oz] = F.eyeOff;
+  return <group matrixAutoUpdate={false} matrix={m}>{[1, -1].map((s) => <group key={s} position={[s * 0.078 + ox * 0.4, npcY(0.078, 0.215) - 0.002, 0.215 + oz * 0.4]} rotation={[0, 0, s * 0.3]} scale={[tr, 1, tr]}><Prim kind="sphere" color="#F4EFDC" scale={[0.0368, 0.017, 0.034]} outline={0.0045} shadow={false} receive={false} /><Prim kind="sphere" color="#141824" pos={[-s * 0.004, -0.0155, -0.001]} scale={[0.0078, 0.004, 0.0084]} outline={false} shadow={false} /></group>)}
+    {tr > 0.5 && [[-0.135, 0.3, 1.15], [0.125, 0.315, 0.95], [0.158, 0.172, 1.05], [-0.172, 0.185, 0.85]].map(([x, z, k], i) => <group key={`d${i}`} position={[x, npcY(x, z) - 0.004, z - 0.004 + 0.006 * Math.sin(f / 9 + i * 2)]} scale={k}><Prim kind="sphere" color="#8FD4FF" scale={[0.0105, 0.0085, 0.0165]} outline={0.0035} shadow={false} /><Prim kind="sphere" color="#ffffff" pos={[-0.004, -0.0085, -0.003]} scale={[0.0032, 0.002, 0.0045]} outline={false} shadow={false} /></group>)}</group>;
 };
 
 // ------------------------------------------------------------------ bus cabin
@@ -83,8 +105,8 @@ const Cabin: React.FC<{ o: O }> = ({ o }) => {
     <Glows pts={drops} cols={drops.map(() => new THREE.Color('#cfe4ff').multiplyScalar(0.5))} /></group>;
 };
 
-export const PART2_TYPES = ['p2bolt', 'p2splash', 'p2rot', 'p2eyes', 'p2cabin'];
-const MAP: Record<string, React.FC<{ o: O }>> = { p2bolt: Bolt, p2splash: Splash, p2rot: Rot, p2eyes: Eyes, p2cabin: Cabin };
+export const PART2_TYPES = ['p2bolt', 'p2splash', 'p2rot', 'p2eyes', 'p2terror', 'p2cabin'];
+const MAP: Record<string, React.FC<{ o: O }>> = { p2bolt: Bolt, p2splash: Splash, p2rot: Rot, p2eyes: Eyes, p2terror: Terror, p2cabin: Cabin };
 /** `vis` = [[f0, f1), ...] windows in which the object exists */
 export const Part2Object: React.FC<{ o: any }> = ({ o }) => { const f = useCurrentFrame(), C = MAP[o.type]; if (o.vis && !(o.vis as number[][]).some(([a, b]) => f >= a && f < b)) return null; return C ? <C o={o} /> : null; };
 void c01;
