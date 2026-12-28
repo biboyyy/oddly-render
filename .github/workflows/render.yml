@@ -8,7 +8,6 @@ on:
       items: {required: true, type: string}   # JSON list: "stills:label@frame,..." or, for a video, the ARM worker numbers
       units: {required: false, type: string, default: ""}   # video: "S-E,S-E,..." claimed by the workers (gh/worker.py); empty = stills
       range: {required: false, type: string, default: ""}
-      macs: {required: false, type: string, default: "[]"}
       scale: {required: false, type: string, default: "1"}
       conc: {required: false, type: string, default: "4"}
 run-name: render ${{ inputs.ep }} ${{ inputs.nonce }}
@@ -24,7 +23,7 @@ env:
 jobs:
   stills:
     if: ${{ inputs.units == '' }}
-    runs-on: ubuntu-24.04-arm   # free for public repos; same picture as x64 (SSIM .99), about 35% faster in SwiftShader
+    runs-on: ubuntu-24.04-arm   # free for public repos; same picture as x64 (SSIM .99) and faster
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -40,6 +39,20 @@ jobs:
         run: |
           echo '{"private":true}' > package.json
           for i in 1 2 3; do npm i --no-audit --no-fund @remotion/cli@4.0.542 remotion@4.0.542 react@19.2.0 react-dom@19.2.0 && npx remotion browser ensure && break; sleep 5; done
+      - &mesac
+        uses: actions/cache@v4
+        with: {path: ~/mesa, key: mesa-debs-arm-1}
+      - &mesa   # Mesa's CPU renderer (lavapipe) draws the same picture ~4x faster per frame than Chrome's SwiftShader
+        name: mesa
+        run: |
+          mkdir -p ~/mesa/partial
+          if ! ls ~/mesa/mesa-vulkan-drivers*.deb > /dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq --reinstall --download-only -o Dir::Cache::archives=$HOME/mesa mesa-vulkan-drivers libvulkan1 || true
+            sudo chown -R "$USER" ~/mesa
+          fi
+          sudo dpkg -i ~/mesa/*.deb > /dev/null 2>&1 || sudo apt-get install -y -qq mesa-vulkan-drivers || true
+          ICD=$(ls /usr/share/vulkan/icd.d/lvp*.json 2>/dev/null | head -1)
+          if [ -n "$ICD" ]; then echo "VK_ICD_FILENAMES=$ICD" >> "$GITHUB_ENV"; echo "GL=vulkan" >> "$GITHUB_ENV"; else echo "::warning::no mesa, slow renderer"; echo "GL=swangle" >> "$GITHUB_ENV"; fi
       - &fetch
         name: fetch + decrypt inputs
         run: |
@@ -60,7 +73,7 @@ jobs:
           ITEM: ${{ matrix.item }}
         run: |
           set -e
-          COMMON="--gl=swangle --timeout=480000 --log=error"
+          COMMON="--gl=$GL --timeout=480000 --log=error"
           # Chrome sometimes hangs mid-chunk: without a limit one chunk held a whole render until the 60 min job timeout
           run() { timeout -k 15 1500 "$@"; }
           retry() { run "$@" || { echo "retry 1"; sleep 5; run "$@"; } || { echo "retry 2"; sleep 5; run "$@"; }; }
@@ -76,26 +89,6 @@ jobs:
           esac
           openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -pass env:K -in "$OUT" -out "/tmp/$NAME.enc"
           for i in 1 2 3; do gh release upload "$TAG" "/tmp/$NAME.enc" --clobber -R "$GITHUB_REPOSITORY" && break; sleep 5; done
-  mac:   # real GPU, ~10x faster per frame, but its queue takes 2 s to 15 min: only helps, nothing waits for it
-    if: ${{ inputs.units != '' && inputs.macs != '[]' }}
-    runs-on: macos-15
-    timeout-minutes: 60
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        w: ${{ fromJson(inputs.macs) }}
-    steps:
-      - *node
-      - *install
-      - *fetch
-      - name: work
-        env:
-          UNITS: ${{ inputs.units }}
-          RANGE: ${{ inputs.range }}
-          SCALE: ${{ inputs.scale }}
-          CONC: ${{ inputs.conc }}
-        run: python3 worker.py mac ${{ matrix.w }}
   arm:
     if: ${{ inputs.units != '' }}
     runs-on: ubuntu-24.04-arm
@@ -107,6 +100,8 @@ jobs:
     steps:
       - *node
       - *install
+      - *mesac
+      - *mesa
       - *fetch
       - name: work
         env:
@@ -122,6 +117,8 @@ jobs:
     steps:
       - *node
       - *install
+      - *mesac
+      - *mesa
       - *fetch
       - uses: actions/cache@v4   # apt once needed 6 minutes for ffmpeg while everything else was done
         with: {path: ~/ff, key: ffmpeg-static-arm-1}
