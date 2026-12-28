@@ -369,6 +369,8 @@ export const Cinematic: React.FC<{ spec: CinematicSpec }> = ({ spec: rawSpec }) 
   const p = spec.post ?? {};
   const frame = useCurrentFrame();
   const film = filmOf(spec.look);
+  // opt-in `look.recut`: fresh canvas after every hard cut (two `pos` keys one frame apart). Without it, meshes first seen after a cut can stay missing until the render chunk ends (af03)
+  let shot = 0; if ((spec.look as any)?.recut) { const k = spec.camera.keys.filter((q: any) => q.pos !== undefined).sort((a: any, b: any) => a.at - b.at); shot = k.filter((q: any, i: number) => i > 0 && q.at - k[i - 1].at <= 1.01 && frame >= q.at - 1e-3).length; }
   const gr = film ? null : gradeOf(p.grade);
   const blur = sample<number>(spec.camera.keys, 'blur', frame, 0); // ep024: whip-pan motion blur (px)
   const filter = film ? (blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none') // film look grades/contrasts in its own shader pass
@@ -376,7 +378,7 @@ export const Cinematic: React.FC<{ spec: CinematicSpec }> = ({ spec: rawSpec }) 
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
     <div style={{ position: 'absolute', inset: 0, filter }}>
-    <ThreeCanvas width={width} height={height} shadows gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }} camera={{ fov: spec.camera.fov ?? 35, position: [0, 1.6, 6], near: 0.05, far: 5000 }}>
+    <ThreeCanvas key={shot} width={width} height={height} shadows gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }} camera={{ fov: spec.camera.fov ?? 35, position: [0, 1.6, 6], near: 0.05, far: 5000 }}>
       {/* ThreeCanvas wraps children in its own Suspense + delayRender, so asset loading blocks the frame */}
       <SceneContent spec={spec} />
     </ThreeCanvas>
