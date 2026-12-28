@@ -13,6 +13,8 @@ import { DEG, Key, sample } from './tracks';
 import { ADDA, Halo } from './Electric';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { outlineMat, toonGradient } from '../three/toon';
+import { fk, worldOf, World } from '../three/rig';
+import { Raincoat } from './Halte';
 
 type O = { id: string; keys?: Key[]; [k: string]: any };
 const V3 = THREE.Vector3, TAU = Math.PI * 2;
@@ -94,6 +96,16 @@ const Cloth: React.FC<{ o: O }> = ({ o }) => {
     {jas && [0.16, 0.34, 0.52, 0.70].map((v) => { const p = S(0.012, v); return <mesh key={v} position={[p[0], p[1], p[2] + 0.01]} scale={0.014}><sphereGeometry args={[1, 12, 10]} /><meshBasicMaterial color="#fff6dc" /></mesh>; })}</group>;
 };
 
+/** the real raincoat of Halte.tsx, empty: worn by an invisible neutral pose whose legs swing, so the skirt billows. Collar at the origin, hem down -y, front +z */
+const CONV3 = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
+const JasFly: React.FC<{ o: O }> = ({ o }) => {
+  const f = useCurrentFrame(), pos = sample<number[]>(o.keys, 'pos', f, [0, 1, 0]), rot = sample<number[]>(o.keys, 'rot', f, [0, 0, 0]), op = sample<number>(o.keys, 'open', f, 0.3), ph = f * 0.55;
+  const base = useMemo(() => Object.values(new World({ id: o.id, frames: 99, sets: { main: [0, 0, 0] }, actors: [{ id: 'jas', look: 'au_narator', pos: [0, 0], facing: 0, set: 'main', timeline: [] }], props: [], shots: [{ at: 0, set: 'main', keys: [{ at: 0, pos: [0, -3, 1.5], aim: [0, 0, 1] }] }] } as any).actors)[0].poseAt(0), [o.id]);
+  const p: any = { ...base, legs: { L: [-0.10 - 0.42 * op + 0.16 * Math.sin(ph), 0.2 + 0.3 * op], R: [0.10 + 0.30 * op + 0.16 * Math.sin(ph + 2), 0.1] } }, l = fk(p), m = new THREE.Matrix4().multiplyMatrices(CONV3, new THREE.Matrix4()), c = new V3(0, 0, 0.52).applyMatrix4(worldOf(l, 'breath'));
+  m.multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+  return <group position={pos as any} rotation={rot.map((x) => x * DEG) as any} scale={o.k ?? 1}><group matrixAutoUpdate={false} matrix={m}><Raincoat l={l} q={{ who: 'nar', hood: 0, open: 0.25 + 0.6 * op }} /></group></group>;
+};
+
 const doorTex = (() => { let t: THREE.CanvasTexture | null = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d')!, q = g.createLinearGradient(0, 0, 0, 512); q.addColorStop(0, '#fff0cc'); q.addColorStop(0.45, '#e6b26a'); q.addColorStop(1, '#5a3a1e'); g.fillStyle = q; g.fillRect(0, 0, 256, 512); g.fillStyle = 'rgba(60,34,16,0.55)'; g.fillRect(150, 90, 86, 200); g.fillStyle = 'rgba(255,240,205,0.5)'; g.fillRect(158, 98, 70, 90); g.fillStyle = '#d9b04a'; g.fillRect(34, 60, 9, 380); g.fillStyle = '#3a2a1c'; g.fillRect(0, 428, 256, 84); g.fillStyle = '#7a5a36'; g.fillRect(0, 428, 256, 8); g.fillStyle = '#c99a4a'; g.fillRect(0, 470, 256, 6); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }; })();
 const Door: React.FC<{ o: O }> = ({ o }) => { const f = useCurrentFrame(), k = sample<number>(o.keys, 'k', f, o.k ?? 1), w = sample<number>(o.keys, 'w', f, o.w ?? 1); return w < 0.02 ? null : <mesh position={o.pos} rotation={[0, Math.PI, 0]} scale={[w, 1, 1]}><planeGeometry args={[1, o.h ?? 2.3]} /><meshBasicMaterial map={doorTex()} color={new THREE.Color(1, 1, 1).multiplyScalar(1.25 * k)} toneMapped={false} /></mesh>; };
 
@@ -116,6 +128,6 @@ const Keep: React.FC<{ o: O }> = ({ o }) => {
 };
 
 export const PART3_TYPES = ['p3drops', 'p3splash', 'p3bolt', 'p3cloth', 'p3door', 'p3keep'];
-const MAP: Record<string, React.FC<{ o: O }>> = { p3drops: Drops, p3splash: Splash, p3bolt: Bolt, p3cloth: Cloth, p3door: Door, p3keep: Keep };
+const MAP: Record<string, React.FC<{ o: O }>> = { p3drops: Drops, p3splash: Splash, p3bolt: Bolt, p3cloth: ({ o }) => (o.coat === 'jas' ? <JasFly o={o} /> : <Cloth o={o} />), p3door: Door, p3keep: Keep };
 /** `vis` = [[f0, f1), ...] windows in which the object exists */
 export const Part3Object: React.FC<{ o: any }> = ({ o }) => { const f = useCurrentFrame(), C = MAP[o.type]; if (o.vis && !(o.vis as number[][]).some(([a, b]) => f >= a && f < b)) return null; return C ? <C o={o} /> : null; };
