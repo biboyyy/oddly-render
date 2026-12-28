@@ -27,6 +27,8 @@ import { SantaObject, SANTA_TYPES } from './Santa'; // nt02 kampung night / rein
 import { VrmNar } from './VrmSlick';
 import { AuraObject, AURA_TYPES } from './Aura'; // af01 dark narrator, night sets, frozen drops, red threads
 import { StopObject, STOP_TYPES } from './Stop'; // af03 bus stop at night, bus, wet street, rain
+import { Part2Object, PART2_TYPES } from './Part2'; // af03 part 2: lightning, puddle splash, eye glow, bus cabin
+import { Part3Object, PART3_TYPES } from './Part3'; // af03 part 3: frozen rain, splash, lightning, flying coats
 import { FilmPass, filmOf, FilmLook } from './Film'; // sw19 opt-in film look (DOF/bloom/grade/grain without EffectComposer)
 
 export type CineObject =
@@ -293,6 +295,8 @@ const ObjList: React.FC<{ objects: CineObject[]; inner?: boolean }> = ({ objects
             if (SANTA_TYPES.includes((o as any).type)) return <SantaObject key={(o as any).id} o={o} />;
             if ((o as any).type === 'auvrm') return <VrmNar key={(o as any).id} o={o} />;
             if (STOP_TYPES.includes((o as any).type)) return <StopObject key={(o as any).id} o={o} />;
+            if (PART2_TYPES.includes((o as any).type)) return <Part2Object key={(o as any).id} o={o} />;
+            if (PART3_TYPES.includes((o as any).type)) return <Part3Object key={(o as any).id} o={o} />;
             if (AURA_TYPES.includes((o as any).type)) return <AuraObject key={(o as any).id} o={o} />;
             if (BENGIS_TYPES.includes((o as any).type)) return <BengisObject key={(o as any).id} o={o} />;
             return MEMS_TYPES.includes((o as any).type) ? <MemsObject key={(o as any).id} o={o} /> : null;

@@ -205,7 +205,7 @@ const sideLock = (q: number, out = 0, slim = 1, end = -0.25) => lockOf(28, 60, (
 //             z     half width, y front, y back
 const BACK = [[-0.06, 0.18, 0.02, 0.2], [0.0, 0.2, 0.0, 0.215], [0.1, 0.216, -0.04, 0.225], [0.2, 0.216, -0.04, 0.222], [0.28, 0.19, -0.01, 0.196], [0.35, 0.12, -0.01, 0.14]];
 const backHair = (end: number) => lockOf(64, 44, (u, v) => { const th = u * TAU, z = lerp(0.34, end, v), [, a, f, b] = rows(BACK, z), k = Math.sqrt(Math.max(0.0004, 1 - Math.pow(ss((v - 0.72) / 0.28), 3))), q = sup(th, a * k, ((b - f) / 2) * k, 2.2); return [q[0], (f + b) / 2 + q[1], z]; });
-const LK: Record<string, Lock> = { sL: sideLock(1, 0, 0.8, -0.05), sR: sideLock(-1, 0, 0.8, -0.05), sLo: sideLock(1, 1, 0.55), sRo: sideLock(-1, 1, 0.55), sLs: sideLock(1, 0, 0.95, 0.03), sRs: sideLock(-1, 0, 0.95, 0.03), sLh: sideLock(1, 1, 0.5), sRh: sideLock(-1, 1, 0.5), bks: backHair(0.04), bkh: backHair(-0.03) };
+const LK: Record<string, Lock> = { sL: sideLock(1, 0, 0.8, 0.12), sR: sideLock(-1, 0, 0.8, 0.12), sLo: sideLock(1, 0, 0.8, 0.12), sRo: sideLock(-1, 0, 0.8, 0.12), sLs: sideLock(1, 0, 0.95, 0.03), sRs: sideLock(-1, 0, 0.95, 0.03), sLh: sideLock(1, 1, 0.5), sRh: sideLock(-1, 1, 0.5), bks: backHair(0.04), bkh: backHair(-0.03) };
 /** chunky hair volume that follows the head at the top and the chest at the tips */
 const Strand: React.FC<{ k: string; H: M4; B: M4; m: THREE.Material }> = ({ k, H, B, m }) => {
   const L = LK[k], g = useSurf(L.nu, L.nv), BR = B.clone().multiply(REST), a = new V3(), b = new V3();
@@ -228,7 +228,7 @@ const FitriHead: React.FC<{ l: Mats; look: any; f: CharPose['face']; wear: strin
       </React.Fragment>)}
       {(wear === 'seragam' || !hood) && <Mo g={rope([skull(0.78, 0.98, 1.2), skull(0.95, 1.06, 1.2), skull(1.12, 1.16, 1.19)], 0.0145)} m={toon('#FFD447')} ol={0.005} />}
     </N>
-    {(wear === 'seragam' ? ['sL', 'sR'] : wear === 'jas' ? hood ? ['sLh', 'sRh', 'bks'] : ['sLo', 'sRo', 'bkh'] : hood ? [] : ['sLs', 'sRs', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} m={wear === 'jas' && k[1] !== 'k' ? toon('#5d3b2c') : hair} />)}
+    {(wear === 'seragam' ? ['sL', 'sR'] : wear === 'jas' ? hood ? ['sLh', 'sRh', 'bks'] : ['sLo', 'sRo', 'bkh'] : hood ? [] : ['sLs', 'sRs', 'bks']).map((k) => <Strand key={k} k={k} H={H} B={B} m={hair} />)}
   </>;
 };
 
